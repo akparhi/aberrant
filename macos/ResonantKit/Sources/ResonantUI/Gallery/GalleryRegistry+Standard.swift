@@ -8,5 +8,6 @@ extension GalleryRegistry {
         + GalleryScene.pullRequestScenes
         + GalleryScene.rootScenes
         + GalleryScene.tabStripScenes
+        + GalleryScene.sidebarScenes
     )
 }
