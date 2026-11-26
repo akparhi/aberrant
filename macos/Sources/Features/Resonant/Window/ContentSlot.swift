@@ -9,7 +9,6 @@ protocol ContentSlot {
 
 /// Mounts the active content tab's view above the terminal view and makes it first responder.
 /// It builds the view on every show and drops it on hide, so the view's supplier owns its lifetime.
-/// Until documents land (P3-14), every content tab gets a placeholder.
 @MainActor
 final class EmptyContentSlot: ContentSlot {
     private let makeView: @MainActor (TabID) -> NSView

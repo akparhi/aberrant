@@ -49,6 +49,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
             VStack(spacing: 0) {
                 titleRow
                 content.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay { emptyProject }
             }
 
             if panelOpen {
@@ -90,6 +91,17 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
 
     private var verticalBorder: some View {
         Rectangle().fill(chrome.border.swiftUIColor).frame(width: 1)
+    }
+
+    @ViewBuilder private var emptyProject: some View {
+        if let project = state.projects.first(where: { $0.id == state.selectedProject }),
+           state.tabs[project.id, default: []].isEmpty {
+            EmptyProjectView(project: project, launchers: config.launchers, shell: loginShell, onCommand: onCommand)
+        }
+    }
+
+    private var loginShell: String {
+        URL(fileURLWithPath: ProcessInfo.processInfo.environment["SHELL"] ?? "zsh").lastPathComponent
     }
 
     private var panelOpen: Bool {
