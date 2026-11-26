@@ -1,3 +1,4 @@
+// ui: focus
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -5,13 +6,13 @@ import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
 // Resonant reads its terminal and resonant settings from <config>/config alone. Font sizes planted in Ghostty's own
 // config files inside the isolated home must not reach the terminal; edits to the resonant file must, on SIGUSR2,
 // with resonant keys and no Configuration Errors window. A launcher prints one full block at the terminal's first cell,
 // and a window capture puts its edge at defaults.ghostty's padding. A first launch writes a template the core accepts.
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 const evidence = join(repoRoot, ".tmp/verify/p1-config-file");
 const executable = join(builtApp(repoRoot, "Debug"), "Contents/MacOS/ghostty");
 const op = () => ({ client: "p1-config-file", key: randomUUID() });
@@ -181,16 +182,11 @@ async function main() {
   }
 }
 
-if (process.env.RESONANT_UI_LOCKED !== "1") {
-  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await locked.exited;
-} else {
-  try {
-    await main();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "Scenario failed");
-    process.exitCode = 1;
-  }
+await holdUiLock();
+
+try {
+  await main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "Scenario failed");
+  process.exitCode = 1;
 }
