@@ -1,10 +1,11 @@
+// ui: focus
 // A tab runs a stand-in for Claude that has no hooks: a `sleep` inside a `sh` job, so the Claude pid is not its
 // group leader. A `sessions/<pid>.json` record names that pid and its start time, so the panel maps the tab to the
 // fixture session by pid and shows its task files, which only the Claude adapter reads. A decoy record names the leader
 // with a wrong start time, so a pid-only match would find two sessions and show nothing. An edited task file updates
 // the list, removing the task directory removes its rows, and writing it again brings them back. Then
 // `resonant todos set` with the tab's token publishes a list that takes over from the Claude list in the same tab.
-// It takes the UI lock itself, and focus while it runs, because it drives the window through accessibility.
+// It needs focus because it drives the window through accessibility.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -14,9 +15,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-const lockHeld = "RESONANT_UI_LOCK_HELD";
 const app = builtApp(repoRoot, "Debug");
 const cli = join(app, "Contents/MacOS/resonant");
 const token = randomBytes(32).toString("hex");
@@ -334,25 +334,20 @@ async function scenario(scratch: string, standIn: { pid?: number }) {
   });
 }
 
-if (process.env[lockHeld] !== "1") {
-  const child = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, [lockHeld]: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await child.exited;
-} else {
-  const scratch = mkdtempSync(join(tmpdir(), "resonant-adapters-"));
-  const returnTo = frontmostPid();
-  const standIn: { pid?: number } = {};
-  try {
-    await scenario(scratch, standIn);
-    process.stdout.write("p6-todo-adapters passed\n");
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
-    process.exitCode = 1;
-  } finally {
-    if (standIn.pid) Bun.spawnSync(["/bin/kill", String(standIn.pid)]);
-    const probePath = join(scratch, "probe");
-    if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
-    rmSync(scratch, { recursive: true, force: true });
-  }
+await holdUiLock();
+
+const scratch = mkdtempSync(join(tmpdir(), "resonant-adapters-"));
+const returnTo = frontmostPid();
+const standIn: { pid?: number } = {};
+try {
+  await scenario(scratch, standIn);
+  process.stdout.write("p6-todo-adapters passed\n");
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+  process.exitCode = 1;
+} finally {
+  if (standIn.pid) Bun.spawnSync(["/bin/kill", String(standIn.pid)]);
+  const probePath = join(scratch, "probe");
+  if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
+  rmSync(scratch, { recursive: true, force: true });
 }
