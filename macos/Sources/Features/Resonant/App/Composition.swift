@@ -67,8 +67,8 @@ final class Composition: ObservableObject {
     private let restore = WorkspaceRestore(paths: ResonantPaths())
     private var passiveSignals: PassiveSignals?
 
-    init(ghostty: Ghostty.App, controller: ResonantWindowController, theme: ThemeObserver, tokens: TokenStore,
-         configFile: URL) {
+    init(ghostty: Ghostty.App, controller: ResonantWindowController, documents: DocumentHost, theme: ThemeObserver,
+         tokens: TokenStore, configFile: URL) {
         self.ghostty = ghostty
         self.controller = controller
         self.theme = theme
@@ -84,6 +84,8 @@ final class Composition: ObservableObject {
         controller.closeGate = close
         controller.router.workspace = .init(state: { [store] in store.state }, send: { [store] in store.send($0) })
         passiveSignals = PassiveSignals(controller: controller) { [store] in store.send($0) }
+        documents.connect(store: store, theme: theme)
+        effectObservers.append { if case .discard(let id) = $0 { documents.close(id) } }
         handlers = coreHandlers()
 
         wirePanel()
@@ -179,6 +181,8 @@ final class Composition: ObservableObject {
             if let tab = store.tab(id) { controller.host.create(tab) }
             passiveSignals?.sync()
         case .show(let id):
+            // Restored tabs other than terminals materialize on first select.
+            if let tab = store.tab(id) { controller.host.create(tab) }
             controller.host.show(id)
         case .discard(let id):
             controller.host.discard(id)
@@ -214,7 +218,8 @@ final class Composition: ObservableObject {
         case ("create-terminal", let tab?):
             createHidden(tab, .terminal(TerminalSession()))
         case ("create-content", let tab?):
-            createHidden(tab, .file(RepoPath(rawValue: "README.md")))
+            // A pull request tab shows the content placeholder; a file tab would load and close for a missing file.
+            createHidden(tab, .pullRequest(PullRequestRef(host: "github.com", repo: "debug/placeholder", number: 1)))
         case ("show", let tab?):
             let start = CACurrentMediaTime()
             // `hide` and `discard` reach the host alone, so the store may already think this tab is shown.
@@ -353,17 +358,7 @@ private struct WorkspaceWindowView: View {
     }
 
     private var content: some View {
-        ZStack {
-            ContentContainer(view: controller.contentContainer)
-            if let selectedTab, !selectedTab.isTerminal {
-                // VS-01: replaced by P1-09d (the content slot hosts the tab's editor, diff or PR view).
-                theme.tokens.chrome.background.swiftUIColor
-            }
-        }
-    }
-
-    private var selectedTab: ResonantCore.Tab? {
-        store.state.selectedProject.flatMap { store.state.selectedTab[$0] }.flatMap { store.tab($0) }
+        ContentContainer(view: controller.contentContainer)
     }
 }
 
@@ -373,11 +368,5 @@ private struct ContentContainer: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSView { view }
     func updateNSView(_ nsView: NSView, context: Context) {}
-}
-
-private extension ResonantCore.Tab {
-    var isTerminal: Bool {
-        if case .terminal = content { true } else { false }
-    }
 }
 
