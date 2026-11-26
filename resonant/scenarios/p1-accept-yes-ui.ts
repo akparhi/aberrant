@@ -27,9 +27,9 @@ mkdirSync(out, { recursive: true });
 
 // The budgets hold for the binary that ships. A Debug Zig core parses `yes` so slowly that its reader thread starves the
 // main thread of the terminal mutex for seconds (P0-09a), so this runs only against the Release app.
+// gate: release
 const configuration = "Release";
-assert.ok(existsSync(builtApp(repoRoot, configuration)), "build the Release app first: mise exec -- zig build -Doptimize=ReleaseFast " +
-  "-Demit-macos-app=false -Dxcframework-target=native, then xcodebuild -configuration Release ENABLE_HARDENED_RUNTIME=NO CODE_SIGN_IDENTITY=- (P0-09b)");
+assert.ok(existsSync(builtApp(repoRoot, configuration)), "build the Release app first: bun resonant/scripts/dev.ts build --release");
 
 const helperSource = String.raw`
 import AppKit

@@ -1,4 +1,4 @@
-import { appendFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { withInstance } from "../scripts/harness";
 
@@ -40,7 +40,8 @@ try {
         `foreground = ${noctis.foreground}`,
         ...noctis.ansi.map((color, index) => `palette = ${index}=${color}`),
       ].join("\n") + "\n");
-      appendFileSync(join(instance.home, "config/ghostty/config.ghostty"), `theme = ${theme}\n`);
+      // theme.ghostty loads after the user config (seam S2), so the theme switcher's file is the one that wins.
+      writeFileSync(join(instance.home, "state/theme.ghostty"), `theme = ${theme}\n`);
       process.kill(instance.pid, "SIGUSR2");
 
       let after = before;

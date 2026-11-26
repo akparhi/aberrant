@@ -95,13 +95,15 @@ await withInstance({}, async instance => {
     const snapshot = await call("debug.snapshot");
     assert.ok(snapshot && typeof snapshot === "object" && "projects" in snapshot);
     assert.deepEqual(snapshot.projects, []);
-    assert.deepEqual(await call("debug.counters"), {});
+    // The window controller reports its focus and route counters from launch; nothing has moved focus or routed yet.
+    const counters = await call("debug.counters") as Record<string, number>;
+    assert.ok(Object.keys(counters).length > 0 && Object.values(counters).every(value => value === 0), JSON.stringify(counters));
   });
   await checkControl(instance.socketPath);
   const id = await windowID(instance.pid, instance.signal);
   const capture = Bun.spawnSync(["/usr/sbin/screencapture", "-x", "-l", id, screenshot]);
   assert.equal(capture.exitCode, 0, capture.stderr.toString());
-  process.stdout.write("Baseline: one window, hello granted harness, empty snapshot, tokenless debug denied (-32001)\n");
+  process.stdout.write("Baseline: one window, hello granted harness, empty snapshot, zero counters, tokenless debug denied (-32001)\n");
 });
 
 const fixtureRoot = await mkdtemp(join(scratch, "c4-fixture-"));
