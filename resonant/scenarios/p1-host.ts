@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 
 type Surface = { id: string; visible: boolean; pid: number };
@@ -11,11 +14,39 @@ type State = {
   firstResponder: string | null;
   focusedSurface: string | null;
   windowVisible: boolean;
+  windowNumber: number;
   canUndo: boolean;
   canRedo: boolean;
   undoTimeoutMs: number;
   showMs: number | null;
 };
+
+const captures = join(repoRoot, ".tmp/verify/p1-09a");
+mkdirSync(captures, { recursive: true });
+
+const brightPixels = String.raw`
+import AppKit
+let image = NSImage(contentsOfFile: CommandLine.arguments[1])!
+let rep = NSBitmapImageRep(data: image.tiffRepresentation!)!
+var count = 0
+for y in stride(from: rep.pixelsHigh / 10, to: rep.pixelsHigh, by: 2) {
+    for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
+        guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+        if color.redComponent + color.greenComponent + color.blueComponent > 1.8 { count += 1 }
+    }
+}
+print(count)
+`;
+
+/** Captures the window, even when covered, and counts bright pixels below its top tenth (the terminal text). */
+function captureBright(windowNumber: number, name: string) {
+  const file = join(captures, `${name}.png`);
+  const shot = Bun.spawnSync(["/usr/sbin/screencapture", "-x", "-o", "-l", String(windowNumber), file]);
+  assert.equal(shot.exitCode, 0, shot.stderr.toString());
+  const count = Bun.spawnSync(["/usr/bin/swift", "-e", brightPixels, file], { env: toolEnv });
+  assert.equal(count.exitCode, 0, count.stderr.toString());
+  return Number(count.stdout.toString().trim());
+}
 
 const pass = (check: string, detail: string) => process.stdout.write(`PASS ${check}: ${detail}\n`);
 const ids = (tab: TabState) => tab.surfaces.map(surface => surface.id);
@@ -175,6 +206,32 @@ await withInstance({}, async instance => {
     const remaining = await call("debug.snapshot") as { materializedTabs: string[] };
     assert.deepEqual(remaining.materializedTabs, [c]);
     pass("8 discard", `hidden B and active A removed, shells ${bShells} and ${aShells} exited, only C remains`);
+
+    const d = randomUUID().toUpperCase();
+    await perform("create-terminal", d);
+    current = await show(d);
+    assert.deepEqual(current.tree, ids(current.tabs[d]));
+    pass("8b after discard", `a new terminal tab ${short(d)} mounts in the rebuilt terminal view and takes focus`);
+
+    const [e, f] = [randomUUID(), randomUUID()].map(id => id.toUpperCase());
+    for (const tab of [e, f]) await perform("create-terminal", tab);
+    await perform("order-back");
+    current = await until("an occluded window", current => !current.windowVisible, 3_000);
+    current = await show(e);
+    assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
+    await Bun.sleep(500);
+    const occluded = captureBright(current.windowNumber, "occluded-show");
+    await perform("order-front");
+    current = await until("a visible background window", current => current.windowVisible, 3_000);
+    current = await until("E's surfaces marked visible", current => current.tabs[e].surfaces.every(surface => surface.visible), 3_000);
+    current = await show(f);
+    assert.ok(current.tabs[f].surfaces.every(surface => surface.visible), "the incoming tree is visible at once in a visible window");
+    assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
+    await Bun.sleep(500);
+    const visible = captureBright(current.windowNumber, "visible-show");
+    await perform("order-back");
+    assert.ok(visible > 20 * Math.max(occluded, 1), `visible background swap drew text: ${visible} bright pixels vs ${occluded} occluded`);
+    pass("10 background window", `occluded window: swapped-in tab stays occluded, ${occluded} bright pixels (blank); visible non-key window: swapped-in tab marked visible at once, ${visible} bright pixels`);
 
     process.stdout.write(`counters ${JSON.stringify(await call("debug.counters"))}\n`);
   });
