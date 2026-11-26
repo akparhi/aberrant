@@ -1,3 +1,4 @@
+// ui: focus
 // Drives the right panel by real input: the Toggle panel button, a mouse drag on the divider and each area's
 // collapse button. A second project keeps its own closed panel. Then relaunches on the same home and expects the split,
 // the collapse state and the open panel back.
@@ -11,9 +12,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-const lockHeld = "RESONANT_UI_LOCK_HELD";
 const app = builtApp(repoRoot, "Debug");
 const token = randomBytes(32).toString("hex");
 const project = "panel";
@@ -345,23 +345,18 @@ async function scenario(scratch: string) {
   });
 }
 
-if (process.env[lockHeld] !== "1") {
-  const child = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, [lockHeld]: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await child.exited;
-} else {
-  const scratch = mkdtempSync(join(tmpdir(), "resonant-panel-"));
-  const returnTo = frontmostPid();
-  try {
-    await scenario(scratch);
-    process.stdout.write("p3-panel passed\n");
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
-    process.exitCode = 1;
-  } finally {
-    const probePath = join(scratch, "probe");
-    if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
-    rmSync(scratch, { recursive: true, force: true });
-  }
+await holdUiLock();
+
+const scratch = mkdtempSync(join(tmpdir(), "resonant-panel-"));
+const returnTo = frontmostPid();
+try {
+  await scenario(scratch);
+  process.stdout.write("p3-panel passed\n");
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+  process.exitCode = 1;
+} finally {
+  const probePath = join(scratch, "probe");
+  if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
+  rmSync(scratch, { recursive: true, force: true });
 }

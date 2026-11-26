@@ -1,3 +1,4 @@
+// ui: background
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";

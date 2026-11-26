@@ -25,8 +25,27 @@ bun resonant/scripts/gate.ts --phase p1
 
 A selector runs the base checks first, then the selected files in filename
 order. A selector with no matches fails. With no selector, the gate runs only
-the base checks. The gate uses a per-user macOS file lock shared by worktrees
-to run one `-ui.ts` scenario at a time.
+the base checks.
+
+## Share the desktop
+
+Start each scenario with a `// ui:` line that says how it uses the desktop:
+
+- `// ui: background` drives only its own app instance, through the control
+  socket or debug actions. It sends no keyboard, mouse or accessibility input
+  and asserts nothing that needs the app active or a window key. Up to four
+  background runs share the desktop at once, across worktrees, and their apps
+  launch without activating. Set `RESONANT_UI_SLOTS` to change the count.
+- `// ui: focus` needs the key window or synthetic input, or shares state
+  outside its instance, such as a fixed socket path or AppKit saved state. It
+  holds the one exclusive UI lock. It can run while background runs do.
+
+A scenario without the line runs as `focus`. `withInstance` in
+`harness.ts` takes the lock and holds it until the process exits. A scenario
+that spawns the app another way calls `holdUiLock()` from
+`resonant/scripts/ui-lock.ts` first. A background scenario that spawns the
+app itself sets `GHOSTTY_MAC_LAUNCH_SOURCE` to `backgroundLaunchSource` so
+the app does not activate.
 
 A scenario that must run against the Release app puts the line `// gate: release` in
 its source. The gate then also runs `dev.ts build --release`, which builds the

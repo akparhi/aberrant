@@ -1,3 +1,4 @@
+// ui: background
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { withInstance } from "../scripts/harness";

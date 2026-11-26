@@ -1,3 +1,4 @@
+// ui: background
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -168,4 +169,4 @@ async function main() {
   });
 }
 
-await underUiLock(import.meta.path, main);
+await underUiLock(main);

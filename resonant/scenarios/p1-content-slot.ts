@@ -1,15 +1,16 @@
+// ui: focus
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
+import { holdUiLock } from "../scripts/ui-lock";
 
 // Shows a content tab, then presses each terminal menu item through accessibility with the workspace window key,
 // and checks the host state, the window list and the process after each press. The app is frontmost for that block
 // only; the previous frontmost app is reactivated in `finally`.
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 const captures = join(repoRoot, ".tmp/verify/p1-09d");
 
 /** Menu paths of the first-responder items in `MainMenu.xib` that act on the focused terminal, as in CanaryTests. */
@@ -173,17 +174,12 @@ async function main() {
   }
 }
 
-if (process.env.RESONANT_UI_LOCKED !== "1") {
-  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await locked.exited;
-} else {
-  try {
-    await main();
-    process.stdout.write("p1-content-slot: placeholder shown, every terminal menu action is a no-op\n");
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "p1-content-slot failed");
-    process.exitCode = 1;
-  }
+await holdUiLock();
+
+try {
+  await main();
+  process.stdout.write("p1-content-slot: placeholder shown, every terminal menu action is a no-op\n");
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "p1-content-slot failed");
+  process.exitCode = 1;
 }

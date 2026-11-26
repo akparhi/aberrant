@@ -1,3 +1,4 @@
+// ui: background
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -163,4 +164,4 @@ async function main() {
   assert.deepEqual(overBudget, [], "every measured budget holds");
 }
 
-await underUiLock(import.meta.path, main);
+await underUiLock(main);

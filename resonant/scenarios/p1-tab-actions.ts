@@ -1,15 +1,11 @@
+// ui: focus
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { withInstance } from "../scripts/harness";
+import { holdUiLock } from "../scripts/ui-lock";
 
 // The stock window, the Quick Terminal and fullscreen all take the screen, so the run holds the UI lock.
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-if (process.env.RESONANT_UI_LOCK_HELD !== "1") {
-  const run = Bun.spawnSync(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCK_HELD: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exit(run.exitCode ?? 1);
-}
+await holdUiLock();
 
 const actions = ["newTab", "closeSurface", "closeTab", "closeOtherTabs", "closeTabsToRight", "closeWindow",
   "gotoTab", "moveTab", "toggleFullscreen", "presentTerminal"] as const;
