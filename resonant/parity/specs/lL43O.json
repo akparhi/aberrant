@@ -43,7 +43,7 @@
    "parent": "lL43O",
    "x": 0,
    "y": 0,
-   "width": 260,
+   "width": 288,
    "height": 900,
    "fills": [
     {
@@ -66,7 +66,7 @@
    "parent": "k4Wy5",
    "x": 0,
    "y": 0,
-   "width": 260,
+   "width": 288,
    "height": 38
   },
   {
@@ -163,7 +163,7 @@
    "name": "Toggle sidebar",
    "type": "icon",
    "parent": "Ap3my",
-   "x": 230,
+   "x": 258,
    "y": 11,
    "width": 16,
    "height": 16,
@@ -184,7 +184,7 @@
    "parent": "k4Wy5",
    "x": 0,
    "y": 38,
-   "width": 260,
+   "width": 288,
    "height": 45
   },
   {
@@ -193,14 +193,14 @@
    "type": "text",
    "parent": "aNbyL",
    "x": 20,
-   "y": 56.5,
-   "width": 45,
-   "height": 14,
+   "y": 55,
+   "width": 55,
+   "height": 17,
    "text": {
     "content": "Projects",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "500"
    }
   },
@@ -209,7 +209,7 @@
    "name": "Add project",
    "type": "frame",
    "parent": "aNbyL",
-   "x": 223,
+   "x": 251,
    "y": 52,
    "width": 23,
    "height": 23,
@@ -220,7 +220,7 @@
    "name": "Plus",
    "type": "icon",
    "parent": "A72C9",
-   "x": 227,
+   "x": 255,
    "y": 56,
    "width": 15,
    "height": 15,
@@ -241,7 +241,7 @@
    "parent": "k4Wy5",
    "x": 0,
    "y": 83,
-   "width": 260,
+   "width": 288,
    "height": 248
   },
   {
@@ -251,7 +251,7 @@
    "parent": "nm5y8",
    "x": 12,
    "y": 83,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -270,9 +270,9 @@
    "type": "frame",
    "parent": "OGiYf",
    "x": 24,
-   "y": 90.5,
-   "width": 218,
-   "height": 33,
+   "y": 87.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "c6Kshw",
     "name": "Body"
@@ -284,7 +284,7 @@
    "type": "frame",
    "parent": "OGiYf/c6Kshw",
    "x": 24,
-   "y": 90.5,
+   "y": 87.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -298,7 +298,7 @@
    "type": "frame",
    "parent": "OGiYf/ERs0x",
    "x": 24,
-   "y": 91.5,
+   "y": 88.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -323,10 +323,10 @@
    "name": "Initial",
    "type": "text",
    "parent": "OGiYf/G2B9C",
-   "x": 28,
-   "y": 94.5,
-   "width": 8,
-   "height": 10,
+   "x": 27.5,
+   "y": 90.5,
+   "width": 9,
+   "height": 12,
    "component": {
     "id": "G2B9C/zb34i",
     "name": ""
@@ -335,7 +335,7 @@
     "content": "C",
     "color": "#16110d",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "700",
     "lineHeight": 1
    }
@@ -346,9 +346,9 @@
    "type": "frame",
    "parent": "OGiYf/c6Kshw",
    "x": 50,
-   "y": 90.5,
-   "width": 192,
-   "height": 33,
+   "y": 87.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "Tpv4m",
     "name": "Text"
@@ -360,9 +360,9 @@
    "type": "frame",
    "parent": "OGiYf/Tpv4m",
    "x": 50,
-   "y": 90.5,
-   "width": 192,
-   "height": 16,
+   "y": 87.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "jmioa",
     "name": "Title line"
@@ -374,9 +374,9 @@
    "type": "text",
    "parent": "OGiYf/jmioa",
    "x": 50,
-   "y": 90.5,
-   "width": 129,
-   "height": 16,
+   "y": 87.5,
+   "width": 159,
+   "height": 19,
    "component": {
     "id": "lqEz4",
     "name": "Name"
@@ -385,7 +385,7 @@
     "content": "context-engineering",
     "color": "#efe2cf",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "600"
    }
   },
@@ -396,8 +396,8 @@
    "parent": "OGiYf/Tpv4m",
    "x": 50,
    "y": 109.5,
-   "width": 192,
-   "height": 14,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "tCvmx",
     "name": "Meta"
@@ -410,8 +410,8 @@
    "parent": "OGiYf/tCvmx",
    "x": 50,
    "y": 109.5,
-   "width": 131,
-   "height": 14,
+   "width": 154,
+   "height": 17,
    "component": {
     "id": "WXW1W",
     "name": "Status group"
@@ -423,7 +423,7 @@
    "type": "frame",
    "parent": "OGiYf/WXW1W",
    "x": 50,
-   "y": 110.5,
+   "y": 112,
    "width": 12,
    "height": 12,
    "component": {
@@ -437,7 +437,7 @@
    "type": "ellipse",
    "parent": "OGiYf/OS7yA",
    "x": 50,
-   "y": 110.5,
+   "y": 112,
    "width": 12,
    "height": 12,
    "component": {
@@ -457,7 +457,7 @@
    "type": "ellipse",
    "parent": "OGiYf/OS7yA",
    "x": 53,
-   "y": 113.5,
+   "y": 115,
    "width": 6,
    "height": 6,
    "component": {
@@ -477,8 +477,8 @@
    "parent": "OGiYf/WXW1W",
    "x": 67,
    "y": 109.5,
-   "width": 66,
-   "height": 14,
+   "width": 80,
+   "height": 17,
    "component": {
     "id": "DsUUM",
     "name": "State"
@@ -487,7 +487,7 @@
     "content": "Needs input",
     "color": "#e6a748",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -496,10 +496,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "OGiYf/WXW1W",
-   "x": 138,
+   "x": 152,
    "y": 109.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "t2iqT",
     "name": "Sep"
@@ -508,7 +508,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -517,10 +517,10 @@
    "name": "Count",
    "type": "text",
    "parent": "OGiYf/WXW1W",
-   "x": 147,
+   "x": 162,
    "y": 109.5,
-   "width": 34,
-   "height": 14,
+   "width": 42,
+   "height": 17,
    "component": {
     "id": "ITchF",
     "name": "Count"
@@ -529,7 +529,7 @@
     "content": "3 tabs",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -560,7 +560,7 @@
    "parent": "nm5y8",
    "x": 12,
    "y": 133,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -574,9 +574,9 @@
    "type": "frame",
    "parent": "ZiWQb",
    "x": 24,
-   "y": 140.5,
-   "width": 218,
-   "height": 33,
+   "y": 137.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -588,7 +588,7 @@
    "type": "frame",
    "parent": "ZiWQb/EzyjJ",
    "x": 24,
-   "y": 140.5,
+   "y": 137.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -602,7 +602,7 @@
    "type": "frame",
    "parent": "ZiWQb/ENPzh",
    "x": 24,
-   "y": 141.5,
+   "y": 138.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -631,7 +631,7 @@
    "type": "path",
    "parent": "ZiWQb/NtfpK",
    "x": 24,
-   "y": 141.5,
+   "y": 138.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -650,9 +650,9 @@
    "type": "frame",
    "parent": "ZiWQb/EzyjJ",
    "x": 50,
-   "y": 140.5,
-   "width": 192,
-   "height": 33,
+   "y": 137.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -664,9 +664,9 @@
    "type": "frame",
    "parent": "ZiWQb/G5LZD",
    "x": 50,
-   "y": 140.5,
-   "width": 192,
-   "height": 16,
+   "y": 137.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -678,9 +678,9 @@
    "type": "text",
    "parent": "ZiWQb/XHhHD",
    "x": 50,
-   "y": 140.5,
-   "width": 75,
-   "height": 16,
+   "y": 137.5,
+   "width": 92,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -689,7 +689,7 @@
     "content": "athena-web",
     "color": "#efe2cf",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -700,8 +700,8 @@
    "parent": "ZiWQb/G5LZD",
    "x": 50,
    "y": 159.5,
-   "width": 192,
-   "height": 14,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -714,8 +714,8 @@
    "parent": "ZiWQb/w8rbw3",
    "x": 50,
    "y": 159.5,
-   "width": 131,
-   "height": 14,
+   "width": 153,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -727,7 +727,7 @@
    "type": "frame",
    "parent": "ZiWQb/P0XWt6",
    "x": 50,
-   "y": 160.5,
+   "y": 162,
    "width": 12,
    "height": 12,
    "component": {
@@ -741,7 +741,7 @@
    "type": "ellipse",
    "parent": "ZiWQb/EyYca",
    "x": 50,
-   "y": 160.5,
+   "y": 162,
    "width": 12,
    "height": 12,
    "component": {
@@ -761,7 +761,7 @@
    "type": "ellipse",
    "parent": "ZiWQb/EyYca",
    "x": 53,
-   "y": 163.5,
+   "y": 165,
    "width": 6,
    "height": 6,
    "component": {
@@ -781,8 +781,8 @@
    "parent": "ZiWQb/P0XWt6",
    "x": 67,
    "y": 159.5,
-   "width": 66,
-   "height": 14,
+   "width": 80,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -791,7 +791,7 @@
     "content": "Needs input",
     "color": "#e6a748",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -800,10 +800,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "ZiWQb/P0XWt6",
-   "x": 138,
+   "x": 152,
    "y": 159.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -812,7 +812,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -821,10 +821,10 @@
    "name": "Count",
    "type": "text",
    "parent": "ZiWQb/P0XWt6",
-   "x": 147,
+   "x": 162,
    "y": 159.5,
-   "width": 34,
-   "height": 14,
+   "width": 41,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -833,7 +833,7 @@
     "content": "2 tabs",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -844,7 +844,7 @@
    "parent": "nm5y8",
    "x": 12,
    "y": 183,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -858,9 +858,9 @@
    "type": "frame",
    "parent": "j2wDN7",
    "x": 24,
-   "y": 190.5,
-   "width": 218,
-   "height": 33,
+   "y": 187.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -872,7 +872,7 @@
    "type": "frame",
    "parent": "j2wDN7/EzyjJ",
    "x": 24,
-   "y": 190.5,
+   "y": 187.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -886,7 +886,7 @@
    "type": "frame",
    "parent": "j2wDN7/ENPzh",
    "x": 24,
-   "y": 191.5,
+   "y": 188.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -915,7 +915,7 @@
    "type": "path",
    "parent": "j2wDN7/NtfpK",
    "x": 24,
-   "y": 191.5,
+   "y": 188.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -934,7 +934,7 @@
    "type": "path",
    "parent": "j2wDN7/NtfpK",
    "x": 24,
-   "y": 191.5,
+   "y": 188.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -953,9 +953,9 @@
    "type": "frame",
    "parent": "j2wDN7/EzyjJ",
    "x": 50,
-   "y": 190.5,
-   "width": 192,
-   "height": 33,
+   "y": 187.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -967,9 +967,9 @@
    "type": "frame",
    "parent": "j2wDN7/G5LZD",
    "x": 50,
-   "y": 190.5,
-   "width": 192,
-   "height": 16,
+   "y": 187.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -981,9 +981,9 @@
    "type": "text",
    "parent": "j2wDN7/XHhHD",
    "x": 50,
-   "y": 190.5,
-   "width": 69,
-   "height": 16,
+   "y": 187.5,
+   "width": 85,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -992,7 +992,7 @@
     "content": "workspace",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -1003,8 +1003,8 @@
    "parent": "j2wDN7/G5LZD",
    "x": 50,
    "y": 209.5,
-   "width": 192,
-   "height": 14,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -1017,8 +1017,8 @@
    "parent": "j2wDN7/w8rbw3",
    "x": 50,
    "y": 209.5,
-   "width": 77,
-   "height": 14,
+   "width": 87,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -1030,7 +1030,7 @@
    "type": "frame",
    "parent": "j2wDN7/P0XWt6",
    "x": 50,
-   "y": 210.5,
+   "y": 212,
    "width": 12,
    "height": 12,
    "component": {
@@ -1044,7 +1044,7 @@
    "type": "ellipse",
    "parent": "j2wDN7/EyYca",
    "x": 52,
-   "y": 212.5,
+   "y": 214,
    "width": 8,
    "height": 8,
    "component": {
@@ -1069,8 +1069,8 @@
    "parent": "j2wDN7/P0XWt6",
    "x": 67,
    "y": 209.5,
-   "width": 20,
-   "height": 14,
+   "width": 24,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -1079,7 +1079,7 @@
     "content": "Idle",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1088,10 +1088,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "j2wDN7/P0XWt6",
-   "x": 92,
+   "x": 96,
    "y": 209.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -1100,7 +1100,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1109,10 +1109,10 @@
    "name": "Count",
    "type": "text",
    "parent": "j2wDN7/P0XWt6",
-   "x": 101,
+   "x": 106,
    "y": 209.5,
-   "width": 26,
-   "height": 14,
+   "width": 31,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -1121,7 +1121,7 @@
     "content": "1 tab",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1132,7 +1132,7 @@
    "parent": "nm5y8",
    "x": 12,
    "y": 233,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -1146,9 +1146,9 @@
    "type": "frame",
    "parent": "s0JP2o",
    "x": 24,
-   "y": 240.5,
-   "width": 218,
-   "height": 33,
+   "y": 237.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -1160,7 +1160,7 @@
    "type": "frame",
    "parent": "s0JP2o/EzyjJ",
    "x": 24,
-   "y": 240.5,
+   "y": 237.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -1174,7 +1174,7 @@
    "type": "frame",
    "parent": "s0JP2o/ENPzh",
    "x": 24,
-   "y": 241.5,
+   "y": 238.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -1199,10 +1199,10 @@
    "name": "Initial",
    "type": "text",
    "parent": "s0JP2o/NtfpK",
-   "x": 29,
-   "y": 244.5,
-   "width": 6,
-   "height": 10,
+   "x": 28.5,
+   "y": 240.5,
+   "width": 7,
+   "height": 12,
    "component": {
     "id": "NtfpK/zb34i",
     "name": ""
@@ -1211,7 +1211,7 @@
     "content": "L",
     "color": "#16110d",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "700",
     "lineHeight": 1
    }
@@ -1222,9 +1222,9 @@
    "type": "frame",
    "parent": "s0JP2o/EzyjJ",
    "x": 50,
-   "y": 240.5,
-   "width": 192,
-   "height": 33,
+   "y": 237.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -1236,9 +1236,9 @@
    "type": "frame",
    "parent": "s0JP2o/G5LZD",
    "x": 50,
-   "y": 240.5,
-   "width": 192,
-   "height": 16,
+   "y": 237.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -1250,9 +1250,9 @@
    "type": "text",
    "parent": "s0JP2o/XHhHD",
    "x": 50,
-   "y": 240.5,
-   "width": 60,
-   "height": 16,
+   "y": 237.5,
+   "width": 74,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -1261,7 +1261,7 @@
     "content": "live-trade",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -1272,8 +1272,8 @@
    "parent": "s0JP2o/G5LZD",
    "x": 50,
    "y": 259.5,
-   "width": 192,
-   "height": 14,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -1286,8 +1286,8 @@
    "parent": "s0JP2o/w8rbw3",
    "x": 50,
    "y": 259.5,
-   "width": 111,
-   "height": 14,
+   "width": 128,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -1299,7 +1299,7 @@
    "type": "frame",
    "parent": "s0JP2o/P0XWt6",
    "x": 50,
-   "y": 260.5,
+   "y": 262,
    "width": 12,
    "height": 12,
    "component": {
@@ -1313,7 +1313,7 @@
    "type": "ellipse",
    "parent": "s0JP2o/EyYca",
    "x": 50,
-   "y": 260.5,
+   "y": 262,
    "width": 12,
    "height": 12,
    "component": {
@@ -1337,7 +1337,7 @@
    "type": "ellipse",
    "parent": "s0JP2o/EyYca",
    "x": 50,
-   "y": 260.5,
+   "y": 262,
    "width": 12,
    "height": 12,
    "component": {
@@ -1362,8 +1362,8 @@
    "parent": "s0JP2o/P0XWt6",
    "x": 67,
    "y": 259.5,
-   "width": 46,
-   "height": 14,
+   "width": 55,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -1372,7 +1372,7 @@
     "content": "Working",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1381,10 +1381,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "s0JP2o/P0XWt6",
-   "x": 118,
+   "x": 127,
    "y": 259.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -1393,7 +1393,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1402,10 +1402,10 @@
    "name": "Count",
    "type": "text",
    "parent": "s0JP2o/P0XWt6",
-   "x": 127,
+   "x": 137,
    "y": 259.5,
-   "width": 34,
-   "height": 14,
+   "width": 41,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -1414,7 +1414,7 @@
     "content": "2 tabs",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1425,7 +1425,7 @@
    "parent": "nm5y8",
    "x": 12,
    "y": 283,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -1439,9 +1439,9 @@
    "type": "frame",
    "parent": "ItS0I",
    "x": 24,
-   "y": 290.5,
-   "width": 218,
-   "height": 33,
+   "y": 287.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -1453,7 +1453,7 @@
    "type": "frame",
    "parent": "ItS0I/EzyjJ",
    "x": 24,
-   "y": 290.5,
+   "y": 287.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -1467,7 +1467,7 @@
    "type": "frame",
    "parent": "ItS0I/ENPzh",
    "x": 24,
-   "y": 291.5,
+   "y": 288.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -1492,10 +1492,10 @@
    "name": "Initial",
    "type": "text",
    "parent": "ItS0I/NtfpK",
-   "x": 28.5,
-   "y": 294.5,
-   "width": 7,
-   "height": 10,
+   "x": 28,
+   "y": 290.5,
+   "width": 8,
+   "height": 12,
    "component": {
     "id": "NtfpK/zb34i",
     "name": ""
@@ -1504,7 +1504,7 @@
     "content": "S",
     "color": "#16110d",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "700",
     "lineHeight": 1
    }
@@ -1515,9 +1515,9 @@
    "type": "frame",
    "parent": "ItS0I/EzyjJ",
    "x": 50,
-   "y": 290.5,
-   "width": 192,
-   "height": 33,
+   "y": 287.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -1529,9 +1529,9 @@
    "type": "frame",
    "parent": "ItS0I/G5LZD",
    "x": 50,
-   "y": 290.5,
-   "width": 192,
-   "height": 16,
+   "y": 287.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -1543,9 +1543,9 @@
    "type": "text",
    "parent": "ItS0I/XHhHD",
    "x": 50,
-   "y": 290.5,
-   "width": 59,
-   "height": 16,
+   "y": 287.5,
+   "width": 72,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -1554,7 +1554,7 @@
     "content": "Samsung",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -1565,8 +1565,8 @@
    "parent": "ItS0I/G5LZD",
    "x": 50,
    "y": 309.5,
-   "width": 192,
-   "height": 14,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -1579,8 +1579,8 @@
    "parent": "ItS0I/w8rbw3",
    "x": 50,
    "y": 309.5,
-   "width": 77,
-   "height": 14,
+   "width": 87,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -1592,7 +1592,7 @@
    "type": "frame",
    "parent": "ItS0I/P0XWt6",
    "x": 50,
-   "y": 310.5,
+   "y": 312,
    "width": 12,
    "height": 12,
    "component": {
@@ -1606,7 +1606,7 @@
    "type": "ellipse",
    "parent": "ItS0I/EyYca",
    "x": 52,
-   "y": 312.5,
+   "y": 314,
    "width": 8,
    "height": 8,
    "component": {
@@ -1631,8 +1631,8 @@
    "parent": "ItS0I/P0XWt6",
    "x": 67,
    "y": 309.5,
-   "width": 20,
-   "height": 14,
+   "width": 24,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -1641,7 +1641,7 @@
     "content": "Idle",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1650,10 +1650,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "ItS0I/P0XWt6",
-   "x": 92,
+   "x": 96,
    "y": 309.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -1662,7 +1662,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1671,10 +1671,10 @@
    "name": "Count",
    "type": "text",
    "parent": "ItS0I/P0XWt6",
-   "x": 101,
+   "x": 106,
    "y": 309.5,
-   "width": 26,
-   "height": 14,
+   "width": 31,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -1683,7 +1683,7 @@
     "content": "1 tab",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1692,9 +1692,9 @@
    "name": "Main",
    "type": "frame",
    "parent": "lL43O",
-   "x": 260,
+   "x": 288,
    "y": 0,
-   "width": 1180,
+   "width": 1152,
    "height": 900
   },
   {
@@ -1702,9 +1702,9 @@
    "name": "Chrome",
    "type": "frame",
    "parent": "MgZ1b",
-   "x": 260,
+   "x": 288,
    "y": 0,
-   "width": 1180,
+   "width": 1152,
    "height": 38,
    "fills": [
     {
@@ -1717,9 +1717,9 @@
    "name": "Tab strip",
    "type": "frame",
    "parent": "I2i5lH",
-   "x": 260,
+   "x": 288,
    "y": 0,
-   "width": 1180,
+   "width": 1152,
    "height": 38
   },
   {
@@ -1727,9 +1727,9 @@
    "name": "Tab · Claude · plan",
    "type": "frame",
    "parent": "MpAo0",
-   "x": 260,
+   "x": 288,
    "y": 0,
-   "width": 147,
+   "width": 163,
    "height": 38,
    "component": {
     "id": "IhZrC",
@@ -1754,7 +1754,7 @@
    "name": "Kind",
    "type": "path",
    "parent": "BBnh5",
-   "x": 272,
+   "x": 300,
    "y": 14,
    "width": 16,
    "height": 10,
@@ -1773,10 +1773,10 @@
    "name": "Label",
    "type": "text",
    "parent": "BBnh5",
-   "x": 296,
-   "y": 11.5,
-   "width": 78,
-   "height": 15,
+   "x": 324,
+   "y": 10,
+   "width": 94,
+   "height": 18,
    "component": {
     "id": "FSFJU",
     "name": "Label"
@@ -1785,7 +1785,7 @@
     "content": "Claude · plan",
     "color": "#efe2cf",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "500"
    }
   },
@@ -1794,7 +1794,7 @@
    "name": "Close",
    "type": "icon",
    "parent": "BBnh5",
-   "x": 382,
+   "x": 426,
    "y": 12.5,
    "width": 13,
    "height": 13,
@@ -1817,9 +1817,9 @@
    "name": "Tab · Codex · review",
    "type": "frame",
    "parent": "MpAo0",
-   "x": 408,
+   "x": 452,
    "y": 0,
-   "width": 154,
+   "width": 172,
    "height": 38,
    "component": {
     "id": "IhZrC",
@@ -1831,7 +1831,7 @@
    "name": "Kind",
    "type": "path",
    "parent": "dGIxR",
-   "x": 420,
+   "x": 464,
    "y": 12,
    "width": 14,
    "height": 14,
@@ -1850,10 +1850,10 @@
    "name": "Label",
    "type": "text",
    "parent": "dGIxR",
-   "x": 442,
-   "y": 11.5,
-   "width": 88,
-   "height": 15,
+   "x": 486,
+   "y": 10,
+   "width": 106,
+   "height": 18,
    "component": {
     "id": "JiGyv",
     "name": "Label"
@@ -1862,7 +1862,7 @@
     "content": "Codex · review",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "normal"
    }
   },
@@ -1871,7 +1871,7 @@
    "name": "Status",
    "type": "frame",
    "parent": "dGIxR",
-   "x": 538,
+   "x": 600,
    "y": 13,
    "width": 12,
    "height": 12,
@@ -1885,7 +1885,7 @@
    "name": "Halo",
    "type": "ellipse",
    "parent": "dGIxR/KFwDI",
-   "x": 538,
+   "x": 600,
    "y": 13,
    "width": 12,
    "height": 12,
@@ -1905,7 +1905,7 @@
    "name": "Core",
    "type": "ellipse",
    "parent": "dGIxR/KFwDI",
-   "x": 541,
+   "x": 603,
    "y": 16,
    "width": 6,
    "height": 6,
@@ -1924,9 +1924,9 @@
    "name": "Tab · zsh",
    "type": "frame",
    "parent": "MpAo0",
-   "x": 563,
+   "x": 625,
    "y": 0,
-   "width": 67,
+   "width": 72,
    "height": 38,
    "component": {
     "id": "IhZrC",
@@ -1938,7 +1938,7 @@
    "name": "Kind",
    "type": "path",
    "parent": "LfK1Y",
-   "x": 575,
+   "x": 637,
    "y": 12,
    "width": 14,
    "height": 14,
@@ -1953,10 +1953,10 @@
    "name": "Label",
    "type": "text",
    "parent": "LfK1Y",
-   "x": 597,
-   "y": 11.5,
-   "width": 21,
-   "height": 15,
+   "x": 659,
+   "y": 10,
+   "width": 26,
+   "height": 18,
    "component": {
     "id": "vB09i",
     "name": "Label"
@@ -1965,7 +1965,7 @@
     "content": "zsh",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "normal"
    }
   },
@@ -1974,7 +1974,7 @@
    "name": "New shell",
    "type": "frame",
    "parent": "MpAo0",
-   "x": 631,
+   "x": 698,
    "y": 0,
    "width": 34,
    "height": 38
@@ -1984,7 +1984,7 @@
    "name": "Plus",
    "type": "icon",
    "parent": "xVPrL",
-   "x": 640.5,
+   "x": 707.5,
    "y": 11.5,
    "width": 15,
    "height": 15,
@@ -2003,9 +2003,9 @@
    "name": "Spacer",
    "type": "frame",
    "parent": "MpAo0",
-   "x": 666,
+   "x": 733,
    "y": 0,
-   "width": 473,
+   "width": 374,
    "height": 38
   },
   {
@@ -2013,9 +2013,9 @@
    "name": "Actions",
    "type": "frame",
    "parent": "MpAo0",
-   "x": 1140,
+   "x": 1108,
    "y": 0,
-   "width": 300,
+   "width": 332,
    "height": 38
   },
   {
@@ -2023,9 +2023,9 @@
    "name": "Action · Claude",
    "type": "frame",
    "parent": "dGrMM",
-   "x": 1140,
+   "x": 1108,
    "y": 5,
-   "width": 83,
+   "width": 91,
    "height": 28,
    "component": {
     "id": "mTU3r",
@@ -2043,7 +2043,7 @@
    "name": "Icon",
    "type": "path",
    "parent": "mUJU8",
-   "x": 1150,
+   "x": 1118,
    "y": 14,
    "width": 16,
    "height": 10,
@@ -2062,10 +2062,10 @@
    "name": "Label",
    "type": "text",
    "parent": "mUJU8",
-   "x": 1172,
-   "y": 11.5,
-   "width": 41,
-   "height": 15,
+   "x": 1140,
+   "y": 10,
+   "width": 49,
+   "height": 18,
    "component": {
     "id": "c2PHpR",
     "name": "Label"
@@ -2074,7 +2074,7 @@
     "content": "Claude",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "500"
    }
   },
@@ -2083,9 +2083,9 @@
    "name": "Action · Codex",
    "type": "frame",
    "parent": "dGrMM",
-   "x": 1229,
+   "x": 1205,
    "y": 5,
-   "width": 77,
+   "width": 85,
    "height": 28,
    "component": {
     "id": "mTU3r",
@@ -2103,7 +2103,7 @@
    "name": "Icon",
    "type": "path",
    "parent": "bxiyc",
-   "x": 1239,
+   "x": 1215,
    "y": 12,
    "width": 14,
    "height": 14,
@@ -2122,10 +2122,10 @@
    "name": "Label",
    "type": "text",
    "parent": "bxiyc",
-   "x": 1259,
-   "y": 11.5,
-   "width": 37,
-   "height": 15,
+   "x": 1235,
+   "y": 10,
+   "width": 45,
+   "height": 18,
    "component": {
     "id": "c2PHpR",
     "name": "Label"
@@ -2134,7 +2134,7 @@
     "content": "Codex",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "500"
    }
   },
@@ -2143,9 +2143,9 @@
    "name": "Action · Theme",
    "type": "frame",
    "parent": "dGrMM",
-   "x": 1312,
+   "x": 1296,
    "y": 5,
-   "width": 118,
+   "width": 134,
    "height": 28,
    "component": {
     "id": "mTU3r",
@@ -2163,7 +2163,7 @@
    "name": "Icon",
    "type": "icon",
    "parent": "fETBJ",
-   "x": 1322,
+   "x": 1306,
    "y": 12,
    "width": 14,
    "height": 14,
@@ -2182,10 +2182,10 @@
    "name": "Label",
    "type": "text",
    "parent": "fETBJ",
-   "x": 1342,
-   "y": 11.5,
-   "width": 78,
-   "height": 15,
+   "x": 1326,
+   "y": 10,
+   "width": 94,
+   "height": 18,
    "component": {
     "id": "c2PHpR",
     "name": "Label"
@@ -2194,7 +2194,7 @@
     "content": "Oldest House",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "500"
    }
   },
@@ -2203,9 +2203,9 @@
    "name": "Terminal",
    "type": "frame",
    "parent": "MgZ1b",
-   "x": 260,
+   "x": 288,
    "y": 38,
-   "width": 1180,
+   "width": 1152,
    "height": 862,
    "component": {
     "id": "cDaKy",
@@ -2222,10 +2222,10 @@
    "name": "Scrollback",
    "type": "frame",
    "parent": "vFNxc",
-   "x": 288,
-   "y": 60,
-   "width": 1124,
-   "height": 105,
+   "x": 298,
+   "y": 44,
+   "width": 1132,
+   "height": 130,
    "component": {
     "id": "OrF7i",
     "name": "Scrollback"
@@ -2236,10 +2236,10 @@
    "name": "Line",
    "type": "frame",
    "parent": "vFNxc/OrF7i",
-   "x": 288,
-   "y": 60,
-   "width": 157,
-   "height": 21,
+   "x": 298,
+   "y": 44,
+   "width": 193,
+   "height": 26,
    "component": {
     "id": "Q2RuT",
     "name": "Line"
@@ -2250,10 +2250,10 @@
    "name": "Span",
    "type": "text",
    "parent": "vFNxc/Q2RuT",
-   "x": 288,
-   "y": 62,
-   "width": 86,
-   "height": 17,
+   "x": 298,
+   "y": 46.5,
+   "width": 106,
+   "height": 21,
    "component": {
     "id": "r9xGb",
     "name": "Span"
@@ -2262,7 +2262,7 @@
     "content": "Claude Code",
     "color": "#e8823f",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "700"
    }
   },
@@ -2271,10 +2271,10 @@
    "name": "Span",
    "type": "text",
    "parent": "vFNxc/Q2RuT",
-   "x": 374,
-   "y": 62,
-   "width": 71,
-   "height": 17,
+   "x": 404,
+   "y": 46.5,
+   "width": 87,
+   "height": 21,
    "component": {
     "id": "AWuiQ",
     "name": "Span"
@@ -2283,7 +2283,7 @@
     "content": " v2.1.332",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "normal"
    }
   },
@@ -2292,10 +2292,10 @@
    "name": "Line",
    "type": "frame",
    "parent": "vFNxc/OrF7i",
-   "x": 288,
-   "y": 81,
-   "width": 351,
-   "height": 21,
+   "x": 298,
+   "y": 70,
+   "width": 433,
+   "height": 26,
    "component": {
     "id": "DoAhw",
     "name": "Line"
@@ -2306,10 +2306,10 @@
    "name": "Span",
    "type": "text",
    "parent": "vFNxc/DoAhw",
-   "x": 288,
-   "y": 83,
-   "width": 351,
-   "height": 17,
+   "x": 298,
+   "y": 72.5,
+   "width": 433,
+   "height": 21,
    "component": {
     "id": "xLWAS",
     "name": "Span"
@@ -2318,7 +2318,7 @@
     "content": "Opus 5.5 with high effort · API Usage Billing",
     "color": "#a39282",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "normal"
    }
   },
@@ -2327,10 +2327,10 @@
    "name": "Line",
    "type": "frame",
    "parent": "vFNxc/OrF7i",
-   "x": 288,
-   "y": 102,
-   "width": 274,
-   "height": 21,
+   "x": 298,
+   "y": 96,
+   "width": 337,
+   "height": 26,
    "component": {
     "id": "e5B1wJ",
     "name": "Line"
@@ -2341,10 +2341,10 @@
    "name": "Span",
    "type": "text",
    "parent": "vFNxc/e5B1wJ",
-   "x": 288,
-   "y": 104,
-   "width": 274,
-   "height": 17,
+   "x": 298,
+   "y": 98.5,
+   "width": 337,
+   "height": 21,
    "component": {
     "id": "zwKhQ",
     "name": "Span"
@@ -2353,7 +2353,7 @@
     "content": "~/Projects/Home/context-engineering",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "normal"
    }
   },
@@ -2362,10 +2362,10 @@
    "name": "Blank",
    "type": "frame",
    "parent": "vFNxc/OrF7i",
-   "x": 288,
-   "y": 123,
+   "x": 298,
+   "y": 122,
    "width": 10,
-   "height": 21,
+   "height": 26,
    "component": {
     "id": "k6dUK",
     "name": "Blank"
@@ -2376,10 +2376,10 @@
    "name": "Line",
    "type": "frame",
    "parent": "vFNxc/OrF7i",
-   "x": 288,
-   "y": 144,
-   "width": 562,
-   "height": 21,
+   "x": 298,
+   "y": 148,
+   "width": 693,
+   "height": 26,
    "component": {
     "id": "xQsQF",
     "name": "Line"
@@ -2390,10 +2390,10 @@
    "name": "Span",
    "type": "text",
    "parent": "vFNxc/xQsQF",
-   "x": 288,
-   "y": 146,
-   "width": 16,
-   "height": 17,
+   "x": 298,
+   "y": 150.5,
+   "width": 20,
+   "height": 21,
    "component": {
     "id": "vf3UZ",
     "name": "Span"
@@ -2402,7 +2402,7 @@
     "content": "> ",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "normal"
    }
   },
@@ -2411,10 +2411,10 @@
    "name": "Span",
    "type": "text",
    "parent": "vFNxc/xQsQF",
-   "x": 304,
-   "y": 146,
-   "width": 546,
-   "height": 17,
+   "x": 318,
+   "y": 150.5,
+   "width": 673,
+   "height": 21,
    "component": {
     "id": "OpBJq",
     "name": "Span"
@@ -2423,7 +2423,7 @@
     "content": "plan the resonant sidebar: projects, tabs per project, three shortcuts",
     "color": "#efe2cf",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "normal"
    }
   },
@@ -2432,10 +2432,10 @@
    "name": "Spacer",
    "type": "frame",
    "parent": "vFNxc",
-   "x": 288,
-   "y": 165,
-   "width": 1124,
-   "height": 681,
+   "x": 298,
+   "y": 174,
+   "width": 1132,
+   "height": 676,
    "component": {
     "id": "z9yFZ",
     "name": "Spacer"
@@ -2446,10 +2446,10 @@
    "name": "Prompt area",
    "type": "frame",
    "parent": "vFNxc",
-   "x": 288,
-   "y": 846,
-   "width": 1124,
-   "height": 36,
+   "x": 298,
+   "y": 850,
+   "width": 1132,
+   "height": 44,
    "component": {
     "id": "fA86p",
     "name": "Prompt area"
@@ -2460,9 +2460,9 @@
    "name": "Rule",
    "type": "rectangle",
    "parent": "vFNxc/fA86p",
-   "x": 288,
-   "y": 846,
-   "width": 1124,
+   "x": 298,
+   "y": 850,
+   "width": 1132,
    "height": 1,
    "component": {
     "id": "iZ2CG",
@@ -2479,10 +2479,10 @@
    "name": "Prompt",
    "type": "frame",
    "parent": "vFNxc/fA86p",
-   "x": 288,
-   "y": 847,
-   "width": 24,
-   "height": 34,
+   "x": 298,
+   "y": 851,
+   "width": 30,
+   "height": 42,
    "component": {
     "id": "wePR3",
     "name": "Prompt"
@@ -2493,10 +2493,10 @@
    "name": "Caret",
    "type": "text",
    "parent": "vFNxc/wePR3",
-   "x": 288,
-   "y": 855.5,
-   "width": 8,
-   "height": 17,
+   "x": 298,
+   "y": 861.5,
+   "width": 10,
+   "height": 21,
    "component": {
     "id": "uNLB2",
     "name": "Caret"
@@ -2505,7 +2505,7 @@
     "content": ">",
     "color": "#a39282",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "normal"
    }
   },
@@ -2514,10 +2514,10 @@
    "name": "Cursor",
    "type": "rectangle",
    "parent": "vFNxc/wePR3",
-   "x": 304,
-   "y": 855.5,
-   "width": 8,
-   "height": 17,
+   "x": 318,
+   "y": 862,
+   "width": 10,
+   "height": 20,
    "component": {
     "id": "OHisE",
     "name": "Cursor"
@@ -2533,9 +2533,9 @@
    "name": "Rule",
    "type": "rectangle",
    "parent": "vFNxc/fA86p",
-   "x": 288,
-   "y": 881,
-   "width": 1124,
+   "x": 298,
+   "y": 893,
+   "width": 1132,
    "height": 1,
    "component": {
     "id": "F3nqr",
