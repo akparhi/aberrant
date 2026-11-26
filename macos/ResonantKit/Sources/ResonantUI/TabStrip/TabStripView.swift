@@ -69,6 +69,8 @@ public struct TabStripView: View {
                 )
                 .frame(maxWidth: Self.maxTabWidth)
                 .id(tab.id)
+                // The scroll view takes the strip's identifier for itself, so the tabs inside it need their own.
+                .accessibilityIdentifier(AccessibilityID.tabStrip)
             }
         }
     }
