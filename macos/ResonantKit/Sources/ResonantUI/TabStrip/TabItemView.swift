@@ -45,31 +45,30 @@ public struct TabItemView: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            Button(action: onSelect) {
-                HStack(spacing: 7) {
-                    icon.accessibilityHidden(true)
-                    Text(tab.tabStripTitle)
-                        .italic(tab.isPreview)
-                        .lineLimit(1)
-                }
-                .padding(.leading, 12)
-                .padding(.trailing, 4)
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
+        Button(action: onSelect) {
+            HStack(spacing: 8) {
+                icon.accessibilityHidden(true)
+                Text(tab.tabStripTitle)
+                    .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
+                    .italic(tab.isPreview)
+                    .lineLimit(1)
+                if !showsClose { indicator }
             }
-            .foregroundStyle((isSelected ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
-            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-            .accessibilityValue(accessibilityState)
-            .help(TabStripTooltip.text(tab.tabStripTitle, command: decoration.position.map(ResonantCommand.selectTab),
-                                       menuItems: menuItems))
-
-            closeButton
+            .padding(.leading, 12)
+            .padding(.trailing, showsClose ? 8 + Self.closeWidth : 12)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
         }
+        .foregroundStyle(labelColor.swiftUIColor)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityValue(accessibilityState)
+        .accessibilityAction(named: "Close") { onClose() }
+        .help(TabStripTooltip.text(tab.tabStripTitle, command: decoration.position.map(ResonantCommand.selectTab),
+                                   menuItems: menuItems))
+        .overlay(alignment: .trailing) { closeButton }
         .buttonStyle(.plain)
-        .font(.system(size: 13))
         .frame(height: TabStripView.rowHeight)
-        .background((isSelected ? chrome.background : isHovered ? chrome.raised : chrome.surface).swiftUIColor)
+        .background(isSelected ? chrome.background.swiftUIColor : isHovered ? chrome.hover.swiftUIColor : Color.clear)
         .overlay(alignment: .top) {
             if isSelected {
                 Rectangle().fill(indicatorColor.swiftUIColor)
@@ -81,25 +80,49 @@ public struct TabItemView: View {
         .onHover { isHovered = $0 }
     }
 
+    /// The 13 pt close glyph and the 12 pt of tab padding after it.
+    private static let closeWidth: CGFloat = 25
+
+    /// The mock (fbqYM) shows the close button on the active and the hovered tab only, and gives it no room otherwise.
+    /// It stays in the hierarchy at zero width so keyboard focus can still reach it.
+    private var showsClose: Bool {
+        isHovered || closeIsFocused || (isSelected && !tab.hasUnsavedEdits)
+    }
+
     private var closeButton: some View {
         Button(action: onClose) {
-            ZStack {
-                if tab.hasUnsavedEdits {
-                    Circle().fill(chrome.mutedForeground.swiftUIColor)
-                        .frame(width: 7, height: 7)
-                        .opacity(isHovered || closeIsFocused ? 0 : 1)
-                }
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                    .opacity(isHovered || closeIsFocused || (isSelected && !tab.hasUnsavedEdits) ? 1 : 0)
-            }
-            .frame(width: 24, height: 24)
-            .contentShape(Rectangle())
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                .frame(width: 13, height: 13)
+                .padding(.trailing, 12)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
         }
+        .frame(width: showsClose ? Self.closeWidth : 0, alignment: .leading)
+        .opacity(showsClose ? 1 : 0)
         .focused($closeIsFocused)
         .accessibilityLabel("Close \(tab.tabStripTitle)")
         .help(TabStripTooltip.text("Close tab", command: isSelected ? .closeTab : nil, menuItems: menuItems))
+    }
+
+    @ViewBuilder private var indicator: some View {
+        if tab.hasUnsavedEdits {
+            Circle().fill(chrome.mutedForeground.swiftUIColor)
+                .frame(width: 7, height: 7)
+                .frame(width: 13, height: 13)
+        } else if status != .idle {
+            StatusIndicatorView(status: status, size: 12).accessibilityHidden(true)
+        }
+    }
+
+    private var status: AgentStatus {
+        projectStatus([tab])
+    }
+
+    private var labelColor: ThemeColor {
+        if isSelected { return chrome.strongForeground }
+        return isHovered || status == .needsInput ? chrome.foreground : chrome.mutedForeground
     }
 
     private var indicatorColor: ThemeColor {
@@ -108,15 +131,33 @@ public struct TabItemView: View {
 
     private var accessibilityState: String {
         if tab.hasUnsavedEdits { return "Unsaved changes" }
-        return tab.isPreview ? "Preview" : ""
+        if tab.isPreview { return "Preview" }
+        switch status {
+        case .idle: return ""
+        case .working: return "Working"
+        case .needsInput: return "Needs input"
+        }
     }
 
     @ViewBuilder private var icon: some View {
         switch tab.content {
-        case .terminal(let session): SessionIcon(launcher: session.launcher)
-        case .file, .diff: ChromeIcon(.file)
-        case .pullRequest: decoration.pullRequestState.map(PRStateIcon.init)
+        case .terminal(let session):
+            SessionIcon(launcher: session.launcher).frame(width: session.launcher.glyphWidth)
+        case .file, .diff:
+            ChromeIcon(.file)
+                .font(.system(size: 12))
+                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .frame(width: 14, height: 14)
+        case .pullRequest:
+            decoration.pullRequestState.map { PRStateIcon(state: $0, size: 13) }
         }
+    }
+}
+
+extension LauncherID? {
+    /// The mock draws Claude's mark 16 pt wide and every other session glyph 14 pt (fbqYM, z7betm).
+    var glyphWidth: CGFloat {
+        self?.rawValue == "claude" ? 16 : 14
     }
 }
 

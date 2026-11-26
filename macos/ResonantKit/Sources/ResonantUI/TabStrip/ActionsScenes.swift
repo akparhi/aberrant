@@ -32,7 +32,7 @@ private struct ActionsGalleryView: View {
         let pair = ThemePair(ghostty: theme.name, claude: theme.rawValue)
         VStack(alignment: .leading, spacing: 12) {
             ActionButtonsView(launchers: launchers, theme: pair, iconsOnly: false) { _ in }
-            ActionButtonsView(launchers: launchers, theme: pair, iconsOnly: true) { _ in }
+            ActionButtonsView(launchers: launchers, theme: pair, iconsOnly: true, panelOpen: true) { _ in }
         }
         .environment(\.resonantMenuItems, GalleryScene.actionMenuItems)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
