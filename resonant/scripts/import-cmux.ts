@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-// Reads cmux's user config and theme script for their meaning only, and writes resonant.json (D11).
+// Reads cmux's user config and theme script for their meaning only. Projects go to resonant.json (D11);
+// launchers and themes become resonant-* lines in the resonant config.
 // Only the user's own files are read. No cmux source is involved.
 
 type Project = { name: string; cwd: string; color: string };
@@ -48,6 +49,16 @@ export function importThemes(script: string): ThemePair[] {
   return [...script.matchAll(/\[\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\]/g)].map((m) => ({ ghostty: m[1]!, claude: m[2]! }));
 }
 
+const ESCAPES: Record<string, string> = { '"': '\\"', "\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t" };
+const quote = (value: string) => `"${value.replace(/["\\\n\r\t]/g, (c) => ESCAPES[c]!)}"`;
+
+export function configLines({ launchers, themes }: ResonantImport): string {
+  return [
+    ...launchers.map((l) => `resonant-launcher = name:${quote(l.name)},run:${quote(l.run)}`),
+    ...themes.map((t) => `resonant-theme = ghostty:${quote(t.ghostty)},claude:${quote(t.claude)}`),
+  ].map((line) => line + "\n").join("");
+}
+
 export async function importCmux(dir: string): Promise<ResonantImport> {
   const config = Bun.JSON5.parse(await Bun.file(join(dir, "cmux.json")).text()) as CmuxConfig;
   const themeFile = Bun.file(join(dir, "cycle-theme.ts"));
@@ -65,19 +76,23 @@ if (import.meta.main) {
         "dry-run": { type: "boolean" },
         force: { type: "boolean" },
         from: { type: "string", default: join(homedir(), ".config/cmux") },
-        out: { type: "string", default: join(homedir(), ".config/resonant/resonant.json") },
+        out: { type: "string", default: join(homedir(), ".config/resonant") },
       },
     });
     const result = await importCmux(values.from!);
-    const json = JSON.stringify(result, null, 2) + "\n";
+    const files = {
+      [join(values.out!, "resonant.json")]: JSON.stringify({ projects: result.projects }, null, 2) + "\n",
+      [join(values.out!, "config")]: configLines(result),
+    };
     console.log(`${result.projects.length} projects, ${result.launchers.length} launchers, ${result.themes.length} theme pairs`);
     if (values["dry-run"]) {
-      console.log(json);
+      for (const [path, text] of Object.entries(files)) console.log(`# ${path}\n${text}`);
     } else {
-      if (existsSync(values.out!) && !values.force) throw new Error(`${values.out} exists. Pass --force to overwrite.`);
-      mkdirSync(dirname(values.out!), { recursive: true });
-      await Bun.write(values.out!, json);
-      console.log(`Wrote ${values.out}`);
+      const existing = Object.keys(files).filter((path) => existsSync(path));
+      if (existing.length && !values.force) throw new Error(`${existing.join(", ")} exists. Pass --force to overwrite.`);
+      mkdirSync(values.out!, { recursive: true });
+      for (const [path, text] of Object.entries(files)) await Bun.write(path, text);
+      console.log(`Wrote ${Object.keys(files).join(", ")}`);
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);

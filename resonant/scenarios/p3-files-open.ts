@@ -149,7 +149,7 @@ function writeFixture(home: string) {
   const repo = join(home, "repo");
   const projectDir = join(home, "project");
   const reports = join(home, "reports");
-  for (const dir of ["config/ghostty", "state", "repo/Sources", "reports"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
+  for (const dir of ["config", "state", "repo/Sources", "reports"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
   writeFileSync(join(repo, "Sources/ProjectRow.swift"), source);
   writeFileSync(join(repo, "README.md"), "# Fixture\n");
   writeFileSync(join(repo, "LICENSE"), "MIT\n");
@@ -165,7 +165,7 @@ function writeFixture(home: string) {
   writeFileSync(script, `(umask 077; { /usr/bin/env; echo PROBE_END=1; } > ${reports}/shell-$$.env)\n`);
   const input = join(home, "surface-input");
   writeFileSync(input, ` unset HISTFILE; . '${script}'\n`);
-  writeFileSync(join(home, "config/ghostty/config.ghostty"),
+  writeFileSync(join(home, "config/config"),
     `window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\ninput = path:${input}\n`);
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: [{ name: project, cwd: projectDir, color: "purple" }],

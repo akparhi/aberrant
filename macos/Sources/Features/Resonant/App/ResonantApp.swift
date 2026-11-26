@@ -12,6 +12,7 @@ final class ResonantApp {
     private let composition: Composition
     private let menu: ResonantMenu
     private let configWatcher: ConfigFileWatcher
+    private var configObserver: NSObjectProtocol?
     private var control: ControlHost?
 
     static func start(_ ghostty: Ghostty.App) {
@@ -37,7 +38,11 @@ final class ResonantApp {
 
     private init(ghostty: Ghostty.App) {
         let paths = ResonantPaths()
-        let configFile = paths.config.appendingPathComponent("resonant.json")
+        do {
+            try ConfigLoader.createSettingsFileIfMissing(in: paths.config, defaultShortcuts: ResonantMenu.defaultShortcuts)
+        } catch {
+            Self.logger.error("Could not create the resonant config: \(error.localizedDescription, privacy: .public)")
+        }
         let tokens = TokenStore(harnessToken: ProcessInfo.processInfo.environment["RESONANT_HARNESS_TOKEN"])
         let documents = DocumentHost()
         // The palette reads the composition, which needs the controller the palette goes into.
@@ -54,17 +59,21 @@ final class ResonantApp {
         palette.window = controller.window
         let composition = Composition(
             ghostty: ghostty, controller: controller, documents: documents, theme: ThemeObserver(ghostty.config),
-            tokens: tokens, configFile: configFile
+            tokens: tokens, configDirectory: paths.config
         )
         composed = composition
         self.controller = controller
         self.composition = composition
         controller.showWindow(nil)
-        menu = ResonantMenu(ghosttyConfig: ghostty.config, configFile: configFile) { composition.perform($0) }
-        let menu = menu
-        configWatcher = ConfigFileWatcher(file: configFile) {
-            composition.reloadConfig()
-            menu.rebuild(ghosttyConfig: ghostty.config)
+        menu = ResonantMenu(ghosttyConfig: ghostty.config, configDirectory: paths.config) { composition.perform($0) }
+        configWatcher = ConfigFileWatcher(
+            directory: paths.config, files: [ConfigLoader.settingsFileName, ConfigLoader.projectsFileName]
+        ) { ghostty.reloadConfig() }
+        configObserver = NotificationCenter.default.addObserver(
+            forName: .ghosttyConfigDidChange, object: nil, queue: .main
+        ) { [weak composition] notification in
+            guard notification.object == nil else { return }
+            MainActor.assumeIsolated { composition?.reloadConfig() }
         }
 
         let debug = DebugMethods(
@@ -92,22 +101,26 @@ final class ResonantApp {
     }
 }
 
-/// Calls `onChange` on the main queue when the config file is created, replaced or written. Editors save by
-/// rename, which only the directory sees, and in place, which only the file sees.
+/// Calls `onChange` on the main queue when a watched file in `directory` is created, replaced or written. Editors
+/// save by rename, which only the directory sees, and in place, which only the file sees.
 @MainActor
 private final class ConfigFileWatcher {
-    private let file: URL
+    private let files: [URL]
     private let onChange: () -> Void
     private var directory: DispatchSourceFileSystemObject?
-    private var watched: DispatchSourceFileSystemObject?
+    private var watched: [DispatchSourceFileSystemObject] = []
 
-    init(file: URL, onChange: @escaping () -> Void) {
-        self.file = file
+    init(directory folder: URL, files names: [String], onChange: @escaping () -> Void) {
+        files = names.map { folder.appendingPathComponent($0) }
         self.onChange = onChange
-        let folder = file.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         directory = watch(folder, events: .write)
-        watched = watch(file, events: [.write, .delete, .rename])
+        watchFiles()
+    }
+
+    private func watchFiles() {
+        watched.forEach { $0.cancel() }
+        watched = files.compactMap { watch($0, events: [.write, .delete, .rename]) }
     }
 
     private func watch(_ url: URL, events: DispatchSource.FileSystemEvent) -> DispatchSourceFileSystemObject? {
@@ -121,8 +134,7 @@ private final class ConfigFileWatcher {
     }
 
     private func changed() {
-        watched?.cancel()
-        watched = watch(file, events: [.write, .delete, .rename])
+        watchFiles()
         onChange()
     }
 }

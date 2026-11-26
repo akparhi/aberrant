@@ -77,16 +77,16 @@ for (const args of launchers) {
           while (!existsSync(pidFile) && child.exitCode === null && performance.now() < deadline) await Bun.sleep(20);
           const fixturePid = Number(readFileSync(pidFile, "utf8"));
           expect(fixturePid).toBeGreaterThan(1);
-          const [config, configHome, argumentCount, reportedHome] = readFileSync(join(probe, "launch"), "utf8").trimEnd().split("\n");
+          const [ghosttyConfigPath, configHome, argumentCount, reportedHome] = readFileSync(join(probe, "launch"), "utf8").trimEnd().split("\n");
           home = reportedHome || configHome;
           if (scenario === "ignore-term") child.kill("SIGTERM");
           const code = await exitWithin(child.exited, 4000);
           expect(code).toBe(scenario === "ignore-term" ? 0 : 1);
           expect(alive(fixturePid)).toBe(false);
           expect(existsSync(home)).toBe(false);
-          expect(config).not.toBe(inherited);
+          expect(ghosttyConfigPath).toBe("");
           expect(argumentCount).toBe("0");
-          expect(readFileSync(join(probe, "validation"), "utf8")).toBe(`${config}\n${configHome}\n${config}\n`);
+          expect(readFileSync(join(probe, "validation"), "utf8")).toBe(`\n${configHome}\n${join(home, "config/config")}\n`);
         } finally {
           if (alive(-child.pid)) process.kill(-child.pid, "SIGKILL");
           await child.exited;

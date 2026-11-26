@@ -37,10 +37,10 @@ function git(cwd: string, ...args: string[]) {
 
 function writeFixture(home: string) {
   const projectDir = join(home, "project");
-  mkdirSync(join(home, "config/ghostty"), { recursive: true });
+  mkdirSync(join(home, "config"), { recursive: true });
   mkdirSync(join(home, "state"), { recursive: true, mode: 0o700 });
   mkdirSync(projectDir, { recursive: true });
-  copyFileSync(join(repoRoot, "resonant/fixtures/base/ghostty/config.ghostty"), join(home, "config/ghostty/config.ghostty"));
+  copyFileSync(join(repoRoot, "resonant/fixtures/base/ghostty/config.ghostty"), join(home, "config/config"));
   for (const [index, name] of files.entries()) {
     writeFileSync(join(projectDir, name), `${name} line 1\n`.repeat(40 + index));
   }
@@ -127,7 +127,7 @@ async function launch(home: string, inspect: (call: Call, window: number) => Pro
     ...toolEnv,
     RESONANT_HOME: home,
     RESONANT_HARNESS_TOKEN: token,
-    GHOSTTY_CONFIG_PATH: join(home, "config/ghostty/config.ghostty"),
+    GHOSTTY_CONFIG_PATH: undefined,
     XDG_CONFIG_HOME: join(home, "config"),
     XDG_DATA_HOME: join(home, "data"),
     XDG_STATE_HOME: join(home, "state"),

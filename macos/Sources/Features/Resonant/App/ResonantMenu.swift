@@ -3,7 +3,7 @@ import GhosttyKit
 import os
 import ResonantCore
 
-/// The Workspace menu: one item per resonant command, with key equivalents from `resonant.json` over built-in
+/// The Workspace menu: one item per resonant command, with key equivalents from `resonant-shortcut` lines over built-in
 /// defaults (D4). Each rebuild reports shortcuts that are unknown, unparsable, duplicated, or also claimed by a
 /// Ghostty keybind, which wins while a terminal has focus.
 @MainActor
@@ -28,14 +28,14 @@ final class ResonantMenu: NSObject {
     private(set) var items: [ResonantCommand: NSMenuItem] = [:]
     private(set) var diagnostics: [String] = []
 
-    private let configFile: URL
+    private let configDirectory: URL
     private let perform: (ResonantCommand) -> Void
     private let menuItem = NSMenuItem(title: "Workspace", action: nil, keyEquivalent: "")
     private var commandsByID: [String: ResonantCommand] = [:]
     private var configObserver: NSObjectProtocol?
 
-    init(ghosttyConfig: Ghostty.Config, configFile: URL, perform: @escaping (ResonantCommand) -> Void) {
-        self.configFile = configFile
+    init(ghosttyConfig: Ghostty.Config, configDirectory: URL, perform: @escaping (ResonantCommand) -> Void) {
+        self.configDirectory = configDirectory
         self.perform = perform
         super.init()
         rebuild(ghosttyConfig: ghosttyConfig)
@@ -58,14 +58,14 @@ final class ResonantMenu: NSObject {
         if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
     }
 
-    /// Re-reads `resonant.json` and replaces the menu's items and diagnostics.
+    /// Re-reads the resonant config and replaces the menu's items and diagnostics.
     func rebuild(ghosttyConfig: Ghostty.Config) {
         var diagnostics: [String] = []
         let config: ResonantConfig
         do {
-            config = try ConfigLoader.load(from: configFile)
+            config = try ConfigLoader.load(from: configDirectory)
         } catch {
-            diagnostics.append("\(configFile.path): \(error.localizedDescription) Using default shortcuts and no launchers.")
+            diagnostics.append("\(configDirectory.path): \(error.localizedDescription) Using default shortcuts and no launchers.")
             config = ResonantConfig()
         }
 

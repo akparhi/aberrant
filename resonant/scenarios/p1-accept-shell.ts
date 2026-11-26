@@ -17,8 +17,12 @@ type State = { active: string | null; tabs: Record<string, { surfaces: { visible
 
 const pass = (check: string, detail: string) => process.stdout.write(`PASS ${check}: ${detail}\n`);
 const op = () => ({ client: "p1-accept-shell", key: randomUUID() });
-const fixture = JSON.parse(readFileSync(join(repoRoot, "resonant/fixtures/user/resonant.json"), "utf8")) as
-  { projects: { name: string; cwd: string }[]; launchers: { name: string; run: string }[] };
+const fixtureDir = join(repoRoot, "resonant/fixtures/user");
+const fixture = {
+  ...JSON.parse(readFileSync(join(fixtureDir, "resonant.json"), "utf8")) as { projects: { name: string; cwd: string }[] },
+  launchers: [...readFileSync(join(fixtureDir, "config"), "utf8").matchAll(/^resonant-launcher = name:(\w+),/gm)]
+    .map(([, name]) => ({ name })),
+};
 const expand = (path: string) => path.replace(/^~(?=\/)/, homedir());
 
 async function until<T>(read: () => Promise<T> | T, done: (value: T) => boolean, what: string, timeoutMs = 15_000) {
@@ -40,13 +44,13 @@ await withInstance({}, async instance => {
   const stub = join(instance.home, "stub-agent");
   await writeFile(stub, `#!/bin/sh\nprintf '%s\\n' "$PWD" > ${reports}/agent-$RESONANT_TAB_ID\nexec /bin/sleep 86400\n`);
   await chmod(stub, 0o755);
-  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), `input = path:${input}\n`);
+  const launchers = fixture.launchers.map(({ name }) => `resonant-launcher = name:${name},run:"${stub}"\n`).join("");
+  await appendFile(join(instance.home, "config/config"), `input = path:${input}\n${launchers}`);
   process.kill(instance.pid, "SIGUSR2");
 
-  const config = join(instance.home, "config/resonant.json");
-  const user = { ...fixture, launchers: fixture.launchers.map(launcher => ({ ...launcher, run: stub })) };
-  await writeFile(`${config}.tmp`, JSON.stringify(user));
-  await rename(`${config}.tmp`, config);
+  const projects = join(instance.home, "config/resonant.json");
+  await writeFile(`${projects}.tmp`, JSON.stringify({ projects: fixture.projects }));
+  await rename(`${projects}.tmp`, projects);
   const report = (prefix: string, tab: string) => readdirSync(reports).filter(name => name.startsWith(`${prefix}-${tab}`))
     .map(name => readFileSync(join(reports, name), "utf8").trim()).find(Boolean);
 

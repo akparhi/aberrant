@@ -324,7 +324,7 @@ await withInstance({ configuration }, async instance => {
   ].join("\n") + "\n");
   const input = join(instance.home, "surface-input");
   await writeFile(input, ` unset HISTFILE; . ${script}\n`);
-  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), [
+  await appendFile(join(instance.home, "config/config"), [
     `input = path:${input}`,
     "keybind = ctrl+alt+shift+t=new_tab",
     "keybind = ctrl+alt+shift+digit_1=goto_tab:1",

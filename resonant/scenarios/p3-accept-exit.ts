@@ -205,7 +205,7 @@ function swiftSource(name: string, lines: number) {
 
 /** Repo per project. alpha holds three Swift files, a file over 1 MB, a staged edit and an unstaged edit. */
 function writeFixture(home: string) {
-  for (const dir of ["config/ghostty", "state"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
+  for (const dir of ["config", "state"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
   const roots = Object.fromEntries(projects.map(name => [name, join(home, name)]));
   for (const root of Object.values(roots)) mkdirSync(join(root, "Sources"), { recursive: true });
   for (const name of ["First", "Second", "Third", "Staged", "Unstaged"]) {
@@ -223,7 +223,7 @@ function writeFixture(home: string) {
   git(roots.alpha, "add", "Sources/Staged.swift");
   writeFileSync(join(roots.alpha, "Sources/Unstaged.swift"), swiftSource("Unstaged", 60).replace("row 5\"", "row five\""));
 
-  writeFileSync(join(home, "config/ghostty/config.ghostty"),
+  writeFileSync(join(home, "config/config"),
     "window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\n");
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: projects.map(name => ({ name, cwd: roots[name], color: "blue" })),

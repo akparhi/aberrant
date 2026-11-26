@@ -63,13 +63,13 @@ function savedTab(id: string, content: unknown) {
 }
 
 function writeGhosttyConfig(home: string, saveState: "always" | "never") {
-  writeFileSync(join(home, "config/ghostty/config.ghostty"),
+  writeFileSync(join(home, "config/config"),
     `window-save-state = ${saveState}\nconfirm-close-surface = false\nquit-after-last-window-closed = true\n`);
 }
 
 function writeFixture(home: string) {
   const projectDir = join(home, "project");
-  mkdirSync(join(home, "config/ghostty"), { recursive: true });
+  mkdirSync(join(home, "config"), { recursive: true });
   mkdirSync(join(home, "state"), { recursive: true, mode: 0o700 });
   mkdirSync(projectDir, { recursive: true });
   writeFileSync(join(projectDir, "notes.md"), "# Notes\n");

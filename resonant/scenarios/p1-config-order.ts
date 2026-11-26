@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
 
-// Seam S2 load order, read back through menu key equivalents, which Ghostty sets from the final config.
+// Seam S2 load order (defaults.ghostty, resonant's config, its includes, theme.ghostty), read back through menu key equivalents, which Ghostty sets from the final config.
 // Each fixture theme binds the command palette to its own key, so the palette's shortcut names the winning theme.
 
 const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
@@ -79,7 +79,7 @@ exit(1)
 `;
 
 type Shortcuts = Record<string, string>;
-const menuTitles = ["Command Palette", "Return To Default Size", "Split Down"];
+const menuTitles = ["Command Palette", "Return To Default Size", "Split Down", "Split Right"];
 
 function frontmostPid() {
   const front = Bun.spawnSync(["/usr/bin/lsappinfo", "front"]);
@@ -88,23 +88,29 @@ function frontmostPid() {
 }
 
 function writeFixture(home: string) {
-  const ghostty = join(home, "config/ghostty");
+  const config = join(home, "config");
   const themes = join(home, "themes");
-  mkdirSync(ghostty, { recursive: true });
+  const windowRules = ["window-save-state = never", "confirm-close-surface = false", "quit-after-last-window-closed = true"];
+  mkdirSync(join(config, "ghostty"), { recursive: true });
   mkdirSync(themes, { recursive: true });
   mkdirSync(join(home, "state"), { recursive: true });
   writeFileSync(join(themes, "from-include"), "keybind = super+shift+k=toggle_command_palette\n");
   writeFileSync(join(themes, "from-theme-file"), "keybind = super+shift+j=toggle_command_palette\n");
-  writeFileSync(join(ghostty, "config.ghostty"), [
-    "window-save-state = never",
-    "confirm-close-surface = false",
-    "quit-after-last-window-closed = true",
-    // defaults.ghostty unbinds super+1, so this line shows only if the user's config loads after it.
+  writeFileSync(join(config, "config"), [
+    ...windowRules,
+    // defaults.ghostty unbinds super+1, so this line shows only if the resonant config loads after it.
+    // Project 1 owns ⌘1 in the Workspace menu until this file's resonant-shortcut frees it.
     "keybind = super+1=reset_window_size",
+    "resonant-shortcut = selectProject.1=",
+    // Relative to this file's directory, as Ghostty resolves includes.
     "config-file = included.ghostty",
+    "resonant-launcher = name:Echo,run:echo",
     "",
   ].join("\n"));
-  writeFileSync(join(ghostty, "included.ghostty"), `theme = ${join(themes, "from-include")}\n`);
+  writeFileSync(join(config, "included.ghostty"), `theme = ${join(themes, "from-include")}\n`);
+  writeFileSync(join(config, "ghostty/config.ghostty"), [
+    ...windowRules, "keybind = super+d=unbind", "keybind = super+shift+u=new_split:right", "config-file = ../included.ghostty", "",
+  ].join("\n"));
   writeFileSync(join(home, "state/theme.ghostty"), `theme = ${join(themes, "from-theme-file")}\n`);
   // The Workspace menu claims the keys defaults.ghostty frees, and the menu bar shows a duplicate key equivalent on only
   // one item, so these two Workspace items go unbound to leave the Ghostty items readable.
@@ -124,6 +130,7 @@ async function readShortcuts(disabled: boolean): Promise<Shortcuts> {
       XDG_DATA_HOME: join(home, "data"),
       XDG_STATE_HOME: join(home, "state"),
       XDG_CACHE_HOME: join(home, "cache"),
+      CFFIXED_USER_HOME: join(home, "user"),
       LLVM_PROFILE_FILE: join(home, "%p.profraw"),
       RESONANT_DISABLE: disabled ? "1" : undefined,
       RESONANT_HARNESS_TOKEN: undefined,
@@ -163,6 +170,8 @@ async function main() {
     expect("resonant", enabled, "Return To Default Size", v => v === "cmd+1",
       "a user key wins over defaults.ghostty"),
     expect("resonant", enabled, "Split Down", v => v !== "shift+cmd+D", "defaults.ghostty loaded"),
+    expect("resonant", enabled, "Split Right", v => v === "cmd+D", "Ghostty's config.ghostty not loaded"),
+    expect("RESONANT_DISABLE=1", disabled, "Split Right", v => v === "shift+cmd+U", "Ghostty's config.ghostty loaded"),
     expect("RESONANT_DISABLE=1", disabled, "Command Palette", v => v === fromInclude, "theme.ghostty not loaded"),
     expect("RESONANT_DISABLE=1", disabled, "Split Down", v => v === "shift+cmd+D", "defaults.ghostty not loaded"),
   ];

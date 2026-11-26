@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -178,9 +178,18 @@ export function workspace(call: Call, client: string) {
   };
 }
 
-/** Writes `resonant.json` after launch; the app watches the file and reloads it. */
-export async function configure(home: string, config: unknown, ws: ReturnType<typeof workspace>, project: string) {
-  writeFileSync(join(home, "config/resonant.json"), JSON.stringify(config));
+type LauncherSpec = { name: string; run: string; mode?: "exec"; computerUse?: false };
+
+const quoted = (value: string) => `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+
+/** Appends the launchers to the resonant config and writes projects to `resonant.json`; the app watches both. */
+export async function configure(home: string, config: { projects: unknown[]; launchers: LauncherSpec[] },
+  ws: ReturnType<typeof workspace>, project: string) {
+  const lines = config.launchers.map(({ name, run, mode, computerUse }) => "resonant-launcher = " +
+    [`name:${quoted(name)}`, `run:${quoted(run)}`, mode && `mode:${mode}`, computerUse === false && "computer-use:false"]
+      .filter(Boolean).join(",") + "\n");
+  appendFileSync(join(home, "config/config"), lines.join(""));
+  writeFileSync(join(home, "config/resonant.json"), JSON.stringify({ projects: config.projects }));
   await ws.until(`project ${project} configured`, snapshot => snapshot.projects.some(entry => entry.id === project), 10_000);
 }
 

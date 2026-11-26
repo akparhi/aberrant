@@ -92,7 +92,7 @@ await withInstance({}, async instance => {
   const input = join(instance.home, "surface-input");
   await writeFile(input, ` unset HISTFILE; (umask 077; ${report("PROBE_TTY=$(tty)")} > ${reports}/shell-$$.env; ` +
     `/usr/bin/perl -MPOSIX -e 'if (fork) { wait; exit } setsid; exec @ARGV' /bin/sh -c '${hook}' </dev/null >/dev/null 2>&1 &)\n`);
-  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), `input = path:${input}\n`);
+  await appendFile(join(instance.home, "config/config"), `input = path:${input}\n`);
   process.kill(instance.pid, "SIGUSR2");
   await Bun.sleep(1_000);
 

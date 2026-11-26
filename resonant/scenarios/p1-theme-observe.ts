@@ -34,7 +34,7 @@ try {
       const before = tokensOf(await control.call("debug.snapshot"));
       assert(before.terminal.background !== noctis.background, "fixture starts on a different theme");
 
-      const theme = join(instance.home, "config/ghostty/p1-noctis.theme");
+      const theme = join(instance.home, "config/p1-noctis.theme");
       writeFileSync(theme, [
         `background = ${noctis.background}`,
         `foreground = ${noctis.foreground}`,

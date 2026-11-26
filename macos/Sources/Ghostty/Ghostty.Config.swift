@@ -30,7 +30,7 @@ extension Ghostty {
                 diags.append(message)
             }
 
-            return diags
+            return diags.filter { !ResonantConfigFiles.isResonantKeyDiagnostic($0) }
         }
 
         init(config: ghostty_config_t?) {
@@ -70,7 +70,7 @@ extension Ghostty {
             if let path {
                 ghostty_config_load_file(cfg, path)
             } else {
-                ghostty_config_load_default_files(cfg)
+                ResonantConfigFiles.loadUser(into: cfg)
             }
 
             // We only load CLI args when not running in Xcode because in Xcode we
