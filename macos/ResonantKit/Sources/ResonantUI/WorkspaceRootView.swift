@@ -5,6 +5,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let state: WorkspaceState
     private let config: ResonantConfig
     private let pullRequestStates: [PullRequestRef: PullRequestState]
+    private let projectIcons: [ProjectID: Image]
     private let dispatch: (WorkspaceCommand) -> Void
     private let onCommand: (ResonantCommand) -> Void
     private let onAddProject: () -> Void
@@ -18,6 +19,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     public init(
         state: WorkspaceState, config: ResonantConfig,
         pullRequestStates: [PullRequestRef: PullRequestState] = [:],
+        projectIcons: [ProjectID: Image] = [:],
         dispatch: @escaping (WorkspaceCommand) -> Void, onCommand: @escaping (ResonantCommand) -> Void,
         onAddProject: @escaping () -> Void = {},
         @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
@@ -25,6 +27,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         self.state = state
         self.config = config
         self.pullRequestStates = pullRequestStates
+        self.projectIcons = projectIcons
         self.dispatch = dispatch
         self.onCommand = onCommand
         self.onAddProject = onAddProject
@@ -122,7 +125,9 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private var projectDetails: [ProjectID: ProjectRowView.Details] {
         Dictionary(state.projects.map { project in
             let tabs = state.tabs[project.id] ?? []
-            return (project.id, ProjectRowView.Details(tabCount: tabs.count, status: projectStatus(tabs)))
+            return (project.id, ProjectRowView.Details(
+                tabCount: tabs.count, status: projectStatus(tabs), icon: projectIcons[project.id]
+            ))
         }, uniquingKeysWith: { first, _ in first })
     }
 
