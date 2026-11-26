@@ -16,7 +16,7 @@ public enum LauncherTemplate {
             match.output == "{claude.flags}" ? claudeFlags : codexFlags
         }
         guard usesClaude else { return command }
-        return "(unset CLAUDE_CODE_TASK_LIST_ID && export CLAUDE_CODE_ENABLE_TODO_TOOLS=1 || exit; \(command)\n)"
+        return "(export CLAUDE_CODE_ENABLE_TODO_TOOLS=1 || exit; \(command)\n)"
     }
 
     private static func codexFlags(executable: String) -> String {
