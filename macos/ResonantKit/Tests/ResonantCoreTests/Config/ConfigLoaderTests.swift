@@ -180,6 +180,8 @@ struct ConfigLoaderTests {
         ("/home/config/included:4:resonant-launcher: unknown field", false),
         ("/home/config/config.bak:4:resonant-launcher: unknown field", false),
         ("cli:1:resonant-launcher: unknown field", false),
+        ("resonant-launcher: unknown field", true),
+        ("font-size: invalid value", false),
     ])
     func hidesOnlyTheCoresComplaintsAboutResonantKeysInTheSettingsFile(_ message: String, hidden: Bool) {
         #expect(ConfigLoader.isResonantKeyDiagnostic(message, settingsFile: "/home/config/config") == hidden)

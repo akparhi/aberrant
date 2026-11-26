@@ -246,12 +246,16 @@ final class Composition: ObservableObject {
                 "stock": .integer(Int64(TerminalController.all.count)),
                 "workspaceRestorable": .bool(workspace.contains { $0.isRestorable }),
             ])
-        case ("terminal-config", _):
-            guard let config = ghostty.config.config else { return .null }
+        case ("config", _):
+            guard let terminal = ghostty.config.config else { return .null }
             var fontSize: Float = 0
             let key = "font-size"
-            _ = ghostty_config_get(config, &fontSize, key, UInt(key.utf8.count))
-            return .object(["fontSize": .number(Double(fontSize))])
+            _ = ghostty_config_get(terminal, &fontSize, key, UInt(key.utf8.count))
+            return .object([
+                "fontSize": .number(Double(fontSize)),
+                "launchers": .array(store.config.launchers.map { .string($0.name) }),
+                "shortcuts": .object(store.config.shortcuts.mapValues { .string($0) }),
+            ])
         case ("open-unsaved-document", _):
             let project = ProjectID(rawValue: target)
             store.send(.open(project, .file(RepoPath(rawValue: "notes.md")), pin: true, origin: nil))

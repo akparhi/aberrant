@@ -53,8 +53,11 @@ public enum ConfigLoader {
 
     /// True when a core diagnostic is the core skipping a resonant key of the settings file at `path`. Resonant
     /// reads those keys itself; a `resonant-*` key in an included file keeps its diagnostic, since nothing reads it.
+    /// The core's replay (after a reload, or for a conditional theme) re-reports file lines without their location,
+    /// so a location-less `resonant-*` diagnostic is hidden too.
     public static func isResonantKeyDiagnostic(_ message: String, settingsFile path: String) -> Bool {
-        message.hasPrefix(path + ":")
+        if message.prefixMatch(of: #/resonant-[a-z-]+: /#) != nil { return true }
+        return message.hasPrefix(path + ":")
             && message.dropFirst(path.count + 1).prefixMatch(of: /\d+:resonant-/) != nil
     }
 
