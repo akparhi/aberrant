@@ -147,9 +147,28 @@ final class EditorTextView: NSTextView {
         super.didChangeText()
     }
 
+    /// Ghostty leaves Edit > Undo and Redo without ⌘Z and ⇧⌘Z (its undo bindings are performable, which keeps them off
+    /// the menu), so the focused editor sends those actions itself.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard window?.firstResponder === self, event.charactersIgnoringModifiers?.lowercased() == "z" else {
+            return super.performKeyEquivalent(with: event)
+        }
+        switch event.modifierFlags.intersection([.command, .shift, .option, .control]) {
+        case .command: NSApp.sendAction(Selector(("undo:")), to: nil, from: self)
+        case [.command, .shift]: NSApp.sendAction(Selector(("redo:")), to: nil, from: self)
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
+    }
+
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
         needsDisplay = true
+        // A plain-text NSTextView types in its base color; match the text before the caret until the highlight lands.
+        let caret = selectedRange().location
+        let before = caret > 0 && caret <= textStorage?.length ?? 0
+            ? textStorage?.attribute(.foregroundColor, at: caret - 1, effectiveRange: nil) : nil
+        typingAttributes[.foregroundColor] = before ?? textColor
     }
 
     override func drawBackground(in rect: NSRect) {

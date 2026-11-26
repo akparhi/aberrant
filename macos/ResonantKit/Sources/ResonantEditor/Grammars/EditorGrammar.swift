@@ -20,7 +20,7 @@ struct EditorGrammar {
 
     init?(fileExtension: String) {
         switch fileExtension.lowercased() {
-        case "swift": self.init(tree_sitter_swift(), "Swift", extraQuery: Self.swiftMemberAccess)
+        case "swift": self.init(tree_sitter_swift(), "Swift", extraQuery: Self.swiftOverrides)
         case "zig": self.init(tree_sitter_zig(), "Zig")
         case "ts", "mts", "cts": self.init(tree_sitter_typescript(), "TypeScript", inheritsJavaScript: true)
         case "tsx": self.init(tree_sitter_tsx(), "TypeScript", target: "TSX", inheritsJavaScript: true)
@@ -57,7 +57,9 @@ struct EditorGrammar {
 
     /// Upstream tags argument labels and stored properties `variable.member` too; the mock colours only member access
     /// (`project.name`, `.leading`). Appended last so it wins, then calls are re-tagged so `.overlay(...)` stays a function.
-    private static let swiftMemberAccess = """
+    /// Upstream leaves an imported module's name untagged; the mock colours it as a type.
+    private static let swiftOverrides = """
+        (import_declaration (identifier (simple_identifier) @type))
         (navigation_suffix (simple_identifier) @member.access)
         (prefix_expression operation: "." target: (simple_identifier) @member.access)
         (call_expression (navigation_expression (navigation_suffix (simple_identifier) @function.call)))

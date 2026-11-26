@@ -65,10 +65,8 @@ final class EditorTests: ResonantUITestCase {
 
         try "window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\n"
             .write(to: config, atomically: true, encoding: .utf8)
-        // ⌃1 to ⌃9 are also macOS's Switch to Desktop shortcuts, which take the key before the app when they are on.
         try #"""
-        {"projects":[{"name":"files","cwd":"\#(project.path)","color":"purple"},{"name":"other","cwd":"\#(directory.path)","color":"blue"}],
-         "shortcuts":{"selectTab.1":"ctrl+alt+1","selectTab.2":"ctrl+alt+2"}}
+        {"projects":[{"name":"files","cwd":"\#(project.path)","color":"purple"},{"name":"other","cwd":"\#(directory.path)","color":"blue"}]}
         """#
             .write(to: home.appendingPathComponent("config/resonant.json"), atomically: true, encoding: .utf8)
         try Self.source.write(to: project.appendingPathComponent("Sources/ProjectRow.swift"), atomically: true, encoding: .utf8)
@@ -203,8 +201,8 @@ final class EditorTests: ResonantUITestCase {
         app.typeText("k1")
         check("keys reach README.md's editor") { text(readme).contains("k1") }
 
-        app.typeKey("2", modifierFlags: [.control, .option])
-        check("⌃⌥2 from the editor selects the second tab") { long.exists && !readme.exists }
+        app.typeKey("2", modifierFlags: [.command, .option])
+        check("⌥⌘2 from the editor selects the second tab") { long.exists && !readme.exists }
         app.typeKey(.upArrow, modifierFlags: .command)
         app.typeText("k2")
         check("keys after the tab switch reach Long.swift's editor") { text(workspace.editor(showing: "k2" + Self.long)).hasPrefix("k2let") }
@@ -236,6 +234,43 @@ final class EditorTests: ResonantUITestCase {
         let failed = results.filter { !$0.value }.keys.sorted()
         report("editor-keys", "\(results.count - failed.count)/\(results.count) passed, failed=\(failed)")
         XCTAssertEqual(failed, [])
+    }
+
+    @MainActor
+    func testUndoStaysWithEachDocumentAcrossTabSwitches() throws {
+        let workspace = try launchWorkspace()
+        let app = workspace.app
+        func text(_ editor: XCUIElement) -> String { editor.exists ? editor.value as? String ?? "" : "" }
+        let shown = { text(workspace.window.textViews.matching(NSPredicate(format: "value CONTAINS 'Fixture' OR value CONTAINS 'line2000'")).firstMatch) }
+
+        workspace.row("README.md").doubleClick()
+        workspace.row("Long.swift").doubleClick()
+        try waitUntil("two pinned tabs") { workspace.tab("README.md").exists && workspace.tab("Long.swift").exists }
+        workspace.tab("README.md").click()
+        let readme = workspace.editor(showing: Self.readme)
+        XCTAssertTrue(readme.waitForExistence(timeout: 5))
+        workspace.focus(readme)
+        app.typeText("a1")
+        try waitUntil("README.md takes the typing") { shown().hasSuffix("a1") }
+
+        app.typeKey("2", modifierFlags: [.command, .option])
+        try waitUntil("Long.swift shows") { shown().hasPrefix(Self.long.prefix(40)) }
+        app.typeKey(.upArrow, modifierFlags: .command)
+        app.typeText("b1")
+        try waitUntil("Long.swift takes the typing") { shown().hasPrefix("b1let") }
+
+        app.typeKey("1", modifierFlags: [.command, .option])
+        try waitUntil("README.md shows its draft") { shown() == Self.readme + "a1" }
+        app.typeKey("z", modifierFlags: .command)
+        try waitUntil("⌘Z undoes README.md's typing, not Long.swift's") { shown() == Self.readme }
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        try waitUntil("⇧⌘Z redoes it") { shown() == Self.readme + "a1" }
+
+        app.typeKey("2", modifierFlags: [.command, .option])
+        try waitUntil("Long.swift kept its draft") { shown().hasPrefix("b1let") }
+        app.typeKey("z", modifierFlags: .command)
+        try waitUntil("⌘Z undoes Long.swift's typing") { shown() == Self.long }
+        report("undo-per-document", "⌘Z and ⇧⌘Z undid and redid each tab's own typing after tab switches")
     }
 
     /// Warm keystroke to glyph on screen, on the 2,000-line file. Each sample starts when the key down reaches the

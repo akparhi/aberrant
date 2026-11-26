@@ -39,6 +39,18 @@ struct EditorSyntaxTests {
         #expect(color(in: storage, at: source.range(of: "overlay").location) == white)
     }
 
+    @Test func swiftColorsAnImportedModuleAsAType() throws {
+        let highlighter = try #require(Highlighter(fileExtension: "swift"))
+        let source = "import SwiftUI\nimport os.log" as NSString
+        let storage = NSTextStorage(string: source as String)
+        let theme = SyntaxTheme(background: ThemeColor(hex: 0), foreground: ThemeColor(hex: 0xFFFFFF), colors: [.type: ThemeColor(hex: 0xFF0000)])
+        highlighter.apply(to: storage, theme: theme)
+
+        #expect(color(in: storage, at: source.range(of: "SwiftUI").location) == red)
+        #expect(color(in: storage, at: source.range(of: "log").location) == red)
+        #expect(color(in: storage, at: 0) == white)
+    }
+
     @Test func largeDocumentsUsePlainForeground() throws {
         let highlighter = try #require(Highlighter(fileExtension: "swift"))
         let source = "//" + String(repeating: "é", count: 500_000)

@@ -73,7 +73,7 @@ const defaultKeys: Menu = {
   "Show Changes": "⇧⌘D",
   "Cycle Theme": "⌥⌘K",
   ...Object.fromEntries(positions.map(n => [`Project ${n}`, `⌘${n}`])),
-  ...Object.fromEntries(positions.map(n => [`Tab ${n}`, `⌃${n}`])),
+  ...Object.fromEntries(positions.map(n => [`Tab ${n}`, `⌥⌘${n}`])),
 };
 
 function expectedMenu(launchers: string[], overrides: Menu): Menu {
