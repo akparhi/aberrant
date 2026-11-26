@@ -22,17 +22,43 @@ public enum FileWatcher {
         continuation.onTermination = { _ in watch.stop() }
         return changes
     }
+
+    struct Debounce {
+        private let schedule: (DispatchTimeInterval, DispatchWorkItem) -> Void
+        private var pending: DispatchWorkItem?
+
+        init(schedule: @escaping (DispatchTimeInterval, DispatchWorkItem) -> Void) {
+            self.schedule = schedule
+        }
+
+        mutating func submit(_ emit: @escaping () -> Void) {
+            cancel()
+            let work = DispatchWorkItem(block: emit)
+            pending = work
+            schedule(.milliseconds(300), work)
+        }
+
+        mutating func cancel() {
+            pending?.cancel()
+            pending = nil
+        }
+    }
 }
 
 // The serial queue owns the FSEvents stream and pending emission.
 private final class Watch: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "resonant.file-watcher")
+    private let queue: DispatchQueue
     private let continuation: AsyncStream<Void>.Continuation
     private var events: FSEventStreamRef?
-    private var pending: DispatchWorkItem?
+    private var pending: FileWatcher.Debounce
 
     init(continuation: AsyncStream<Void>.Continuation) {
+        let queue = DispatchQueue(label: "resonant.file-watcher")
+        self.queue = queue
         self.continuation = continuation
+        pending = FileWatcher.Debounce { delay, work in
+            queue.asyncAfter(deadline: .now() + delay, execute: work)
+        }
     }
 
     func start(at root: URL) throws {
@@ -61,8 +87,7 @@ private final class Watch: @unchecked Sendable {
 
     func stop() {
         queue.async {
-            self.pending?.cancel()
-            self.pending = nil
+            self.pending.cancel()
             guard let events = self.events else { return }
             FSEventStreamStop(events)
             FSEventStreamInvalidate(events)
@@ -72,9 +97,6 @@ private final class Watch: @unchecked Sendable {
     }
 
     private func debounce() {
-        pending?.cancel()
-        let emission = DispatchWorkItem { [continuation] in continuation.yield(()) }
-        pending = emission
-        queue.asyncAfter(deadline: .now() + .milliseconds(300), execute: emission)
+        pending.submit { [continuation] in continuation.yield(()) }
     }
 }
