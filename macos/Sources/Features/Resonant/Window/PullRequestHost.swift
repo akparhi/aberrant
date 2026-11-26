@@ -272,6 +272,7 @@ struct PullRequestViewer: View {
     @ObservedObject var model: PullRequestViewModel
     let onOpenOnGitHub: () -> Void
     let onPopOut: (PullRequest) -> Void
+    let onFix: (PullRequestCheck) -> Void
 
     var body: some View {
         PullRequestLoadView(phase: model.phase) { request in
@@ -281,7 +282,7 @@ struct PullRequestViewer: View {
                 case .summary:
                     VStack(alignment: .leading, spacing: 14) {
                         PRSummaryView(markdown: request.body)
-                        PRChecksView(checks: request.checks)
+                        PRChecksView(checks: request.checks, onFix: onFix)
                         PRConversationView(comments: model.comments, onSubmit: model.comment)
                     }
                 case .code:

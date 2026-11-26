@@ -1,11 +1,12 @@
 // Links the fixture server's open pull request to terminal tab A through `resonant pr link` with A's own token. The
 // PRs segment shows for A and hides for B; the PR row opens the viewer in the panel, and pop out opens a pull request
-// tab whose origin is A. Every GitHub request goes to the in-process fixture server, none is a mutation, and the app
-// holds no connection to any other host.
+// tab whose origin is A. Fix on a failed check opens a Claude tab whose agent, a fake that records its arguments, gets
+// the check's fix prompt as one argument. Every GitHub request goes to the in-process fixture server, none is a
+// mutation, and the app holds no connection to any other host.
 // It takes the UI lock itself because it drives the window through accessibility and captures it.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +24,8 @@ const project = "prs";
 const shots = join(repoRoot, ".tmp/verify/p5-18a");
 const pullRequest = { repo: "ghostty-org/ghostty", number: 15360, url: "https://github.com/ghostty-org/ghostty/pull/15360" };
 const title = JSON.parse(readFileSync(join(repoRoot, "resonant/fixtures/github/open/pull.json"), "utf8")).body.title as string;
+// The apostrophe proves the prompt survives the launcher's shell quoting.
+const failedCheck = "macOS test's suite";
 
 // `~text` matches any element whose label contains the text; plain text must match a label exactly.
 const probeSource = String.raw`
@@ -121,7 +124,7 @@ do {
 
 type Ref = { host: string; repo: string; number: number };
 type Tab = { id: string; kind: string; origin: string | null; titleOverride: string | null; pullRequests?: Ref[]; pullRequest?: Ref };
-type Entry = { id: string; selectedTab: string | null; tabs: Tab[]; panel: { open: boolean; upper: string; selectedPullRequest: Ref | null } };
+type Entry = { id: string; selectedTab: string | null; tabs: (Tab & { launcher?: string | null })[]; panel: { open: boolean; upper: string; selectedPullRequest: Ref | null } };
 type Snapshot = { projects: Entry[] };
 type Call = (method: string, params?: unknown) => Promise<unknown>;
 type Probe = <T>(...args: string[]) => T;
@@ -157,10 +160,26 @@ function writeFixture(home: string) {
   writeFileSync(input, ` unset HISTFILE; . '${script}'\n`);
   writeFileSync(join(home, "config/ghostty/config.ghostty"),
     `window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\ninput = path:${input}\n`);
+  const claudeArgs = join(reports, "claude-args");
+  const fakeClaude = join(home, "fake-claude");
+  writeFileSync(fakeClaude, `#!/bin/sh\nprintf '%s\\0' "$@" > '${claudeArgs}.tmp' && mv '${claudeArgs}.tmp' '${claudeArgs}'\n`, { mode: 0o700 });
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: [{ name: project, cwd: projectDir, color: "green" }],
+    launchers: [{ name: "Claude", run: `'${fakeClaude}' {claude.flags}`, computerUse: false }],
   }));
-  return { reports };
+  return { reports, claudeArgs };
+}
+
+/** The recorded pull requests, with the open one's first check failed. Returns the fix prompt that check asks for. */
+function writeFailedCheckFixtures(root: string) {
+  cpSync(join(repoRoot, "resonant/fixtures/github"), root, { recursive: true });
+  const path = join(root, "open/graphql-core.json");
+  const core = JSON.parse(readFileSync(path, "utf8"));
+  const check = core.body.data.repository.pullRequest.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[0];
+  Object.assign(check, { name: failedCheck, conclusion: "FAILURE" });
+  writeFileSync(path, JSON.stringify(core));
+  return `The check "${failedCheck}" failed on pull request ${pullRequest.repo}#${pullRequest.number}. ` +
+    `The log is at ${check.detailsUrl}. Find the cause and fix it.`;
 }
 
 function tabEnv(reports: string, tab: string) {
@@ -272,8 +291,9 @@ async function scenario(scratch: string) {
   mkdirSync(shots, { recursive: true });
 
   const home = join(scratch, "home");
-  const { reports } = writeFixture(home);
-  const github = await startFixtureServer();
+  const { reports, claudeArgs } = writeFixture(home);
+  const fixPrompt = writeFailedCheckFixtures(join(scratch, "github"));
+  const github = await startFixtureServer({ root: join(scratch, "github") });
   assert.match(github.url, /^http:\/\/127\.0\.0\.1:/, "the fixture server listens locally");
   try {
     await launch(home, probePath, github.url, async (call, probe, pid) => {
@@ -318,6 +338,23 @@ async function scenario(scratch: string) {
       probe("capture", join(shots, "panel-viewer.png"));
       pass("viewer", `the PR row opened the viewer in the panel with "${title}"; ${join(shots, "panel-viewer.png")}`);
 
+      await eventually("the failed check offers Fix", count(`Fix ${failedCheck}`), seen => seen === 1);
+      const before = (await entry()).tabs.length;
+      probe("press", `Fix ${failedCheck}`);
+      const fixing = await eventually("Fix selects a new Claude tab", entry, next => {
+        const tab = next.tabs.find(item => item.id === next.selectedTab);
+        return next.tabs.length === before + 1 && tab?.kind === "terminal" && tab.launcher === "claude";
+      });
+      const args = await eventually("the fake Claude recorded its arguments", () => readFileSync(claudeArgs, "utf8"), () => true);
+      const argv = args.split("\0").slice(0, -1);
+      assert.ok(argv.includes("--settings"), `the launcher expanded {claude.flags}: ${JSON.stringify(argv)}`);
+      assert.equal(argv.at(-1), fixPrompt, "the agent's last argument is the fix prompt");
+      probe("capture", join(shots, "fix-tab.png"));
+      pass("fix", `Fix opened Claude tab ${fixing.selectedTab!.slice(0, 8)} in ${project}; its agent got ${JSON.stringify(argv.at(-1))}; ` +
+        join(shots, "fix-tab.png"));
+
+      await select(a);
+      await eventually("A shows the viewer again", count("Pop out to a tab"), seen => seen > 0);
       probe("press", "Pop out to a tab");
       const popped = await eventually("pop out selects a pull request tab", entry, next => {
         const tab = next.tabs.find(item => item.id === next.selectedTab);

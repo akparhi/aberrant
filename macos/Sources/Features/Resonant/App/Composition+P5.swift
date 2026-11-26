@@ -162,7 +162,7 @@ private final class BranchLinkTriggers {
         head?.watch.cancel()
         head = nil
         let headFile = gitDirectory.appendingPathComponent("HEAD")
-        guard let events = try? FileWatcher.changes(in: gitDirectory) else { return }
+        guard let events = try? FileWatcher.changes(in: [gitDirectory]) else { return }
         let initial = try? String(contentsOf: headFile, encoding: .utf8)
         let watch = Task { [weak self] in
             var last = initial
@@ -197,6 +197,8 @@ private final class BranchLinkTriggers {
 
 /// The PRs area: the active session's linked pull requests, or the viewer for the selected one.
 private struct PullRequestsArea: View {
+    private static let logger = Logger(subsystem: "resonant", category: "pull-requests")
+
     @ObservedObject var store: WorkspaceStore
     let host: PullRequestHost
     let context: PanelAreaContext
@@ -220,6 +222,8 @@ private struct PullRequestsArea: View {
                             NSWorkspace.shared.open(selected.url)
                         } onPopOut: { request in
                             popOut(request, from: session)
+                        } onFix: { check in
+                            fix(check, of: selected.ref)
                         }
                     }
                 } else {
@@ -268,6 +272,15 @@ private struct PullRequestsArea: View {
     private func link(_ url: URL, to session: TabID?) {
         guard let session, let ref = PullRequestRef(parsing: url.absoluteString) else { return }
         store.send(.linkPullRequest(session, PullRequestLink(ref: ref, url: url, source: .manual)))
+    }
+
+    private func fix(_ check: PullRequestCheck, of ref: PullRequestRef) {
+        guard let claude = store.config.launchers.first(where: { $0.run.contains("{claude.flags}") }) else {
+            Self.logger.error("No Claude launcher to fix \(check.name, privacy: .public)")
+            return
+        }
+        let session = TerminalSession(launcher: claude.id, initialPrompt: check.fixPrompt(for: ref))
+        store.send(.newTab(context.project, .terminal(session), id: TabID(rawValue: UUID())))
     }
 
     /// Moves the viewer into a pinned tab tied to the session; the strip reads the title as "#N · title".
