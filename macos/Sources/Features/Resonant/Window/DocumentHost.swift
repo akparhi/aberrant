@@ -514,7 +514,8 @@ private struct DocumentMessage: View {
 // MARK: Debug
 
 extension DocumentHost {
-    /// Harness-only actions. `documents` reports the live editors; `document-open` opens `file:<path>`,
+    /// Harness-only actions. `documents` reports the live editors, with the shown text only for target `text`
+    /// because the control ledger keeps each keyed result for minutes; `document-open` opens `file:<path>`,
     /// `diff:<path>` or `staged:<path>` pinned in the selected project; `document-type` types into the shown editor;
     /// `document-save` hands the window ⌘S as the key path does.
     func debugPerform(action: String, target: String) -> JSONRPC.Value? {
@@ -523,7 +524,7 @@ extension DocumentHost {
             return .object([
                 "live": .array(policy.liveTabIDs.map(\.rawValue.uuidString).sorted().map(JSONRPC.Value.string)),
                 "alive": .integer(Int64(alive.allObjects.count)),
-                "mounted": mounted.map(debugValue) ?? .null,
+                "mounted": mounted.map { debugValue($0, text: target == "text") } ?? .null,
             ])
         case "document-open":
             guard let store, let project = store.state.selectedProject,
@@ -555,7 +556,7 @@ extension DocumentHost {
         }
     }
 
-    private func debugValue(_ mounted: Mounted) -> JSONRPC.Value {
+    private func debugValue(_ mounted: Mounted, text: Bool) -> JSONRPC.Value {
         let (kind, loaded, conflict): (String, Bool, String?) = switch mounted.body {
         case .file(let document): ("file", document.isLoaded, document.conflict.map {
             if case .deleted = $0 { "deleted" } else { "modified" }
@@ -567,7 +568,7 @@ extension DocumentHost {
             "tab": .string(mounted.tab.rawValue.uuidString),
             "kind": .string(kind),
             "loaded": .bool(loaded),
-            "text": .string(mounted.view.firstDescendant(NSTextView.self)?.string ?? ""),
+            "text": text ? .string(mounted.view.firstDescendant(NSTextView.self)?.string ?? "") : .null,
             // A file tab counts as focused only once its text view holds focus.
             "focused": .bool((responder?.isDescendant(of: mounted.view) ?? false) && (kind != "file" || responder is NSTextView)),
             "conflict": conflict.map(JSONRPC.Value.string) ?? .null,

@@ -284,7 +284,7 @@ async function scenario(scratch: string) {
 
   await launch(home, probePath, async (call, probe) => {
     const entry = async () => ((await call("debug.snapshot")) as Snapshot).projects.find(item => item.id === project)!;
-    const mounted = async () => ((await call("debug.perform", { action: "documents", target: "" })) as { mounted: Mounted | null }).mounted;
+    const mounted = async () => ((await call("debug.perform", { action: "documents", target: "text" })) as { mounted: Mounted | null }).mounted;
     const shown = (label: string) => () => probe<{ exists: boolean }>("exists", label).exists;
     const value = (label: string) => () => probe<{ value: string | null }>("value", label).value;
     const shownFile = (tab: string, text: string) => eventually(`tab ${tab.slice(0, 8)} shows the file`, mounted,
