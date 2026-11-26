@@ -1,0 +1,13 @@
+{
+ "frame": "fbqYM",
+ "scene": "status",
+ "theme": "oldest-house",
+ "origin": "NlpNw",
+ "nodes": {
+  "NJTeA": { "label": "Working" },
+  "o8rDq": { "label": "Needs input" },
+  "O24GR": { "label": "Idle" }
+ },
+ "ignore": {},
+ "regions": ["NJTeA", "o8rDq", "O24GR"]
+}

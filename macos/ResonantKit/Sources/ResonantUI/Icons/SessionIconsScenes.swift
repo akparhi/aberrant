@@ -23,6 +23,22 @@ extension GalleryScene {
                 }
             }
         },
+        // Each glyph centred in a 24 pt cell on the tab background, for pixel comparison against the mock's tab kinds.
+        GalleryScene("session-icons-strip", size: CGSize(width: 120, height: 24)) { theme in
+            HStack(spacing: 0) {
+                Group {
+                    SessionIcon(launcher: WorkspaceFixtures.claude.id)
+                    SessionIcon(launcher: WorkspaceFixtures.codex.id)
+                    SessionIcon(launcher: nil)
+                    ChromeIcon(.file)
+                    ChromeIcon(.theme)
+                }
+                .frame(width: 24, height: 24)
+            }
+            .frame(width: 120, height: 24, alignment: .leading)
+            .background(theme.chrome.background.swiftUIColor)
+            .environment(\.chromeTheme, theme.chrome)
+        },
     ]
 }
 

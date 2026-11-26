@@ -1,12 +1,8 @@
-import AppKit
 import ResonantCore
 import SwiftUI
 
+/// A tab's kind glyph, sized as in the mock: Claude 16×10, Codex 14×14, the shell 14×14. The view is as wide as its glyph.
 public struct SessionIcon: View {
-    private static let hasTerminalSymbol = NSImage(
-        systemSymbolName: SymbolAllowlist.terminal, accessibilityDescription: nil
-    ) != nil
-
     private let launcher: LauncherID?
     @Environment(\.chromeTheme) private var chrome
 
@@ -16,34 +12,28 @@ public struct SessionIcon: View {
 
     public var body: some View {
         glyph
-            .frame(width: 16, height: 16)
+            .frame(height: 16)
             .accessibilityHidden(true)
     }
 
     @ViewBuilder private var glyph: some View {
         switch launcher?.rawValue {
         case "claude":
+            // The asset's 24-unit viewBox puts the ink at y 5–20, a third of a point off the pixel grid at 16 pt.
             brand("SessionClaude", ink: ThemeColor(hex: 0xD97757).swiftUIColor, size: 16)
+                .offset(y: -1.0 / 3)
         case "codex":
             brand("SessionCodex", ink: LinearGradient(
                 colors: [0xB1A7FF, 0x7A9DFF, 0x3941FF].map { ThemeColor(hex: $0).swiftUIColor },
                 startPoint: .top, endPoint: .bottom
             ), size: 14)
         default:
-            terminalGlyph.foregroundStyle(chrome.mutedForeground.swiftUIColor)
-        }
-    }
-
-    @ViewBuilder private var terminalGlyph: some View {
-        if Self.hasTerminalSymbol {
             Image(systemName: SymbolAllowlist.terminal)
-                .font(.system(size: 13))
-                .symbolRenderingMode(.monochrome)
-        } else {
-            Image("SessionTerminal", bundle: .module)
-                .renderingMode(.template)
                 .resizable()
+                .scaledToFit()
                 .frame(width: 13, height: 13)
+                .frame(width: 14, height: 14)
+                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
         }
     }
 
