@@ -40,6 +40,24 @@ struct NotesViewTests {
         #expect(layout.usedRect(for: container).width <= host.bounds.width)
     }
 
+    @Test func listMarkersAreHiddenAndTextStartsWhereTheMockPutsIt() throws {
+        let content = "- [x] Done\n- [ ] Open\n- Bullet"
+        let host = NSHostingView(rootView: NotesView(content: .constant(content), saveState: .saved))
+        host.frame.size = CGSize(width: 320, height: 200)
+        host.layoutSubtreeIfNeeded()
+        let text = try #require(findEditor(in: host))
+        let layout = try #require(text.layoutManager)
+        layout.ensureLayout(for: try #require(text.textContainer))
+        let source = text.string as NSString
+        func start(of word: String) -> CGFloat {
+            layout.location(forGlyphAt: layout.glyphIndexForCharacter(at: source.range(of: word).location)).x
+        }
+        #expect(abs(start(of: "Done") - 21) < 0.5)
+        #expect(abs(start(of: "Open") - 20) < 0.5)
+        #expect(abs(start(of: "Bullet") - 14) < 0.5)
+        #expect(text.string == content)
+    }
+
     private func findEditor(in view: NSView) -> NSTextView? {
         if let text = view as? NSTextView, text.isEditable { return text }
         return view.subviews.lazy.compactMap { findEditor(in: $0) }.first

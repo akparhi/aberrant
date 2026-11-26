@@ -1,0 +1,19 @@
+{
+ "frame": "vSBsl",
+ "scene": "notes",
+ "theme": "oldest-house",
+ "origin": "CC9pF",
+ "nodes": {
+  "I7uNR": { "label": "scratchpad.md" },
+  "NJazE": { "label": "Saved" }
+ },
+ "ignore": {
+  "y6UBcI": "Frame caption, not app UI",
+  "xUnHG": "Sidebar belongs to MP-02; the notes scene renders only the Notes body",
+  "KdULN": "Terminal column is outside the notes scene",
+  "u1INHP": "Upper panel area belongs to MP-06/MP-07",
+  "Owbru": "Panel divider belongs to MP-06",
+  "hOx7q": "Lower-area mode bar belongs to MP-06/MP-13"
+ },
+ "regions": ["CC9pF"]
+}

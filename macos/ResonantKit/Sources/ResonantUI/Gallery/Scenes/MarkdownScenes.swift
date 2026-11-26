@@ -2,24 +2,24 @@ import ResonantMarkdown
 import SwiftUI
 
 extension GalleryScene {
-    static let markdownScenes = [GalleryScene("markdown", size: CGSize(width: 360, height: 590)) { theme in
-        MarkdownView(markdown: markdownSample)
-            .padding(16)
+    /// Opens with the PR description from frame UogPC, so its first blocks line up with the mock.
+    static let markdownScenes = [GalleryScene("markdown", size: CGSize(width: 320, height: 590)) { theme in
+        MarkdownView(markdown: markdownSample, chrome: theme.chrome)
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .foregroundStyle(theme.chrome.foreground.swiftUIColor)
-            .tint(theme.chrome.accent.swiftUIColor)
             .background(theme.chrome.surface.swiftUIColor)
     }]
 
     private static let markdownSample = """
-        # PR checks
+        Adds a third right-panel mode for pull requests linked to the active session. One PR opens as a surface with Summary and Code tabs.
 
-        This change reports checks for the **linked pull request**.
+        - Merge asks twice before it lands
+        - New pushes pin the view until you reload
 
         ## What changed
 
-        - Show the check name and status.
-        - Keep the viewer pinned to the loaded commit.
+        This change reports checks for the **linked pull request**. Run `gh pr checks` before merge.
 
         | Check | Status |
         | --- | --- |

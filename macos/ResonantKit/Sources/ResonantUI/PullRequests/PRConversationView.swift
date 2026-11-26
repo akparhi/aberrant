@@ -94,10 +94,8 @@ public struct PRConversationView: View {
                     .help(comment.createdAt.formatted(date: .abbreviated, time: .shortened))
                 }
                 .lineLimit(1)
-                MarkdownView(markdown: comment.body)
-                    .font(.system(size: 12))
+                MarkdownView(markdown: comment.body, chrome: chrome)
                     .lineSpacing(2.5)
-                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

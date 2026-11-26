@@ -8,15 +8,13 @@ extension GalleryScene {
     ]
 
     private static func notesScene(_ name: String, state: NotesView.SaveState) -> GalleryScene {
-        GalleryScene(name, size: CGSize(width: 320, height: 380)) { _ in
+        GalleryScene(name, size: CGSize(width: 320, height: 365)) { _ in
             NotesView(content: .constant("""
                 # Resonant panel
                 Code on top, work below. The divider is draggable.
-
                 ## Next
                 - Persist the divider position per window
                 - Ask Claude to wire the PR chip into the row
-
                 ## Checklist
                 - [x] Draw the PR list
                 - [ ] Draw the Notes area
