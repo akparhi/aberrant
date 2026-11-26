@@ -18,7 +18,7 @@ final class ResonantMenu: NSObject {
         ]
         for position in 1...9 {
             shortcuts["selectProject.\(position)"] = "super+\(position)"
-            shortcuts["selectTab.\(position)"] = "ctrl+\(position)"
+            shortcuts["selectTab.\(position)"] = "alt+super+\(position)"
         }
         return shortcuts
     }()

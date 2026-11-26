@@ -65,10 +65,8 @@ final class EditorTests: ResonantUITestCase {
 
         try "window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\n"
             .write(to: config, atomically: true, encoding: .utf8)
-        // ⌃1 to ⌃9 are also macOS's Switch to Desktop shortcuts, which take the key before the app when they are on.
         try #"""
-        {"projects":[{"name":"files","cwd":"\#(project.path)","color":"purple"},{"name":"other","cwd":"\#(directory.path)","color":"blue"}],
-         "shortcuts":{"selectTab.1":"ctrl+alt+1","selectTab.2":"ctrl+alt+2"}}
+        {"projects":[{"name":"files","cwd":"\#(project.path)","color":"purple"},{"name":"other","cwd":"\#(directory.path)","color":"blue"}]}
         """#
             .write(to: home.appendingPathComponent("config/resonant.json"), atomically: true, encoding: .utf8)
         try Self.source.write(to: project.appendingPathComponent("Sources/ProjectRow.swift"), atomically: true, encoding: .utf8)
@@ -203,8 +201,8 @@ final class EditorTests: ResonantUITestCase {
         app.typeText("k1")
         check("keys reach README.md's editor") { text(readme).contains("k1") }
 
-        app.typeKey("2", modifierFlags: [.control, .option])
-        check("⌃⌥2 from the editor selects the second tab") { long.exists && !readme.exists }
+        app.typeKey("2", modifierFlags: [.command, .option])
+        check("⌥⌘2 from the editor selects the second tab") { long.exists && !readme.exists }
         app.typeKey(.upArrow, modifierFlags: .command)
         app.typeText("k2")
         check("keys after the tab switch reach Long.swift's editor") { text(workspace.editor(showing: "k2" + Self.long)).hasPrefix("k2let") }
