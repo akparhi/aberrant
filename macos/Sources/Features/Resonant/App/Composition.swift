@@ -246,10 +246,6 @@ final class Composition: ObservableObject {
 
     private func installRootView(_ ghostty: Ghostty.App) {
         guard let window = controller.window else { return }
-        // VS-01: replaced by P1-08 (ResonantWindow draws layout B's titlebar and places the traffic lights).
-        window.styleMask.insert(.fullSizeContentView)
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
         window.contentView = NSHostingView(rootView: WorkspaceWindowView(
             ghostty: ghostty, controller: controller, store: store, theme: theme, composition: self
         ))

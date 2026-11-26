@@ -49,20 +49,10 @@ final class ResonantWindowController: BaseTerminalController {
         self.palette = palette
         self.closeGate = closeGate
         super.init(ghostty, surfaceTree: .init())
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 960, height: 640),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Resonant"
-        window.tabbingMode = .disallowed
-        window.isRestorable = false
-        window.isReleasedWhenClosed = false
+        let window = ResonantWindow()
         window.delegate = self
         window.contentView = contentContainer
         remountTerminalView()
-        window.center()
         self.window = window
     }
 
