@@ -52,7 +52,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 titleRow
                 content.frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay { emptyProject }
-                    .overlay(alignment: .top) { themeHUDOverlay }
+                    .overlay { themeHUDOverlay }
             }
 
             if panelOpen {
@@ -77,10 +77,14 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     /// A theme change names the new theme for 1.5 s, then fades; another change restarts the clock (mock c4F9HF).
     @ViewBuilder private var themeHUDOverlay: some View {
         if let themeHUD {
-            ThemeHUDView(current: themeHUD, themes: state.themes)
-                .padding(.top, 34)
-                .transition(.opacity)
-                .allowsHitTesting(false)
+            GeometryReader { content in
+                ThemeHUDView(current: themeHUD, themes: state.themes)
+                    .padding(.trailing, ThemeHUDView.trailingInset(in: content.size.width))
+                    .padding(.top, 34)
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+            }
+            .transition(.opacity)
+            .allowsHitTesting(false)
         }
     }
 
