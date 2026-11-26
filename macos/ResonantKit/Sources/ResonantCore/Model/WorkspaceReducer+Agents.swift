@@ -70,21 +70,23 @@ extension TerminalSession {
     }
 
     fileprivate mutating func apply(_ signal: StatusSignal, from key: AgentKey?, visible: Bool) {
-        if let key {
-            guard let index = agents.firstIndex(where: { $0.key == key }), !agents[index].isLeftover(signal) else { return }
+        if let key, let index = agents.firstIndex(where: { $0.key == key }) {
+            guard !agents[index].isLeftover(signal) else { return }
             if signal == .processExited {
                 agents.remove(at: index)
             } else {
                 agents[index].activity = reduce(agents[index].activity, signal, visible: visible)
             }
+        } else if key != nil {
+            // An agent no hook attached, such as Codex with its hook untrusted, reports set_status for the tab alone.
+            if case .setStatus = signal { applyPassiveSignal(signal, visible: visible) }
         } else if signal == .viewed {
             passive = reduce(passive, signal, visible: visible)
             for index in agents.indices {
                 agents[index].activity = reduce(agents[index].activity, signal, visible: visible)
             }
         } else if case .setStatus = signal, !agents.isEmpty {
-            // yagni: set_status names no agent, so it lands on every instance; have the bridge send its ancestry key
-            // if two agents in one tab must report separately.
+            // A set_status with no agent key, as from `resonant status set`, cannot tell the tab's agents apart.
             for index in agents.indices {
                 agents[index].activity = reduce(agents[index].activity, signal, visible: visible)
             }

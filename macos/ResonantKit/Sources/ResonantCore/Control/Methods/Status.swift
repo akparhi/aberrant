@@ -5,23 +5,27 @@ public enum StatusMethods {
         let dispatch: MethodRegistry.Handler = { method, params, scope in
             guard case .tab(let tab) = scope else { throw JSONRPC.RPCError(code: .forbidden) }
             let signal: StatusSignal
+            var agent: AgentKey?
             switch method {
             case .statusSet:
-                signal = try parseStatus(params)
+                (signal, agent) = try parseStatus(params)
             case .statusClear:
                 guard params == nil || params == .object([:]) else { throw JSONRPC.RPCError(code: .invalidParams) }
                 signal = .setStatus(.idle, detail: nil)
             default:
                 throw JSONRPC.RPCError(code: .methodNotFound)
             }
-            try await send(.signal(tab, nil, signal))
+            try await send(.signal(tab, agent, signal))
             return .null
         }
         return [.statusSet: dispatch, .statusClear: dispatch]
     }
 
-    private static func parseStatus(_ params: JSONRPC.Value?) throws -> StatusSignal {
-        guard case .object(let fields) = params, fields.keys.allSatisfy({ $0 == "status" || $0 == "detail" }) else {
+    /// `agent_key` is optional and absent from the tool schema: `resonant mcp` adds its agent ancestor's key, so two
+    /// agents in one tab report separately. Without it the status reaches every agent in the tab.
+    private static func parseStatus(_ params: JSONRPC.Value?) throws -> (StatusSignal, AgentKey?) {
+        guard case .object(let fields) = params,
+              fields.keys.allSatisfy({ ["status", "detail", "agent_key"].contains($0) }) else {
             throw JSONRPC.RPCError(code: .invalidParams)
         }
         let status: AgentStatus
@@ -37,7 +41,13 @@ public enum StatusMethods {
         case .string(let value): detail = value
         default: throw JSONRPC.RPCError(code: .invalidParams)
         }
-        return .setStatus(status, detail: detail)
+        let agent: AgentKey?
+        switch fields["agent_key"] {
+        case .none: agent = nil
+        case .string(let value) where !value.isEmpty: agent = AgentKey(rawValue: value)
+        default: throw JSONRPC.RPCError(code: .invalidParams)
+        }
+        return (.setStatus(status, detail: detail), agent)
     }
 
     static func handle(
