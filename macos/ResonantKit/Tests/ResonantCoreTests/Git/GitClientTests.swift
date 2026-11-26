@@ -31,7 +31,9 @@ struct GitClientTests {
         let modified = GitChange(path: path, kind: .modified, lineCounts: GitLineCounts(additions: 1, deletions: 1))
         let untracked = RepoPath(rawValue: "nested/untracked.txt")
         #expect(status.staged == [modified])
-        #expect(status.unstaged == [modified, GitChange(path: untracked, kind: .untracked)])
+        #expect(status.unstaged == [
+            modified, GitChange(path: untracked, kind: .untracked, lineCounts: GitLineCounts(additions: 1, deletions: 0)),
+        ])
         #expect(try await additions(for: path, in: worktree, staged: true) == ["index"])
         #expect(try await additions(for: path, in: worktree, staged: false) == ["worktree"])
         #expect(try await additions(for: untracked, in: worktree, staged: false) == ["new"])

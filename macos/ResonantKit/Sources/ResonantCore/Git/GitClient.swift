@@ -89,11 +89,37 @@ public struct GitClient: GitService {
     }
 
     private func counted(_ changes: [GitChange], staged: Bool, in root: URL) async throws -> [GitChange] {
-        guard changes.contains(where: { $0.kind != .untracked }) else { return changes }
-        let args = Self.diffFlags + ["--numstat", "-z"] + Self.sideFlags(staged: staged)
-        let result = try await run(args, in: root)
-        let counts = try Self.lineCounts(result.output())
-        return changes.map { GitChange(path: $0.path, kind: $0.kind, lineCounts: counts[$0.path]) }
+        var counts: [RepoPath: GitLineCounts] = [:]
+        if changes.contains(where: { $0.kind != .untracked }) {
+            let args = Self.diffFlags + ["--numstat", "-z"] + Self.sideFlags(staged: staged)
+            counts = try Self.lineCounts(try await run(args, in: root).output())
+        }
+        return try changes.map { change in
+            var lineCounts = counts[change.path]
+            if change.kind == .untracked {
+                try Task.checkCancellation()
+                lineCounts = Self.untrackedLineCounts(at: root.appendingPathComponent(change.path.rawValue))
+            }
+            return GitChange(path: change.path, kind: change.kind, lineCounts: lineCounts)
+        }
+    }
+
+    // yagni: a fixed cap. Make it a parameter if the changes list ever needs bigger files counted.
+    private static let untrackedLineCountByteLimit = 1_048_576
+
+    /// Lines an untracked regular file would add, or nil for a binary, oversize or unreadable file.
+    private static func untrackedLineCounts(at url: URL) -> GitLineCounts? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              attributes[.type] as? FileAttributeType == .typeRegular,
+              let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        guard let data = try? file.read(upToCount: untrackedLineCountByteLimit + 1) ?? Data(),
+              data.count <= untrackedLineCountByteLimit,
+              // Git's own binary test is a NUL byte in the first 8000 bytes.
+              !data.prefix(8000).contains(0) else { return nil }
+        let newlines = data.count { $0 == 10 }
+        let unterminated = data.last.map { $0 == 10 ? 0 : 1 } ?? 0
+        return GitLineCounts(additions: newlines + unterminated, deletions: 0)
     }
 
     private static func lineCounts(_ data: Data) throws -> [RepoPath: GitLineCounts] {
