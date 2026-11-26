@@ -29,7 +29,7 @@ struct GalleryFoundationTests {
         let blue = Double(rgb & 0xFF) / 255
         for y in Int(region.minY * height)..<Int(region.maxY * height) {
             for x in Int(region.minX * width)..<Int(region.maxX * width) {
-                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                let color = bitmap.sRGBColor(x: x, y: y)
                 if abs(color.redComponent - red) < 0.03, abs(color.greenComponent - green) < 0.03,
                    abs(color.blueComponent - blue) < 0.03, color.alphaComponent > 0.95 {
                     return true

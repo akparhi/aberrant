@@ -71,7 +71,7 @@ struct TabstripLiveTests {
 
     private func topEdge(of scene: GalleryScene) throws -> NSColor {
         let image = try bitmap(scene)
-        return try #require(image.colorAt(x: image.pixelsWide / 10, y: 0)?.usingColorSpace(.sRGB))
+        return image.sRGBColor(x: image.pixelsWide / 10, y: 0)
     }
 
     private func iconPixels(of scene: GalleryScene) throws -> [NSColor] {
@@ -79,7 +79,7 @@ struct TabstripLiveTests {
         let scale = CGFloat(image.pixelsWide) / scene.size.width
         let xs = Int(8 * scale)..<Int(32 * scale)
         let ys = Int(8 * scale)..<Int(30 * scale)
-        return xs.flatMap { x in ys.compactMap { y in image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) } }
+        return xs.flatMap { x in ys.map { y in image.sRGBColor(x: x, y: y) } }
     }
 
     private func matches(_ color: NSColor, _ expected: ThemeColor) -> Bool {

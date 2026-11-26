@@ -20,8 +20,8 @@ struct PrStateTests {
         let data = try GalleryRenderer.png(for: scene, theme: theme)
         let bitmap = try #require(NSBitmapImageRep(data: data))
         let pixels = (0..<bitmap.pixelsHigh).lazy.flatMap { y in
-            (0..<bitmap.pixelsWide).lazy.compactMap { x in
-                bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
+            (0..<bitmap.pixelsWide).lazy.map { x in
+                bitmap.sRGBColor(x: x, y: y)
             }
         }
         #expect(pixels.contains { color in

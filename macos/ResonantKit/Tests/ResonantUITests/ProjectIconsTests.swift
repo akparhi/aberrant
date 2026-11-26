@@ -10,7 +10,7 @@ struct ProjectIconsTests {
     func clipsImageAndFallbackToTheSameRoundedSquare(hasImage: Bool) throws {
         let project = Project(id: ProjectID(rawValue: "workspace"), name: "  Workspace",
                               cwd: URL(fileURLWithPath: "/workspace"), color: .named("purple"))
-        let blue = NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
+        let blue = NSColor(srgbRed: 0x20 / 255, green: 0x60 / 255, blue: 0xE0 / 255, alpha: 1)
         let artwork = NSImage(size: CGSize(width: 18, height: 18), flipped: false) { bounds in
             blue.setFill()
             bounds.fill()
@@ -22,7 +22,7 @@ struct ProjectIconsTests {
         }
         let theme = GalleryTheme.oldestHouse
         let bitmap = try #require(NSBitmapImageRep(data: GalleryRenderer.png(for: scene, theme: theme)))
-        let artworkColor = ThemeColor(hex: 0x0000FF)
+        let artworkColor = ThemeColor(hex: 0x2060E0)
         let centerColor = hasImage ? artworkColor : theme.chrome.surface
         let backgroundColor = ThemeColor(hex: 0x000000)
 
