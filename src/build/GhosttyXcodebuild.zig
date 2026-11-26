@@ -143,7 +143,7 @@ pub fn init(
         open.has_side_effects = true;
         open.cwd = b.path("");
         open.addArgs(&.{b.fmt(
-            "{s}/Contents/MacOS/resonant",
+            "{s}/Contents/MacOS/ghostty",
             .{app_path},
         )});
 
