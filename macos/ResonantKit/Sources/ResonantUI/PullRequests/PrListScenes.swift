@@ -3,9 +3,9 @@ import SwiftUI
 
 extension GalleryScene {
     static let prListScenes: [GalleryScene] = [
-        // Mirrors the "PR list" node (dfa39) of mock frame meBzJ, so the render can be diffed against it.
+        // Mirrors the "PR list" node (dfa39) of mock frame meBzJ, so the render can be diffed against it; #1287's tab is active.
         GalleryScene("pr-list", size: CGSize(width: 320, height: 164)) { _ in
-            prList([
+            prList(selected: 1287, [
                 (mockRequest(1287, "Right panel: PR viewer with Summary…", "akp/resonant-panel-pr-viewer-summary…",
                              [.passed, .failed, .pending]), .agent),
                 (mockRequest(418, "Right panel: file tree and diff", "akp/resonant-panel",
@@ -21,14 +21,15 @@ extension GalleryScene {
         },
     ]
 
-    private static func prList(_ fixtures: [(PullRequest, LinkSource)]) -> PRListView {
+    private static func prList(selected: Int? = nil, _ fixtures: [(PullRequest, LinkSource)]) -> PRListView {
         let links = fixtures.compactMap { request, source -> PullRequestLink? in
             let ref = request.summary.ref
             guard let url = URL(string: "https://\(ref.host)/\(ref.repo)/pull/\(ref.number)") else { return nil }
             return PullRequestLink(ref: ref, url: url, source: source)
         }
         let requests = Dictionary(uniqueKeysWithValues: fixtures.map { ($0.0.summary.ref, $0.0) })
-        return PRListView(links: links, requests: requests, onSelect: { _ in }, onLink: {})
+        let selectedRef = links.first { $0.ref.number == selected }?.ref
+        return PRListView(links: links, requests: requests, selected: selectedRef, onSelect: { _ in }, onLink: {})
     }
 
     private static func mockRequest(

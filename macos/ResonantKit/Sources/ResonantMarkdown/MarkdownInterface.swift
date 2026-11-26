@@ -13,7 +13,7 @@ public struct MarkdownView: View {
     @Environment(\.lineSpacing) private var callerLineSpacing
 
     /// MarkdownUI resets the inherited foreground style, so colours come from `chrome` instead.
-    /// Before macOS 26 a caller's `.lineSpacing` sets the paragraph leading; font size is the mocks' 14.5 pt, which MarkdownUI rounds to 15 (it rounds every size to whole points).
+    /// Before macOS 26 a caller's `.lineSpacing` sets the paragraph leading.
     /// `paragraphLine` is the pen.dev line box of one paragraph line: 21 pt for PR descriptions (line height 1.45), 20 for comments (1.4).
     public init(markdown: String, chrome: ChromeTheme, paragraphLine: CGFloat = 21) {
         self.markdown = markdown
@@ -30,7 +30,8 @@ public struct MarkdownView: View {
         static let titleLine: CGFloat = 19
         static let blockGap: CGFloat = 6
         static let headingGap: CGFloat = 8
-        static let markerWidth: CGFloat = 14
+        /// The mocks type bullets as "•  ", 16.3 pt of Inter 14.5, so item text starts there.
+        static let markerWidth: CGFloat = 16.3
         /// The gap MarkdownUI's list Label puts between marker and text; marker frames subtract it.
         static let labelSpacing: CGFloat = 8
         static let bulletSize: CGFloat = 4
@@ -64,14 +65,16 @@ public struct MarkdownView: View {
                 ForegroundColor(text)
             }
             .markdownTextStyle(\.strong) {
-                FontFamily(.custom(FontName.strong))
                 ForegroundColor(strong)
+                ExactFont(family: FontName.strong)
+            }
+            .markdownTextStyle(\.emphasis) {
+                ExactFont(italic: true)
             }
             .markdownTextStyle(\.code) {
-                FontFamily(.custom(FontName.code))
-                FontSize(Metric.codeSize)
                 ForegroundColor(strong)
                 BackgroundColor(wash)
+                ExactFont(family: FontName.code, size: Metric.codeSize)
             }
             .markdownTextStyle(\.link) {
                 ForegroundColor(chrome.accent.color)
@@ -84,6 +87,7 @@ public struct MarkdownView: View {
             .markdownBlockStyle(\.heading6) { heading($0, size: 16, font: FontName.strong).lineBox(Metric.titleLine) }
             .markdownBlockStyle(\.paragraph) { configuration in
                 configuration.label
+                    .markdownTextStyle { ExactFont(size: Metric.bodySize) }
                     .fixedSize(horizontal: false, vertical: true)
                     .lineSpacing(leading)
                     // The mock's 1.45 line height leaves half its leading under the last line. Blocks
@@ -132,9 +136,7 @@ public struct MarkdownView: View {
             .markdownBlockStyle(\.tableCell) { configuration in
                 // MarkdownUI's basic header row sets FontWeight, which a custom font named by PostScript name ignores.
                 configuration.label
-                    .markdownTextStyle {
-                        if configuration.row == 0 { FontFamily(.custom(FontName.strong)) }
-                    }
+                    .markdownTextStyle { ExactFont(family: configuration.row == 0 ? FontName.strong : nil, size: Metric.bodySize) }
                     .fixedSize(horizontal: false, vertical: true)
                     .relativeLineSpacing(.em(0.15))
                     .relativePadding(.horizontal, length: .em(0.72))
@@ -179,6 +181,57 @@ private enum FontName {
     static let strong = "Inter-SemiBold"
     static let title = "Inter-Bold"
     static let code = "JetBrainsMono-Regular"
+}
+
+/// MarkdownUI 2.4.1 rounds font sizes to whole points when it turns its `fontProperties` attribute into a font,
+/// which would draw the mocks' 14.5 pt body at 15. This style makes the font itself at the exact size and moves the
+/// properties to `ExactFontProperties`, so MarkdownUI finds nothing to round. Put it last: MarkdownUI's own font styles
+/// (`FontFamily`, `FontSize`, `FontStyle`) applied after it, or inside a block that applied it, change nothing.
+/// Body text passes its size because `Markdown` sets the root size through `@ScaledMetric`, which gives 15 at 1x.
+private struct ExactFont: TextStyle {
+    var family: String?
+    var size: CGFloat?
+    var italic = false
+
+    func _collectAttributes(in attributes: inout AttributeContainer) {
+        guard var properties = attributes[MarkdownUIFontProperties.self] ?? attributes[ExactFontProperties.self] else { return }
+        if let family { properties.family = .custom(family) }
+        if let size {
+            properties.size = size
+            properties.scale = 1
+        }
+        if italic { properties.style = .italic }
+        attributes[MarkdownUIFontProperties.self] = nil
+        attributes[ExactFontProperties.self] = properties
+        attributes.font = properties.exactFont
+    }
+}
+
+/// Aliases MarkdownUI's internal attribute by its name, the key `AttributeContainer` stores values under.
+/// MarkdownTests fail if a MarkdownUI release renames it.
+private enum MarkdownUIFontProperties: AttributedStringKey {
+    typealias Value = FontProperties
+    static let name = "fontProperties"
+}
+
+private enum ExactFontProperties: AttributedStringKey {
+    typealias Value = FontProperties
+    static let name = "resonant.exactFontProperties"
+}
+
+private extension FontProperties {
+    /// MarkdownUI's `Font.withProperties` without the rounding, limited to the variants this theme sets.
+    var exactFont: Font {
+        let points = size * scale
+        var font: Font = switch family {
+        case let .system(design): .system(size: points, design: design)
+        case let .custom(name): .custom(name, fixedSize: points)
+        }
+        if familyVariant == .monospaced { font = font.monospaced() }
+        if weight != .regular { font = font.weight(weight) }
+        if style == .italic { font = font.italic() }
+        return font
+    }
 }
 
 private extension View {
