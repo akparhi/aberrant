@@ -1,8 +1,8 @@
 public struct DebugSnapshot: Sendable {
     let value: JSONRPC.Value
 
-    public init(workspace: WorkspaceState, materializedTabs: Set<TabID>) {
-        value = .object([
+    public init(workspace: WorkspaceState, materializedTabs: Set<TabID>, palette: TerminalPalette? = nil, chrome: ChromeTheme? = nil) {
+        var fields: [String: JSONRPC.Value] = [
             "version": .integer(1),
             "selectedProject": workspace.selectedProject.map { .string($0.rawValue) } ?? .null,
             "sidebarCollapsed": .bool(workspace.sidebarCollapsed),
@@ -17,6 +17,31 @@ public struct DebugSnapshot: Sendable {
                 ])
             }),
             "materializedTabs": .array(materializedTabs.map { $0.rawValue.uuidString }.sorted().map(JSONRPC.Value.string)),
+        ]
+        if let palette, let chrome {
+            fields["tokens"] = Self.tokens(palette, chrome)
+        }
+        value = .object(fields)
+    }
+
+    private static func tokens(_ palette: TerminalPalette, _ chrome: ChromeTheme) -> JSONRPC.Value {
+        func hex(_ color: ThemeColor) -> JSONRPC.Value {
+            let value = Int(color.red) << 16 | Int(color.green) << 8 | Int(color.blue)
+            return .string("#" + String(("00000" + String(value, radix: 16, uppercase: true)).suffix(6)))
+        }
+        return .object([
+            "terminal": .object([
+                "background": hex(palette.background),
+                "foreground": hex(palette.foreground),
+                "ansi": .array((0..<16).compactMap { palette[ansi: $0] }.map(hex)),
+            ]),
+            "chrome": .object([
+                "background": hex(chrome.background), "surface": hex(chrome.surface), "raised": hex(chrome.raised),
+                "selection": hex(chrome.selection), "border": hex(chrome.border), "foreground": hex(chrome.foreground),
+                "mutedForeground": hex(chrome.mutedForeground), "accent": hex(chrome.accent),
+                "attention": hex(chrome.attention), "success": hex(chrome.success), "danger": hex(chrome.danger),
+                "merged": hex(chrome.merged),
+            ]),
         ])
     }
 
