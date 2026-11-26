@@ -4,7 +4,13 @@ import { join, relative } from "node:path";
 import { repoRoot, toolEnv } from "./env";
 import { sharedXcodeArgs } from "./worktree";
 
-type Step = { name: string; command: string[]; env?: typeof toolEnv; executedCount?: () => number };
+type Step = {
+  name: string;
+  command: string[];
+  env?: typeof toolEnv;
+  captureStdout?: true;
+  executedCount?: (stdout: string) => number;
+};
 
 const usage = "Usage: bun resonant/scripts/gate.ts [--kit [--filter SUITE] | --app-tests | --scenario NAME | --phase PHASE]";
 
@@ -37,12 +43,12 @@ function reportOutput(command: string[]) {
 
 function filteredKitTest(filter: string, scratch: string): Step {
   const events = join(scratch, "swift-testing.jsonl");
-  const xunit = join(scratch, "xctest.xml");
   return {
     name: "ResonantKit tests",
     command: ["/usr/bin/swift", "test", ...kitPackageArgs, `--filter=${filter}`,
-      "--event-stream-output-path", events, "--event-stream-version", "0", "--xunit-output", xunit],
-    executedCount() {
+      "--event-stream-output-path", events, "--event-stream-version", "0"],
+    captureStdout: true,
+    executedCount(stdout) {
       const records = readFileSync(events, "utf8").trim().split("\n");
       let swiftTesting = 0;
       for (const line of records) {
@@ -52,9 +58,7 @@ function filteredKitTest(filter: string, scratch: string): Step {
           swiftTesting++;
         }
       }
-      const xctest = existsSync(xunit)
-        ? Number(reportOutput(["/usr/bin/xmllint", "--xpath", "count(//testcase[not(skipped)])", xunit]))
-        : 0;
+      const xctest = [...stdout.matchAll(/^Test Case '.+' (?:passed|failed) \(/gm)].length;
       return swiftTesting + xctest;
     },
   };
@@ -158,16 +162,17 @@ try {
     command: ["swiftlint", "lint", "--strict", "--quiet", "--config", lintConfig],
   };
 
-  for (const { name, command, env = toolEnv, executedCount } of [lintStep, ...steps]) {
+  for (const { name, command, env = toolEnv, captureStdout, executedCount } of [lintStep, ...steps]) {
     process.stdout.write(`==> ${name}\n`);
     try {
-      const child = Bun.spawn(command, { cwd: repoRoot, env, stdout: "inherit", stderr: "inherit" });
-      const code = await child.exited;
+      const child = Bun.spawn(command, { cwd: repoRoot, env, stdout: captureStdout ? "pipe" : "inherit", stderr: "inherit" });
+      const [code, stdout] = await Promise.all([child.exited, new Response(child.stdout ?? null).text()]);
+      if (stdout) process.stdout.write(stdout);
       const failure = child.signalCode ?? `exit ${code}`;
       if (executedCount) {
         let count: number;
         try {
-          count = executedCount();
+          count = executedCount(stdout);
         } catch (error) {
           if (code !== 0) throw new Error(failure, { cause: error });
           throw error;
