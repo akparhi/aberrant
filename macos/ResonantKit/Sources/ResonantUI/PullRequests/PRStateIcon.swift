@@ -22,10 +22,12 @@ public struct PRStateIcon: View {
         case .merged: ("git-merge", chrome.merged)
         case .closed: ("git-pull-request-closed", chrome.danger)
         }
-        IconLoader.image(named: "PullRequest/\(name)")?
-            .resizable()
+        // Filling through a mask keeps the exact token colour; tinting the template NSImage shifts it.
+        tint.swiftUIColor
             .frame(width: size, height: size)
-            .foregroundStyle(tint.swiftUIColor)
+            .mask { IconLoader.image(named: "PullRequest/\(name)")?.resizable() }
+            .accessibilityElement()
+            .accessibilityAddTraits(.isImage)
             .accessibilityLabel(Text(state.rawValue.capitalized))
     }
 }
