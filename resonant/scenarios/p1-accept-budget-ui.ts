@@ -18,9 +18,9 @@ const mib = (bytes: number) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
 const percentile = (values: number[], p: number) => [...values].sort((x, y) => x - y)[Math.ceil(values.length * p) - 1];
 const median = (values: number[]) => percentile(values, 0.5);
 // The budgets hold for the binary that ships, so this runs only against the Release app.
+// gate: release
 const configuration = "Release";
-assert.ok(existsSync(builtApp(repoRoot, configuration)), "build the Release app first: mise exec -- zig build -Doptimize=ReleaseFast " +
-  "-Demit-macos-app=false -Dxcframework-target=native, then xcodebuild -configuration Release ENABLE_HARDENED_RUNTIME=NO CODE_SIGN_IDENTITY=- (P0-09b)");
+assert.ok(existsSync(builtApp(repoRoot, configuration)), "build the Release app first: bun resonant/scripts/dev.ts build --release");
 // Each budget reports before any fails, so one run measures all of them.
 const misses: string[] = [];
 function check(ok: boolean, name: string, detail: string) {

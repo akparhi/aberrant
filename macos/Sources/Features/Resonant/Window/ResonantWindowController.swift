@@ -137,10 +137,6 @@ final class ResonantWindowController: BaseTerminalController {
             window?.undoManager?.undo()
         case ("redo", _):
             window?.undoManager?.redo()
-        case ("order-front", _):
-            window?.orderFrontRegardless()
-        case ("order-back", _):
-            window?.orderBack(nil)
         case ("state", _):
             break
         default:

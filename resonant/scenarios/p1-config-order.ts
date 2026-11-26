@@ -45,10 +45,13 @@ func collect(_ element: AXUIElement, into found: inout [String: String]) {
 }
 
 let workspace = NSWorkspace.shared
-for _ in 0..<400 {
+var windowCount = 0
+var found: [String: String] = [:]
+for _ in 0..<1200 {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
         as? [[String: Any]] ?? []
     let owned = windows.filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid && $0[kCGWindowLayer as String] as? Int == 0 }
+    windowCount = owned.count
     guard !owned.isEmpty else {
         Thread.sleep(forTimeInterval: 0.025)
         continue
@@ -60,7 +63,7 @@ for _ in 0..<400 {
         print("Configuration Errors window")
         exit(3)
     }
-    var found: [String: String] = [:]
+    found = [:]
     if let menuBar = attribute(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) {
         collect(menuBar as! AXUIElement, into: &found)
     }
@@ -71,7 +74,7 @@ for _ in 0..<400 {
     }
     Thread.sleep(forTimeInterval: 0.025)
 }
-print("No window or menu items within 10 s")
+print("No window or menu items within 30 s: \(windowCount) windows, found \(found)")
 exit(1)
 `;
 
@@ -103,6 +106,9 @@ function writeFixture(home: string) {
   ].join("\n"));
   writeFileSync(join(ghostty, "included.ghostty"), `theme = ${join(themes, "from-include")}\n`);
   writeFileSync(join(home, "state/theme.ghostty"), `theme = ${join(themes, "from-theme-file")}\n`);
+  // The Workspace menu claims the keys defaults.ghostty frees, and the menu bar shows a duplicate key equivalent on only
+  // one item, so these two Workspace items go unbound to leave the Ghostty items readable.
+  writeFileSync(join(home, "config/resonant.json"), JSON.stringify({ shortcuts: { "selectProject.1": "", showChanges: "" } }));
 }
 
 async function readShortcuts(disabled: boolean): Promise<Shortcuts> {

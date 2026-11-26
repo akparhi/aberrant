@@ -27,6 +27,9 @@ async function run(command: string[], cwd: string) {
 }
 
 type CachePin = { revision: string; key: string };
+type Optimize = "Debug" | "ReleaseFast";
+const optimizeArgs = (optimize: Optimize) => optimize === "ReleaseFast" ? ["-Doptimize=ReleaseFast"] : [];
+const cacheEntry = ({ key }: CachePin, optimize: Optimize) => join(zigCacheRoot, optimize === "ReleaseFast" ? `${key}-release` : key);
 
 function cacheKey(root: string, revision: string) {
   const tree = output(["git", "ls-tree", revision, "--", ...zigInputs], root);
@@ -39,12 +42,13 @@ function cleanRevision(root: string) {
   return output(["git", "rev-parse", "--verify", "HEAD"], root);
 }
 
-function buildGhosttyKit(root: string) {
-  return run(zigCommand(root, "build", "-Demit-macos-app=false", "-Dxcframework-target=native"), root);
+function buildGhosttyKit(root: string, optimize: Optimize = "Debug") {
+  return run(zigCommand(root, "build", "-Demit-macos-app=false", "-Dxcframework-target=native", ...optimizeArgs(optimize)), root);
 }
 
-async function populateCache(root: string, { revision, key }: CachePin) {
-  const cache = join(zigCacheRoot, key);
+async function populateCache(root: string, pin: CachePin, optimize: Optimize) {
+  const { revision } = pin;
+  const cache = cacheEntry(pin, optimize);
   if (existsSync(cache)) return;
   process.stdout.write(`GhosttyKit cache miss: ${cache}\n`);
   const staging = await mkdtemp(`${cache}.`);
@@ -53,7 +57,7 @@ async function populateCache(root: string, { revision, key }: CachePin) {
   try {
     await run(["git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", checkout, revision], root);
     try {
-      await buildGhosttyKit(checkout);
+      await buildGhosttyKit(checkout, optimize);
       await mkdir(entry);
       for (const { local, cached } of artifacts) {
         await run(["/usr/bin/ditto", join(checkout, local), join(entry, cached)], checkout);
@@ -67,14 +71,21 @@ async function populateCache(root: string, { revision, key }: CachePin) {
   }
 }
 
-async function linkArtifacts(root: string, { revision, key }: CachePin) {
-  const cache = join(zigCacheRoot, key);
+async function ensureCache(root: string, pin: CachePin, optimize: Optimize) {
+  const cache = cacheEntry(pin, optimize);
   if (existsSync(cache)) {
     process.stdout.write(`GhosttyKit cache hit (skipping Zig): ${cache}\n`);
   } else {
     await mkdir(zigCacheRoot, { recursive: true });
-    await run(["/usr/bin/lockf", "-k", `${cache}.lock`, process.execPath, import.meta.path, "--populate", root, revision, key], root);
+    await run(["/usr/bin/lockf", "-k", `${cache}.lock`, process.execPath, import.meta.path, "--populate",
+      root, pin.revision, pin.key, optimize], root);
   }
+  return cache;
+}
+
+async function linkArtifacts(root: string, pin: CachePin) {
+  const { revision } = pin;
+  const cache = await ensureCache(root, pin, "Debug");
   if (cleanRevision(root) !== revision) return false;
   for (const { local, cached } of artifacts) {
     const destination = join(root, local);
@@ -104,6 +115,18 @@ export async function prepareWorktreeBuild(root: string) {
   if (pin) await linkArtifacts(root, pin);
 }
 
+/**
+ * The ReleaseFast GhosttyKit.xcframework for HEAD, built once per Zig input tree in a detached checkout and cached.
+ * Zig writes the framework into the source tree, so building it in place would replace the Debug one.
+ */
+export async function releaseGhosttyKit(root: string) {
+  if (output(["git", "status", "--porcelain", "--untracked-files=all", "--", ...zigInputs], root)) {
+    throw new Error("Commit the Zig changes first: the Release GhosttyKit is built from HEAD.");
+  }
+  const revision = output(["git", "rev-parse", "--verify", "HEAD"], root);
+  return join(await ensureCache(root, { revision, key: cacheKey(root, revision) }, "ReleaseFast"), "GhosttyKit.xcframework");
+}
+
 export async function sharedXcodeArgs() {
   const modules = join(cacheRoot, "xcode/ModuleCache.noindex");
   const packages = join(cacheRoot, "swiftpm");
@@ -115,10 +138,12 @@ export async function sharedXcodeArgs() {
 async function main() {
   const [command, id, flag, base, ...rest] = Bun.argv.slice(2);
   if (command === "--populate") {
-    const [, root, revision, key] = Bun.argv.slice(2);
-    if (!root || !revision || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision) ||
-        !key || rest.length || key !== cacheKey(root, revision)) throw new Error("Invalid GhosttyKit cache pin");
-    await populateCache(root, { revision, key });
+    const [, root, revision, key, optimize, ...extra] = Bun.argv.slice(2);
+    if (!root || !revision || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision) || !key || extra.length ||
+        key !== cacheKey(root, revision) || (optimize !== "Debug" && optimize !== "ReleaseFast")) {
+      throw new Error("Invalid GhosttyKit cache pin");
+    }
+    await populateCache(root, { revision, key }, optimize);
     return;
   }
   if (command !== "new" || !id || !/^[a-zA-Z0-9_-]+$/.test(id) || rest.length ||

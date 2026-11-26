@@ -1,8 +1,9 @@
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
+import { rename, symlink, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { repoRoot, toolEnv, zigCommand } from "./env";
-import { launchDebugApp } from "./launch";
-import { prepareWorktreeBuild, sharedXcodeArgs } from "./worktree";
+import { builtApp, launchDebugApp } from "./launch";
+import { prepareWorktreeBuild, releaseGhosttyKit, sharedXcodeArgs } from "./worktree";
 
 async function run(command: string[], cwd: string, signal?: AbortSignal) {
   const child = Bun.spawn(command, { cwd, env: toolEnv, signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit" });
@@ -13,6 +14,7 @@ async function run(command: string[], cwd: string, signal?: AbortSignal) {
 async function build(root: string, app: string) {
   const macos = join(root, "macos");
   const framework = join(macos, "GhosttyKit.xcframework");
+  await restoreDebugFramework(framework);
   const phase = existsSync(app) ? "incremental" : "clean";
   const start = performance.now();
 
@@ -101,6 +103,42 @@ async function captureWindow(root: string, scratch: string, pid: number, previou
   process.stdout.write(`Window ${window} (PID ${pid}): ${screenshot}\n`);
 }
 
+const debugFrameworkAside = (framework: string) => `${framework}.debug`;
+
+/** Puts the Debug framework back if a Release build was killed while it was set aside. */
+async function restoreDebugFramework(framework: string) {
+  const aside = debugFrameworkAside(framework);
+  if (!lstatSync(aside, { throwIfNoEntry: false })) return;
+  if (lstatSync(framework, { throwIfNoEntry: false })) await unlink(framework);
+  await rename(aside, framework);
+}
+
+/** The Release app links the ReleaseFast GhosttyKit, swapped in at the project's framework path for the build only. */
+async function buildRelease(root: string) {
+  const macos = join(root, "macos");
+  const framework = join(macos, "GhosttyKit.xcframework");
+  const app = builtApp(root, "Release");
+  const start = performance.now();
+  await restoreDebugFramework(framework);
+  const release = await releaseGhosttyKit(root);
+  if (!existsSync(join(root, "zig-out/share/ghostty"))) throw new Error(`Run dev.ts build first: ${root}/zig-out/share is missing.`);
+  await rename(framework, debugFrameworkAside(framework));
+  try {
+    await symlink(release, framework);
+    await run([
+      "/usr/bin/xcodebuild", "-project", "Ghostty.xcodeproj", "-scheme", "Ghostty",
+      "-configuration", "Release", "-derivedDataPath", join(macos, "build/DerivedData"),
+      ...await sharedXcodeArgs(), `SYMROOT=${join(macos, "build")}`,
+      // The ReleaseFast GhosttyKit is built for this machine only, so the app is too.
+      `ARCHS=${process.arch === "arm64" ? "arm64" : "x86_64"}`, "ENABLE_HARDENED_RUNTIME=NO", "CODE_SIGN_IDENTITY=-", "build",
+    ], macos);
+  } finally {
+    await restoreDebugFramework(framework);
+  }
+  if (!existsSync(app)) throw new Error(`Build succeeded but ${app} is missing`);
+  process.stdout.write(`Release build: ${((performance.now() - start) / 1000).toFixed(2)} s\n${app}\n`);
+}
+
 function worktreeRoot(id: string) {
   if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error(`Invalid worktree id: ${id}`);
   const git = Bun.spawnSync(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: repoRoot });
@@ -111,17 +149,22 @@ function worktreeRoot(id: string) {
 }
 
 try {
-  const [action, flag, id, ...rest] = Bun.argv.slice(2);
+  const args = Bun.argv.slice(2);
+  const release = args[0] === "build" && args.at(-1) === "--release";
+  const [action, flag, id, ...rest] = release ? args.slice(0, -1) : args;
   if ((action !== "build" && action !== "run" && action !== "smoke") ||
       (flag !== undefined && (flag !== "--worktree" || !id || rest.length > 0))) {
     throw new Error(
       "Usage: bun resonant/scripts/dev.ts <build|run|smoke> [--worktree ID]\n" +
+      "       bun resonant/scripts/dev.ts build [--worktree ID] --release\n" +
       "Use dev.ts run instead of zig build run. Zig's target build does not resolve the ResonantKit package.",
     );
   }
   const root = id ? worktreeRoot(id) : repoRoot;
   const app = join(root, "macos/build/Debug/Ghostty.app");
-  if (action === "build") {
+  if (release) {
+    await buildRelease(root);
+  } else if (action === "build") {
     await build(root, app);
   } else {
     const scratch = join(root, ".tmp");

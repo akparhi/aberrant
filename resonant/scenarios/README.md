@@ -28,6 +28,11 @@ order. A selector with no matches fails. With no selector, the gate runs only
 the base checks. The gate uses a per-user macOS file lock shared by worktrees
 to run one `-ui.ts` scenario at a time.
 
+A scenario that must run against the Release app puts the line `// gate: release` in
+its source. The gate then also runs `dev.ts build --release`, which builds the
+ReleaseFast Zig core from HEAD once per Zig input tree, caches it, and builds
+`macos/build/Release/Ghostty.app`. Every other scenario uses the Debug app.
+
 Each scenario owns its fixture, assertions, and cleanup. Use `run.ts` to start
 an isolated app instance, assert on the state returned through its socket, and
 save captures under `.tmp/verify/<task-id>/`. Stop the instance in `finally`.

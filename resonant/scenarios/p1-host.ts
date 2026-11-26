@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
@@ -21,6 +21,15 @@ type State = {
   showMs: number | null;
 };
 
+const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
+// Step 10 covers the screen and moves focus between apps, so the run holds the UI lock.
+if (process.env.RESONANT_UI_LOCKED !== "1") {
+  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
+    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
+  });
+  process.exit(await locked.exited);
+}
+
 const captures = join(repoRoot, ".tmp/verify/p1-09a");
 mkdirSync(captures, { recursive: true });
 
@@ -37,6 +46,79 @@ for y in stride(from: rep.pixelsHigh / 10, to: rep.pixelsHigh, by: 2) {
 }
 print(count)
 `;
+
+/**
+ * Sets the stage for step 10 whatever the user has on screen. `cover` puts an opaque window over every screen, which
+ * occludes the app's window. `reveal` activates the app (bringing its Space forward), removes the cover and takes
+ * activation back, which leaves the app's window visible but not key. `restore` reactivates the given pid.
+ */
+const stageSource = String.raw`
+import AppKit
+import ApplicationServices
+func activate(_ pid: pid_t) -> Bool {
+    guard let running = NSRunningApplication(processIdentifier: pid) else { return false }
+    for _ in 0..<100 where !running.isActive {
+        _ = running.activate(options: [])
+        AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+    }
+    return running.isActive
+}
+NSApplication.shared.setActivationPolicy(.accessory)
+let covers = NSScreen.screens.map { screen in
+    let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.backgroundColor = .black
+    window.level = .floating
+    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    return window
+}
+while let line = readLine() {
+    let words = line.split(separator: " ").map(String.init)
+    var ok = true
+    switch words.first {
+    case "cover": covers.forEach { $0.orderFrontRegardless() }
+    case "reveal":
+        ok = activate(pid_t(words[1])!)
+        covers.forEach { $0.orderOut(nil) }
+        ok = ok && activate(getpid())
+    case "restore": ok = activate(pid_t(words[1])!)
+    default: ok = false
+    }
+    RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+    print(ok ? "ok" : "failed " + line)
+    fflush(stdout)
+}
+`;
+
+async function startStage() {
+  const scratch = mkdtempSync("/tmp/rsn-host-stage-");
+  const binary = join(scratch, "stage");
+  await Bun.write(`${binary}.swift`, stageSource);
+  const build = Bun.spawnSync(["/usr/bin/xcrun", "swiftc", "-O", "-o", binary, `${binary}.swift`], { env: toolEnv });
+  if (!build.success) throw new Error(`Stage build failed\n${build.stderr}`);
+  const front = Bun.spawnSync(["/usr/bin/lsappinfo", "info", "-only", "pid", Bun.spawnSync(["/usr/bin/lsappinfo", "front"]).stdout.toString().trim()]);
+  const returnTo = front.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1];
+  const stage = Bun.spawn([binary], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+  // One short reply line per command, and one command in flight at a time.
+  const replies = stage.stdout.pipeThrough(new TextDecoderStream()).getReader();
+  const send = async (command: string) => {
+    stage.stdin.write(`${command}\n`);
+    stage.stdin.flush();
+    assert.equal((await replies.read()).value?.trim(), "ok", `stage ${command}`);
+  };
+  return {
+    send,
+    async close() {
+      try {
+        if (returnTo) await send(`restore ${returnTo}`);
+      } finally {
+        stage.kill();
+        rmSync(scratch, { recursive: true, force: true });
+      }
+    },
+  };
+}
 
 /** Captures the window, even when covered, and counts bright pixels below its top tenth (the terminal text). */
 function captureBright(windowNumber: number, name: string) {
@@ -215,21 +297,26 @@ await withInstance({}, async instance => {
 
     const [e, f] = [randomUUID(), randomUUID()].map(id => id.toUpperCase());
     for (const tab of [e, f]) await perform("create-terminal", tab);
-    await perform("order-back");
-    current = await until("an occluded window", current => !current.windowVisible, 3_000);
-    current = await show(e);
-    assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
-    await Bun.sleep(500);
-    const occluded = captureBright(current.windowNumber, "occluded-show");
-    await perform("order-front");
-    current = await until("a visible background window", current => current.windowVisible, 3_000);
-    current = await until("E's surfaces marked visible", current => current.tabs[e].surfaces.every(surface => surface.visible), 3_000);
-    current = await show(f);
-    assert.ok(current.tabs[f].surfaces.every(surface => surface.visible), "the incoming tree is visible at once in a visible window");
-    assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
-    await Bun.sleep(500);
-    const visible = captureBright(current.windowNumber, "visible-show");
-    await perform("order-back");
+    const stage = await startStage();
+    let occluded: number, visible: number;
+    try {
+      await stage.send("cover");
+      current = await until("an occluded window", current => !current.windowVisible, 3_000);
+      current = await show(e);
+      assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
+      await Bun.sleep(500);
+      occluded = captureBright(current.windowNumber, "occluded-show");
+      await stage.send(`reveal ${instance.pid}`);
+      current = await until("a visible background window", current => current.windowVisible, 3_000);
+      current = await until("E's surfaces marked visible", current => current.tabs[e].surfaces.every(surface => surface.visible), 3_000);
+      current = await show(f);
+      assert.ok(current.tabs[f].surfaces.every(surface => surface.visible), "the incoming tree is visible at once in a visible window");
+      assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
+      await Bun.sleep(500);
+      visible = captureBright(current.windowNumber, "visible-show");
+    } finally {
+      await stage.close();
+    }
     assert.ok(visible > 20 * Math.max(occluded, 1), `visible background swap drew text: ${visible} bright pixels vs ${occluded} occluded`);
     pass("10 background window", `occluded window: swapped-in tab stays occluded, ${occluded} bright pixels (blank); visible non-key window: swapped-in tab marked visible at once, ${visible} bright pixels`);
 

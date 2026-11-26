@@ -53,12 +53,14 @@ switch command {
 case "activate":
     guard let running = NSRunningApplication(processIdentifier: pid), let window = windows.first else { fail("no window") }
     for _ in 0..<100 where !running.isActive || attribute(window, kAXMainAttribute) != true {
+        _ = running.activate(options: [])
         AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
         AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
         RunLoop.current.run(until: Date().addingTimeInterval(0.05))
     }
-    emit(["active": running.isActive])
+    guard running.isActive, attribute(window, kAXMainAttribute) == true else { fail("could not make the window main and the app active") }
+    emit([:])
 case "restore":
     _ = NSRunningApplication(processIdentifier: pid)?.activate(options: [])
     emit([:])
@@ -150,6 +152,8 @@ async function main() {
         const pressed: string[] = [];
         const disabled: string[] = [];
         for (const path of terminalItems) {
+          // Another app may take focus mid-run; the press compares focus, so re-take it first (a no-op when still active).
+          run("activate");
           const before = await perform("state");
           const result = run<{ enabled: boolean; pressed: boolean }>("press", path);
           (result.pressed ? pressed : disabled).push(path);
