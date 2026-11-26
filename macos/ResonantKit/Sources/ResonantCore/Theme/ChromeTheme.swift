@@ -37,6 +37,8 @@ public struct ChromeTheme: Equatable, Sendable {
     public let untracked: ThemeColor
     /// `chip-bg`: translucent fill for count and link badges and inline code.
     public let wash: ThemeColor
+    /// Author circle in PR headers and comments while avatars are not loaded. The mock's purple in every theme.
+    public let avatarPlaceholder: ThemeColor
     /// `diff-add-bg`: translucent.
     public let diffAddedBackground: ThemeColor
     /// `diff-del-bg`: translucent.
@@ -47,7 +49,7 @@ public struct ChromeTheme: Equatable, Sendable {
         textSelection: ThemeColor, border: ThemeColor, foreground: ThemeColor, strongForeground: ThemeColor,
         mutedForeground: ThemeColor, faintForeground: ThemeColor, accent: ThemeColor, attention: ThemeColor,
         success: ThemeColor, danger: ThemeColor, merged: ThemeColor, untracked: ThemeColor, wash: ThemeColor,
-        diffAddedBackground: ThemeColor, diffRemovedBackground: ThemeColor
+        avatarPlaceholder: ThemeColor, diffAddedBackground: ThemeColor, diffRemovedBackground: ThemeColor
     ) {
         self.background = background
         self.surface = surface
@@ -67,6 +69,7 @@ public struct ChromeTheme: Equatable, Sendable {
         self.merged = merged
         self.untracked = untracked
         self.wash = wash
+        self.avatarPlaceholder = avatarPlaceholder
         self.diffAddedBackground = diffAddedBackground
         self.diffRemovedBackground = diffRemovedBackground
     }
@@ -78,6 +81,7 @@ public struct ChromeTheme: Equatable, Sendable {
         mutedForeground: .init(hex: 0xA39282), faintForeground: .init(hex: 0x7A6C60), accent: .init(hex: 0xE8823F),
         attention: .init(hex: 0xE6A748), success: .init(hex: 0xA8C266), danger: .init(hex: 0xE86A5C),
         merged: .init(hex: 0xE47AA8), untracked: .init(hex: 0x9291E6), wash: .init(hex: 0xFFFFFF, alpha: 0x0D),
+        avatarPlaceholder: .avatarPurple,
         diffAddedBackground: .init(hex: 0xA8C266, alpha: 0x1F), diffRemovedBackground: .init(hex: 0xE86A5C, alpha: 0x24)
     )
 
@@ -88,6 +92,11 @@ public struct ChromeTheme: Equatable, Sendable {
         mutedForeground: .init(hex: 0x87A7AB), faintForeground: .init(hex: 0x5B858B), accent: .init(hex: 0x40D4E7),
         attention: .init(hex: 0xFFC180), success: .init(hex: 0x49E9A6), danger: .init(hex: 0xE66533),
         merged: .init(hex: 0xDF769B), untracked: .init(hex: 0x49ACE9), wash: .init(hex: 0xFFFFFF, alpha: 0x0D),
+        avatarPlaceholder: .avatarPurple,
         diffAddedBackground: .init(hex: 0x49E9A6, alpha: 0x21), diffRemovedBackground: .init(hex: 0xE66533, alpha: 0x26)
     )
+}
+
+extension ThemeColor {
+    static let avatarPurple = ThemeColor(hex: 0xC08AE0)
 }
