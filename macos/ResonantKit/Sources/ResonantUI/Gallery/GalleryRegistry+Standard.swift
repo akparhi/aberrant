@@ -40,5 +40,6 @@ extension GalleryRegistry {
         + GalleryScene.editorSyntaxScenes
         + GalleryScene.editorFindScenes
         + GalleryScene.prSummaryScenes
+        + GalleryScene.changesPrRowScenes
     )
 }
