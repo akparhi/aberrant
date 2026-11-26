@@ -85,8 +85,7 @@ extension EditorSurface {
 
         func textDidChange(_ notification: Notification) {
             guard !updating, let editor, let text else { return }
-            // yagni: reparses the whole document per edit; feed tree-sitter the edit if large files lag.
-            if let theme, let storage = editor.textStorage { highlighter?.apply(to: storage, theme: theme) }
+            if let theme, let storage = editor.textStorage { highlighter?.applyEdits(to: storage, theme: theme) }
             if text.wrappedValue != editor.string { text.wrappedValue = editor.string }
             saveState()
         }

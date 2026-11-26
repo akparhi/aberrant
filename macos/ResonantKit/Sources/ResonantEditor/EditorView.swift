@@ -164,6 +164,11 @@ final class EditorTextView: NSTextView {
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
         needsDisplay = true
+        // A plain-text NSTextView types in its base color; match the text before the caret until the highlight lands.
+        let caret = selectedRange().location
+        let before = caret > 0 && caret <= textStorage?.length ?? 0
+            ? textStorage?.attribute(.foregroundColor, at: caret - 1, effectiveRange: nil) : nil
+        typingAttributes[.foregroundColor] = before ?? textColor
     }
 
     override func drawBackground(in rect: NSRect) {
