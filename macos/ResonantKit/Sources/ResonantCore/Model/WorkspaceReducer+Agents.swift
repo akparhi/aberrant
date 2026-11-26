@@ -82,6 +82,12 @@ extension TerminalSession {
             for index in agents.indices {
                 agents[index].activity = reduce(agents[index].activity, signal, visible: visible)
             }
+        } else if case .setStatus = signal, !agents.isEmpty {
+            // yagni: set_status names no agent, so it lands on every instance; have the bridge send its ancestry key
+            // if two agents in one tab must report separately.
+            for index in agents.indices {
+                agents[index].activity = reduce(agents[index].activity, signal, visible: visible)
+            }
         } else {
             applyPassiveSignal(signal, visible: visible)
         }
