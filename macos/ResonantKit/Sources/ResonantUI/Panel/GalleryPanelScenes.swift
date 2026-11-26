@@ -41,17 +41,22 @@ private struct PanelStubsGallery: View {
     private var panel: some View {
         let state = PanelState(isOpen: true, width: 300)
         let changedPaths = Set((GitFixtures.status.staged + GitFixtures.status.unstaged).map(\.path))
+        let rows = changedPaths.sorted { $0.rawValue < $1.rawValue }
+            .map { FileTreeView.Entry(path: $0, name: $0.rawValue, kind: .file) }
+        let source = FileTreeView.Source(
+            children: { _ in rows }, search: { query in rows.filter { $0.name.localizedCaseInsensitiveContains(query) } }
+        )
+        let modes = AreaModeBar<UpperMode>(
+            options: [(.files, "Files", nil), (.changes, "Changes", "\(changedPaths.count)")], selection: state.upper
+        )
         return RightPanelView(state: state) { isCollapsed in
-            VStack(alignment: .leading, spacing: 0) {
-                AreaModeBar(options: [(.files, "Files", nil), (.changes, "Changes", "\(changedPaths.count)")],
-                            selection: state.upper)
-                PanelLoader(isCollapsed: isCollapsed) {
-                    FileTreeView(paths: changedPaths.sorted { $0.rawValue < $1.rawValue })
-                }
+            PanelLoader(isCollapsed: isCollapsed) {
+                FileTreeView(source: source, modeControls: AnyView(modes), initial: .init(rows: rows)) { _, _ in }
             }
         } lower: { isCollapsed in
             VStack(alignment: .leading, spacing: 0) {
-                AreaModeBar(options: [(.todos, "Todos", nil), (.notes, "Notes", nil)], selection: state.lower)
+                AreaModeBar<LowerMode>(options: [(.todos, "Todos", nil), (.notes, "Notes", nil)], selection: state.lower)
+                    .panelHeaderRow()
                 PanelLoader(isCollapsed: isCollapsed) {
                     Text("No session selected")
                         .font(.callout)

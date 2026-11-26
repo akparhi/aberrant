@@ -36,9 +36,8 @@ public struct RightPanelView<Upper: View, Lower: View>: View {
         if state.isOpen {
             GeometryReader { geometry in
                 let canResize = state.collapsed.isEmpty && onSplitChange != nil
-                let dividerHeight: CGFloat = canResize ? 9 : 1
-                let areaHeight = max(0, geometry.size.height - dividerHeight)
-                let minimumShare = min(0.5, max(0.15, 36 / max(1, Double(areaHeight))))
+                let areaHeight = max(0, geometry.size.height - PanelDivider.height)
+                let minimumShare = min(0.5, max(0.15, PanelHeader.height / max(1, Double(areaHeight))))
                 let limits = minimumShare...(1 - minimumShare)
                 let split = (state.split.isFinite ? state.split : PanelState().split).clamped(to: limits)
                 let preview = (split + dragOffset / max(1, areaHeight)).clamped(to: limits)
@@ -49,7 +48,6 @@ public struct RightPanelView<Upper: View, Lower: View>: View {
                         PanelDivider(split: preview) { adjustment in
                             onSplitChange((split + adjustment).clamped(to: limits))
                         }
-                        .frame(height: dividerHeight)
                         .gesture(
                             DragGesture(coordinateSpace: .global)
                                 .updating($dragOffset) { value, offset, _ in offset = value.translation.height }
@@ -83,19 +81,33 @@ public struct RightPanelView<Upper: View, Lower: View>: View {
                     Button {
                         onCollapseChange(area, !collapsed)
                     } label: {
-                        Image(systemName: collapsed ? "chevron.down" : "chevron.up")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                            .frame(width: 24, height: 24)
+                        Caret()
+                            .fill(chrome.mutedForeground.swiftUIColor)
+                            .frame(width: 8, height: 4.4)
+                            .rotationEffect(.degrees(collapsed ? -90 : 0))
+                            .frame(width: 22, height: 22)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(label)
                     .help(label)
-                    .padding(4)
+                    .padding(.top, 8)
+                    .padding(.trailing, 12)
                 }
             }
             .clipped()
+    }
+}
+
+/// Phosphor's caret-down-fill as the mocks draw it: an 8 x 4.4 pt downward triangle.
+private struct Caret: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            path.closeSubpath()
+        }
     }
 }
 

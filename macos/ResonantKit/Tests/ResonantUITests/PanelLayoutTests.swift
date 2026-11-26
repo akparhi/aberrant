@@ -21,8 +21,9 @@ struct PanelLayoutTests {
         let other: PanelArea = area == .upper ? .lower : .upper
         let rowFraction = Double(rows.filter { $0 == area }.count) / Double(rows.count)
         let otherFraction = Double(rows.filter { $0 == other }.count) / Double(rows.count)
+        let dividerFraction = 7.0 / 240
         #expect(abs(rowFraction - 0.10) < 0.02)
-        #expect(otherFraction > 0.88)
+        #expect(abs(otherFraction - (1 - 0.10 - dividerFraction)) < 0.02)
     }
 
     private func render(_ state: PanelState) throws -> [PanelArea?] {
