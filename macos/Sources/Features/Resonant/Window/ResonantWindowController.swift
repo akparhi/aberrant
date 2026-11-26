@@ -36,6 +36,7 @@ final class ResonantWindowController: BaseTerminalController {
     let contentContainer = NSView()
     private var terminalView: NSView?
     private(set) lazy var host = SessionHost(controller: self, environment: environment, contentSlot: contentSlot)
+    private(set) lazy var router = TabActionRouter(controller: self)
 
     init(
         _ ghostty: Ghostty.App,
@@ -54,6 +55,7 @@ final class ResonantWindowController: BaseTerminalController {
         window.contentView = contentContainer
         remountTerminalView()
         self.window = window
+        router.observe()
     }
 
     required init?(coder: NSCoder) {
@@ -86,7 +88,9 @@ final class ResonantWindowController: BaseTerminalController {
         moveFocusFrom oldView: Ghostty.SurfaceView? = nil,
         undoAction: String? = nil
     ) {
+        let tab = host.active
         host.replaceActiveTree(newTree, focus: newView, undoAction: undoAction)
+        if let tab, newTree.isEmpty { router.treeEmptied(tab) }
     }
 
     @discardableResult
@@ -152,7 +156,10 @@ final class ResonantWindowController: BaseTerminalController {
         case ("state", _):
             break
         default:
-            throw JSONRPC.RPCError(code: .invalidParams)
+            guard let routed = try router.debugPerform(action: action, target: target) else {
+                throw JSONRPC.RPCError(code: .invalidParams)
+            }
+            return routed
         }
         var state = host.debugState()
         state["showMs"] = showMs.map(JSONRPC.Value.number) ?? .null
@@ -161,6 +168,8 @@ final class ResonantWindowController: BaseTerminalController {
 
     func debugCounters() -> [String: Int64] {
         let focus = host.focusCounters
+        let routed = router.taken.map { ("route.\($0.key.rawValue)", $0.value) }
         return ["focusImmediate": focus.immediate, "focusDeferred": focus.deferred, "focusDropped": focus.dropped]
+            .merging(routed) { $1 }
     }
 }
