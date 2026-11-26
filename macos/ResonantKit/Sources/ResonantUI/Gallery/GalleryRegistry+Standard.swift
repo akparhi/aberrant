@@ -6,5 +6,6 @@ extension GalleryRegistry {
         + GalleryScene.shellScenes
         + GalleryScene.lowerPanelScenes
         + GalleryScene.pullRequestScenes
+        + GalleryScene.rootScenes
     )
 }
