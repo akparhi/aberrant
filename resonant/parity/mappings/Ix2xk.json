@@ -1,0 +1,19 @@
+{
+ "frame": "Ix2xk",
+ "scene": "tabrow-rail",
+ "theme": "oldest-house",
+ "nodes": {
+  "ui2eg": { "label": "context-engineering" },
+  "d7ert3": { "label": "Add Project" }
+ },
+ "ignore": {
+  "ouUKH": "Traffic lights are AppKit's standard window buttons, outside the SwiftUI scene",
+  "dLPBe": "tabrow-rail holds one project; the other rail rows have no fixture",
+  "yISgO": "tabrow-rail holds one project; the other rail rows have no fixture",
+  "h6cL4e": "tabrow-rail holds one project; the other rail rows have no fixture",
+  "udRf7": "tabrow-rail holds one project; the other rail rows have no fixture",
+  "fieVc": "Terminal content is drawn by Ghostty, which the gallery cannot render",
+  "vSgE7": "The rail tooltip is not drawn by tabrow-rail"
+ },
+ "regions": ["EJxR9", "vJqOk"]
+}

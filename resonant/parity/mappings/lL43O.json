@@ -1,0 +1,27 @@
+{
+ "frame": "lL43O",
+ "scene": "mock-main",
+ "theme": "oldest-house",
+ "nodes": {
+  "o7mdVv": { "label": "Projects", "role": "AXStaticText" },
+  "A72C9": { "label": "Add Project" },
+  "nm5y8": { "role": "AXOpaqueProviderGroup" },
+  "OGiYf": { "label": "context-engineering" },
+  "ZiWQb": { "label": "athena-web" },
+  "j2wDN7": { "label": "workspace" },
+  "s0JP2o": { "label": "live-trade" },
+  "ItS0I": { "label": "Samsung" },
+  "BBnh5": { "label": "Claude · plan" },
+  "dGIxR": { "label": "Codex · review" },
+  "LfK1Y": { "label": "zsh" },
+  "xVPrL": { "label": "New tab" },
+  "mUJU8": { "label": "Claude" },
+  "bxiyc": { "label": "Codex" },
+  "fETBJ": { "label": "Cycle theme" }
+ },
+ "ignore": {
+  "MgVoS": "Traffic lights are AppKit's standard window buttons, outside the SwiftUI scene",
+  "vFNxc": "Terminal content is drawn by Ghostty, which the gallery cannot render"
+ },
+ "regions": ["k4Wy5","I2i5lH","vFNxc"]
+}

@@ -1,0 +1,21 @@
+{
+ "frame": "U4qcW",
+ "scene": "panel-mock",
+ "theme": "noctis",
+ "origin": "t711F",
+ "nodes": {
+  "C5fBb/f714U": { "label": "Files", "role": "AXStaticText" },
+  "C5fBb/G1A7b": { "label": "Changes", "role": "AXStaticText" },
+  "C5fBb/eODeu": { "label": "6", "role": "AXStaticText" },
+  "C5fBb/N693L6": { "label": "PRs", "role": "AXStaticText" },
+  "C5fBb/Z0V0i": { "label": "2", "role": "AXStaticText" },
+  "AnmEQ": { "label": "Collapse upper panel" }
+ },
+ "ignore": {
+  "Tffw1": "The panel-mock scene leaves the upper area empty; the changes scene draws the PR block and list standalone",
+  "kZTWa": "The panel-mock scene leaves the upper area empty; the changes scene draws the PR block and list standalone",
+  "W4dA6": "The panel-mock scene leaves the lower area empty and draws a 450 pt upper area, not the mock 490 pt",
+  "qXQOU": "The panel-mock divider sits at y 450, not the mock 490"
+ },
+ "regions": ["Dc68N"]
+}

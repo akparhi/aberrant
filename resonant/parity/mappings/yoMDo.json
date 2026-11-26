@@ -1,0 +1,26 @@
+{
+ "frame": "yoMDo",
+ "scene": "mock-main",
+ "theme": "oldest-house",
+ "nodes": {
+  "J3F7jE": { "label": "Projects", "role": "AXStaticText" },
+  "w4mFW": { "label": "Add Project" },
+  "GSF7R": { "role": "AXOpaqueProviderGroup" },
+  "GN719": { "label": "context-engineering" },
+  "pRxvf": { "label": "athena-web" },
+  "hmQGk": { "label": "workspace" },
+  "UCB4W": { "label": "Claude · plan" },
+  "eJUix": { "label": "Codex · review" },
+  "jV8gW": { "label": "zsh" },
+  "mYOiP": { "label": "New tab" },
+  "SDV9X": { "label": "Claude" },
+  "g7mLjI": { "label": "Codex" },
+  "L9EDhc": { "label": "Cycle theme" }
+ },
+ "ignore": {
+  "vIz3H": "Traffic lights are AppKit's standard window buttons, outside the SwiftUI scene",
+  "NZpm7": "Terminal content is drawn by Ghostty, which the gallery cannot render",
+  "KKrmx": "The add-project popover has no scene at this offset: sidebar-rail draws it beside the rail"
+ },
+ "regions": ["EKRGm","GVIL1"]
+}

@@ -1,0 +1,29 @@
+{
+ "frame": "y2fUl",
+ "scene": "mock-main",
+ "theme": "noctis",
+ "origin": "N0UM5g",
+ "nodes": {
+  "HZbzW": { "label": "Projects", "role": "AXStaticText" },
+  "mrIpM": { "label": "Add Project" },
+  "T8tIj6": { "role": "AXOpaqueProviderGroup" },
+  "ykFyK": { "label": "context-engineering" },
+  "N1O6uN": { "label": "athena-web" },
+  "B4en0S": { "label": "workspace" },
+  "I1Db6m": { "label": "live-trade" },
+  "neHS3": { "label": "Samsung" },
+  "wcMsG": { "label": "Claude · plan" },
+  "TjJPm": { "label": "Codex · review" },
+  "iboIN": { "label": "zsh" },
+  "pCYQp": { "label": "New tab" },
+  "qOkLT": { "label": "Claude" },
+  "mG3NL": { "label": "Codex" },
+  "jXv14": { "label": "Cycle theme" }
+ },
+ "ignore": {
+  "C1QVpq": "Traffic lights are AppKit's standard window buttons, outside the SwiftUI scene",
+  "HcmX5": "Terminal content is drawn by Ghostty, which the gallery cannot render",
+  "d084j": "The tooltip is not drawn by mock-main"
+ },
+ "regions": ["zM7oY","KGlyZ"]
+}
