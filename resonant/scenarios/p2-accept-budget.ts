@@ -1,4 +1,4 @@
-// ui: background
+// ui: focus
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

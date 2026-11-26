@@ -1,4 +1,4 @@
-// ui: background
+// ui: focus
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
-import { backgroundLaunchSource, builtApp } from "../scripts/launch";
+import { builtApp } from "../scripts/launch";
 import { holdUiLock } from "../scripts/ui-lock";
 
 // Opens six clean files and expects three live editors (D18), makes four dirty and expects all four live, opens a
@@ -128,7 +128,6 @@ async function launch(home: string, inspect: (call: Call, window: number) => Pro
     ...toolEnv,
     RESONANT_HOME: home,
     RESONANT_HARNESS_TOKEN: token,
-    GHOSTTY_MAC_LAUNCH_SOURCE: backgroundLaunchSource,
     GHOSTTY_CONFIG_PATH: undefined,
     XDG_CONFIG_HOME: join(home, "config"),
     XDG_DATA_HOME: join(home, "data"),
