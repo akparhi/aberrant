@@ -41,9 +41,16 @@ public struct GitClient: GitService {
     }
 
     public func status(in worktree: GitWorktree) async throws -> GitStatus {
-        let status = try await readStatus(in: worktree.root)
-        async let staged = counted(status.staged, staged: true, in: worktree.root)
-        async let unstaged = counted(status.unstaged, staged: false, in: worktree.root)
+        try await countingLines(changes(in: worktree), in: worktree)
+    }
+
+    public func changes(in worktree: GitWorktree) async throws -> GitStatus {
+        try await readStatus(in: worktree.root)
+    }
+
+    public func countingLines(_ changes: GitStatus, in worktree: GitWorktree) async throws -> GitStatus {
+        async let staged = counted(changes.staged, staged: true, in: worktree.root)
+        async let unstaged = counted(changes.unstaged, staged: false, in: worktree.root)
         return try await GitStatus(staged: staged, unstaged: unstaged)
     }
 
