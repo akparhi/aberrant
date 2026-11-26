@@ -1,6 +1,8 @@
 // Opens a file from the Files tree and from an agent's `open_file` call, edits it and saves it with ⌘S. Then the
 // editor follows a rewrite on disk, shows the conflict bar for a rewrite under an unsaved draft, and the Changes list
-// counts the edits, gives the untracked file its line count and opens a diff tab.
+// counts the edits, gives the untracked file its line count and opens a diff tab. The project is a linked worktree, so
+// its index and HEAD live outside the project folder: a disk change updates the tree's badge in place, and `git add`
+// run from outside the project updates Changes.
 // It takes the UI lock itself because it drives the window through accessibility and captures it.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -35,12 +37,16 @@ func attribute<T>(_ element: AXUIElement, _ key: String) -> T? {
     return value as? T
 }
 
+/// Waits up to 5 s: on a loaded machine the window can lag the control socket.
 func window(_ pid: pid_t) throws -> AXUIElement {
-    let windows: [AXUIElement] = attribute(AXUIElementCreateApplication(pid), kAXWindowsAttribute) ?? []
-    guard let window = windows.first(where: { (attribute($0, kAXSubroleAttribute) as String?) == kAXStandardWindowSubrole }) else {
-        throw Failure(description: "no workspace window")
+    for _ in 0..<50 {
+        let windows: [AXUIElement] = attribute(AXUIElementCreateApplication(pid), kAXWindowsAttribute) ?? []
+        if let window = windows.first(where: { (attribute($0, kAXSubroleAttribute) as String?) == kAXStandardWindowSubrole }) {
+            return window
+        }
+        Thread.sleep(forTimeInterval: 0.1)
     }
-    return window
+    throw Failure(description: "no workspace window")
 }
 
 func all(_ root: AXUIElement, _ test: (AXUIElement) -> Bool) -> [AXUIElement] {
@@ -135,17 +141,22 @@ function git(cwd: string, ...args: string[]) {
   return result.stdout.toString();
 }
 
-/** A repository with a committed source file and README, an unstaged README edit and an untracked note. The shell
- *  reports its tab's environment so the scenario can call `open_file` with the tab's own token. */
+/** A linked worktree of a repository with a committed source file, README, LICENSE and changelog, an unstaged README edit and
+ *  an untracked note. The shell reports its tab's environment so the scenario can call `open_file` with the tab's
+ *  own token. */
 function writeFixture(home: string) {
+  const repo = join(home, "repo");
   const projectDir = join(home, "project");
   const reports = join(home, "reports");
-  for (const dir of ["config/ghostty", "state", "project/Sources", "reports"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
-  writeFileSync(join(projectDir, "Sources/ProjectRow.swift"), source);
-  writeFileSync(join(projectDir, "README.md"), "# Fixture\n");
-  git(projectDir, "init", "-q", "-b", "main");
-  git(projectDir, "add", ".");
-  git(projectDir, "commit", "-qm", "fixture");
+  for (const dir of ["config/ghostty", "state", "repo/Sources", "reports"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
+  writeFileSync(join(repo, "Sources/ProjectRow.swift"), source);
+  writeFileSync(join(repo, "README.md"), "# Fixture\n");
+  writeFileSync(join(repo, "LICENSE"), "MIT\n");
+  writeFileSync(join(repo, "CHANGELOG.md"), "# Changelog\n");
+  git(repo, "init", "-q", "-b", "main");
+  git(repo, "add", ".");
+  git(repo, "commit", "-qm", "fixture");
+  git(repo, "worktree", "add", "-q", "-b", "feature", projectDir);
   writeFileSync(join(projectDir, "README.md"), "# Fixture\n\nChanged.\n");
   writeFileSync(join(projectDir, "notes.md"), untracked);
 
@@ -158,7 +169,9 @@ function writeFixture(home: string) {
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: [{ name: project, cwd: projectDir, color: "purple" }],
   }));
-  return { projectDir, reports };
+  const gitDir = git(projectDir, "rev-parse", "--path-format=absolute", "--git-dir").trim();
+  assert.ok(!gitDir.startsWith(projectDir + "/"), `the worktree's git dir ${gitDir} sits outside the project`);
+  return { projectDir, reports, gitDir };
 }
 
 function tabEnv(reports: string, tab: string) {
@@ -265,7 +278,7 @@ async function scenario(scratch: string) {
   mkdirSync(shots, { recursive: true });
 
   const home = join(scratch, "home");
-  const { projectDir, reports } = writeFixture(home);
+  const { projectDir, reports, gitDir } = writeFixture(home);
   const sourcePath = join(projectDir, "Sources/ProjectRow.swift");
 
   await launch(home, probePath, async (call, probe) => {
@@ -366,6 +379,29 @@ async function scenario(scratch: string) {
       text => text === typed + "# Fixture\n\nChanged.\n");
     probe("capture", join(shots, "open-file.png"));
     pass("open_file", `\`open_file\` through \`resonant mcp\` opened README.md from tab ${terminal.slice(0, 8)}, edited and saved; ${join(shots, "open-file.png")}`);
+
+    probe("press", "Files");
+    await eventually("the panel shows Files", entry, next => next.panel.upper === "files");
+    await eventually("the tree lists LICENSE unchanged", value("LICENSE"), text => !text);
+    writeFileSync(join(projectDir, "LICENSE"), "MIT\nEdited.\n");
+    await eventually("the tree badges LICENSE once it changes on disk", value("LICENSE"), text => text === "Unstaged: Modified");
+    await eventually("the Changes segment counts LICENSE", shown("Changes, 4"), seen => seen);
+    // Reverting LICENSE as the changelog changes keeps the count at 4, so only the git status can redraw the tree.
+    writeFileSync(join(projectDir, "LICENSE"), "MIT\n");
+    writeFileSync(join(projectDir, "CHANGELOG.md"), "# Changelog\n\n- Edited.\n");
+    await eventually("the tree badges CHANGELOG.md once it changes on disk", value("CHANGELOG.md"), text => text === "Unstaged: Modified");
+    await eventually("the tree clears LICENSE's badge once it is reverted", value("LICENSE"), text => !text);
+    assert.ok(shown("Changes, 4")(), "the Changes count is unchanged");
+    probe("capture", join(shots, "tree-badge.png"));
+    pass("tree-badge", `an edit and a revert on disk, with the Changes count unchanged, updated CHANGELOG.md's and LICENSE's badges in the open tree; ${join(shots, "tree-badge.png")}`);
+
+    probe("press", "Changes, 4");
+    await eventually("the panel shows Changes", entry, next => next.panel.upper === "changes");
+    await eventually("nothing is staged yet", shown("Staged, 0 files"), seen => seen);
+    git(home, `--git-dir=${gitDir}`, `--work-tree=${projectDir}`, "add", "CHANGELOG.md");
+    await eventually("staging from outside the project lists CHANGELOG.md as staged", shown("Staged, 1 files"), seen => seen);
+    probe("capture", join(shots, "staged.png"));
+    pass("git-watch", `\`git add\` run from outside the linked worktree moved CHANGELOG.md to Staged; ${join(shots, "staged.png")}`);
   });
 }
 
