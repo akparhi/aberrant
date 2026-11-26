@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/ghostty-org/ghostty/pulls/15326/files",
+    "query": {
+      "per_page": "100",
+      "page": "1"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "etag": "W/\"b636d23bedee2d42ef28e074db0442763e49cb06d15e61a450bbb4a44a1e3b4f\"",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": [
+    {
+      "sha": "e646c4f2e74dc8c8ee8aba998de60258c8e1f910",
+      "filename": "src/renderer/generic.zig",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "blob_url": "https://github.com/ghostty-org/ghostty/blob/0a31f7fdf57636b0ac93929d8f56085dae48c24f/src%2Frenderer%2Fgeneric.zig",
+      "raw_url": "https://github.com/ghostty-org/ghostty/raw/0a31f7fdf57636b0ac93929d8f56085dae48c24f/src%2Frenderer%2Fgeneric.zig",
+      "contents_url": "https://api.github.com/repos/ghostty-org/ghostty/contents/src%2Frenderer%2Fgeneric.zig?ref=0a31f7fdf57636b0ac93929d8f56085dae48c24f",
+      "patch": "@@ -3246,7 +3246,9 @@ pub fn Renderer(comptime GraphicsAPI: type) type {\n                 // an underline, in which case use a double underline to\n                 // distinguish them.\n                 const underline: terminal.Attribute.Underline = underline: {\n-                    if (links.contains(.{\n+                    // An empty set still hashes the key on every lookup,\n+                    // and the set is empty unless a link is highlighted.\n+                    if (links.count() > 0 and links.contains(.{\n                         .x = @intCast(x),\n                         .y = @intCast(y),\n                     })) {"
+    }
+  ]
+}

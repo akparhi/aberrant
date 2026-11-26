@@ -1,0 +1,119 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "data": {
+      "repository": {
+        "squashMergeAllowed": true,
+        "mergeCommitAllowed": true,
+        "rebaseMergeAllowed": true,
+        "isPrivate": false,
+        "pullRequest": {
+          "number": 15360,
+          "title": "macos: resync performable menu shortcuts when terminal is unfocused",
+          "body": "Fixes #10749\n\nWhen a terminal surface is not the active first responder (e.g., when typing in the search field, renaming a tab, or interacting with native dialogs), native AppKit controls could not use `Cmd+X`, `Cmd+C`, and `Cmd+V` because `performable` bindings were excluded from the Edit menu and `Cut` was missing.\n\nWhen focus returns to a `SurfaceView`, `performable` keybinds are once again excluded from the Edit menu so unbound presses (`Cmd+C` with no selection, `Cmd+V` with image clipboard contents) continue to pass through to the terminal PTY (#8504, #10751).\n\n### Changes\n- **Zig Core & C API (`src/input/Binding.zig`, `src/config/CApi.zig`, `include/ghostty.h`)**:\n  - Added `Set.getTriggerWithOptions` and `ghostty_config_trigger_with_options` to optionally include `performable` bindings during reverse trigger lookup (defaulting to `false`).\n  - Fixed reverse-map cleanup in `Set.putFlags` and `fixupReverseForAction` when overriding a non-performable binding with a performable one so stale or performable entries do not leak into the default reverse map.\n- **macOS Edit Menu & Focus Sync (`MainMenu.xib`, `AppDelegate.swift`, `Ghostty.Config.swift`, `Ghostty.MenuShortcutManager.swift`, `SurfaceView_AppKit.swift`)**:\n  - Added a native **Cut** (`cut:`) item with `Cmd+X` to the Edit menu above **Copy**.\n  - Dynamically resynchronized `copy_to_clipboard` and `paste_from_clipboard` menu shortcuts whenever `firstResponder` enters or leaves a `SurfaceView`.\n- **Tests**:\n  - Added Zig unit tests in `Binding.zig` and `CApi.zig` covering `include_performable` lookup and reverse-map override cleanup.\n  - Added Swift unit test in `MenuShortcutManagerTests.swift` and XCUITest in `GhosttyMouseStateTests.swift` verifying `Cmd+C`, `Cmd+X`, and `Cmd+V` inside the search field.\n\n### Why this approach over #12522\n- **Respects user-configured keybindings**: Instead of maintaining a hardcoded list of fallback shortcuts in Swift, this resolves `performable` triggers directly from the user's actual keybind configuration via `ghostty_config_trigger_with_options`, so custom `copy_to_clipboard` and `paste_from_clipboard` bindings continue to work in native text fields.\n- **Fixes the underlying reverse-lookup limitation in Zig**: Exposes conditional `performable` lookup in `Binding.Set.getTriggerWithOptions` and fixes a stale reverse-map cleanup bug in `Set.putFlags` / `fixupReverseForAction` when overriding a non-performable binding with a performable one.\n- **Strictly scoped to `SurfaceView` focus**: Dynamically toggles only `copy_to_clipboard` and `paste_from_clipboard` based on whether `firstResponder` is a `SurfaceView`, guaranteeing zero behavior changes when the terminal is focused (#8504, #10751) while adding a standard `Cut` (`Cmd+X`) item to the Edit menu.\n- **Full-stack test coverage**: Includes unit tests across Zig (`Binding.zig`, `CApi.zig`), Swift (`MenuShortcutManagerTests.swift`), and UI tests (`GhosttyMouseStateTests.swift`).",
+          "state": "OPEN",
+          "isDraft": false,
+          "merged": false,
+          "mergeable": "MERGEABLE",
+          "headRefName": "macos-resync-performable-menu-shortcuts",
+          "baseRefName": "main",
+          "headRefOid": "ae3d11ad4fec6a1b984af26c26e682f24b784af2",
+          "additions": 212,
+          "deletions": 34,
+          "changedFiles": 10,
+          "author": {
+            "login": "joariasl"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ae3d11ad4fec6a1b984af26c26e682f24b784af2",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS",
+                    "contexts": {
+                      "nodes": [
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Milestone Update",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45786078662/job/139793057583"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Milestone Update",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45803668888/job/139853143813"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "check",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45786015627/job/139792849516"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "check",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45803611549/job/139852944514"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "check",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45809511731/job/139873386368"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "comments": {
+            "totalCount": 3,
+            "nodes": [
+              {
+                "id": "IC_kwDOHFhdAs8AAAABrGEXhg",
+                "author": {
+                  "login": "ghostty-vouch"
+                },
+                "body": "Hi @joariasl, thanks for your interest in contributing!\n\nThis project requires that pull request authors are vouched, and you are not in the list of vouched users. \n\nThis PR will be closed automatically. See https://github.com/ghostty-org/ghostty/blob/main/CONTRIBUTING.md for more details.\n",
+                "createdAt": "2026-11-26T08:46:55Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABrIoBlg",
+                "author": {
+                  "login": "bo2themax"
+                },
+                "body": "!vouch\r\n\r\nThis looks like a interesting and better solution👍, but I'm not confident about the change in `src/input/Binding.zig`, we'll need to eyes from `terminal` and `gtk` team as well.",
+                "createdAt": "2026-11-26T10:41:02Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABrIohZA",
+                "author": {
+                  "login": "ghostty-vouch"
+                },
+                "body": "Hi @joariasl, thanks for your interest in contributing!\n\nThis project requires that pull request authors are vouched, and you are not in the list of vouched users. \n\nThis PR will be closed automatically. See https://github.com/ghostty-org/ghostty/blob/main/CONTRIBUTING.md for more details.\n",
+                "createdAt": "2026-11-26T10:41:23Z"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

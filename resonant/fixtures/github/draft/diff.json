@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/ghostty-org/ghostty/pulls/15326",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "etag": "\"d4fc753c86d0c51dc7fd8f52b9226fbc855911f1df9f2146a1b4a2d49ada07de\"",
+    "content-type": "application/vnd.github.diff; charset=utf-8"
+  },
+  "body": "diff --git a/src/renderer/generic.zig b/src/renderer/generic.zig\nindex 8b44ba1afa3..e646c4f2e74 100644\n--- a/src/renderer/generic.zig\n+++ b/src/renderer/generic.zig\n@@ -3246,7 +3246,9 @@ pub fn Renderer(comptime GraphicsAPI: type) type {\n                 // an underline, in which case use a double underline to\n                 // distinguish them.\n                 const underline: terminal.Attribute.Underline = underline: {\n-                    if (links.contains(.{\n+                    // An empty set still hashes the key on every lookup,\n+                    // and the set is empty unless a link is highlighted.\n+                    if (links.count() > 0 and links.contains(.{\n                         .x = @intCast(x),\n                         .y = @intCast(y),\n                     })) {\n"
+}

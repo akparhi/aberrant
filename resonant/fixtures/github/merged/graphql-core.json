@@ -1,0 +1,409 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "data": {
+      "repository": {
+        "squashMergeAllowed": true,
+        "mergeCommitAllowed": true,
+        "rebaseMergeAllowed": true,
+        "isPrivate": false,
+        "pullRequest": {
+          "number": 15355,
+          "title": "gtk: wait for the bell test's pipelines before dropping them",
+          "body": "GTK's GStreamer backend unrefs its source element on dispose without checking that it was created, which happens asynchronously. The test dropped each MediaFile within milliseconds, logging a g_object_unref critical. Wait until each stream is prepared or has failed first.\n\nAI disclosure: Claude Code was used in the preparation of this PR.",
+          "state": "MERGED",
+          "isDraft": false,
+          "merged": true,
+          "mergeable": "UNKNOWN",
+          "headRefName": "gtk-bell-test-unref",
+          "baseRefName": "main",
+          "headRefOid": "6be3e37f320be45865e575cd58133f7842283f5e",
+          "additions": 23,
+          "deletions": 0,
+          "changedFiles": 1,
+          "author": {
+            "login": "jcollie"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "6be3e37f320be45865e575cd58133f7842283f5e",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS",
+                    "contexts": {
+                      "nodes": [
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Milestone Update",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45668154445/job/139395841837"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "check-zig-cache-hash",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499610/job/139386429973"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "skip",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386431332"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "check",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499460/job/139386434558"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Required Checks: Nix",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499610/job/139388510320"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "list-examples",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386621389"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example zig-vt (macOS, no SDK)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386621521"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-build-info (macOS, SDK)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386621486"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "libghostty-vt install layout (Windows)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386621398"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-cmake",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386621999"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-lib-vt-pkgconfig",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622261"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-flatpak",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622533"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-snap",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622408"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (aarch64-macos)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623346"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (x86_64-macos)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623398"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (aarch64-linux)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623320"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (x86_64-linux)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623428"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (x86_64-linux-musl)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623390"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (aarch64-freebsd)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623349"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (x86_64-freebsd)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623168"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (x86_64-windows-gnu)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623332"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt (aarch64-windows-gnu)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623464"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-freestanding (riscv32-freestanding-eabi, baseline)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622978"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-freestanding (thumb-freestanding-eabi, cortex_m4)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622944"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-wasm",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622197"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-docs",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622353"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-macos (aarch64-macos, 1, arm64, false, true)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622759"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-macos (x86_64-macos, 1, x86_64, false, true)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622860"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-macos (aarch64-ios, 2, arm64, true, false)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623211"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-macos (aarch64-ios-simulator, 7, arm64, false, false)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622974"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-android (aarch64-linux-android)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623100"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-android (x86_64-linux-android)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622932"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-libghostty-vt-android (arm-linux-androideabi)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622933"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-linux-libghostty",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622441"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-gate",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622704"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622792"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-lib-vt",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622558"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-lib-vt-offline",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622549"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-lib-vt-freebsd",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622392"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-esctest",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622619"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-kaitai",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622376"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Build test/fuzz-libghostty",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622803"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "zig-fmt",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386622458"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "GitHub Actions Pins",
+                          "status": "COMPLETED",
+                          "conclusion": "SKIPPED",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386625068"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "prettier",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623242"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "swiftlint",
+                          "status": "COMPLETED",
+                          "conclusion": "SKIPPED",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386625819"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "alejandra",
+                          "status": "COMPLETED",
+                          "conclusion": "SKIPPED",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386626107"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "typos",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623136"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "shellcheck",
+                          "status": "COMPLETED",
+                          "conclusion": "SKIPPED",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386625057"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "translations",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/45665499600/job/139386623286"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "comments": {
+            "totalCount": 0,
+            "nodes": []
+          }
+        }
+      }
+    }
+  }
+}
