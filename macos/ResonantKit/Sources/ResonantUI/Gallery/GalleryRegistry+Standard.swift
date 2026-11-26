@@ -45,5 +45,6 @@ extension GalleryRegistry {
         + GalleryScene.prBannerScenes
         + GalleryScene.mergeButtonScenes
         + GalleryScene.tabStripLiveScenes
+        + GalleryScene.mockScenes
     )
 }
