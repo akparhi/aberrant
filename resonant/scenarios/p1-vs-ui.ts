@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { copyFile, mkdir } from "node:fs/promises";
+import { readdirSync, readFileSync } from "node:fs";
+import { appendFile, copyFile, mkdir, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -12,7 +13,8 @@ const scratch = join(repoRoot, ".tmp/verify/vs-01");
 await mkdir(scratch, { recursive: true });
 const cli = join(builtApp(repoRoot, "Debug"), "Contents/MacOS/resonant");
 const harnessToken = randomBytes(32).toString("hex");
-const forbidden = -32001;
+const unauthenticated = -32001;
+const forbidden = -32002;
 const op = () => ({ client: "p1-vs", key: randomUUID() });
 
 type Snapshot = {
@@ -42,23 +44,16 @@ async function callAs(socketPath: string, token: string | undefined, method: str
   }
 }
 
-/** The tab variables of every shell the app started, read the way any process of the user could. */
-function tabEnvironments(appPid: number) {
-  const ps = Bun.spawnSync(["/bin/ps", "-A", "-E", "-ww", "-o", "pid=,ppid=,command="]).stdout.toString();
-  const rows = ps.split("\n").map(line => line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(row => row !== null);
-  const descendants = new Set([appPid]);
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const [, pid, ppid] of rows) {
-      if (descendants.has(Number(ppid)) && !descendants.has(Number(pid))) { descendants.add(Number(pid)); grew = true; }
-    }
-  }
-  const tabs = new Map<string, { RESONANT_SOCKET: string; RESONANT_TAB_ID: string; RESONANT_TAB_TOKEN: string }>();
-  for (const [, pid, , command] of rows) {
-    if (!descendants.has(Number(pid))) continue;
-    const id = command.match(/\bRESONANT_TAB_ID=(\S+)/)?.[1];
-    const token = command.match(/\bRESONANT_TAB_TOKEN=(\S+)/)?.[1];
-    const socket = command.match(/\bRESONANT_SOCKET=(\S+)/)?.[1];
+type TabVariables = { RESONANT_SOCKET: string; RESONANT_TAB_ID: string; RESONANT_TAB_TOKEN: string };
+
+/** The tab variables each shell reported about itself. macOS 27 hides other processes' environments, even from `ps -E`. */
+function tabEnvironments(reports: string) {
+  const tabs = new Map<string, TabVariables>();
+  for (const name of readdirSync(reports)) {
+    const text = readFileSync(join(reports, name), "utf8");
+    if (!text.endsWith("PROBE_END=1\n")) continue;
+    const env = new Map(text.split("\n").map(line => line.match(/^([A-Z_]+)=(.*)$/)).filter(m => m !== null).map(([, k, v]) => [k, v]));
+    const [socket, id, token] = ["RESONANT_SOCKET", "RESONANT_TAB_ID", "RESONANT_TAB_TOKEN"].map(key => env.get(key));
     if (id && token && socket) tabs.set(id.toUpperCase(), { RESONANT_SOCKET: socket, RESONANT_TAB_ID: id, RESONANT_TAB_TOKEN: token });
   }
   return tabs;
@@ -82,6 +77,14 @@ for window in all where window[kCGWindowOwnerPID as String] as? Int32 == pid && 
 
 await withInstance({ token: harnessToken }, async instance => {
   await mkdir(join(instance.home, "config"), { recursive: true });
+  // Every new surface types this into its shell, which writes its own environment to a private directory.
+  const reports = join(instance.home, "reports");
+  await mkdir(reports, { mode: 0o700 });
+  const input = join(instance.home, "surface-input");
+  await writeFile(input, ` unset HISTFILE; (umask 077; { /usr/bin/env; echo PROBE_END=1; } > ${reports}/shell-$$.env)\n`);
+  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), `input = path:${input}\n`);
+  process.kill(instance.pid, "SIGUSR2");
+  await Bun.sleep(1_000);
   await copyFile(join(repoRoot, "resonant/fixtures/user/resonant.json"), join(instance.home, "config/resonant.json"));
 
   await instance.withControl(async ({ call }) => {
@@ -118,12 +121,12 @@ await withInstance({ token: harnessToken }, async instance => {
       "the harness token gets the harness grant");
     const tokenless = await callAs(instance.socketPath, undefined, "tab.rename", { title: "none" });
     assert.deepEqual(tokenless.capabilities, []);
-    assert.equal(tokenless.reply.error?.code, forbidden, "a call with no token is denied");
+    assert.equal(tokenless.reply.error?.code, unauthenticated, "a call with no token is denied");
 
-    let environments = tabEnvironments(instance.pid);
+    let environments = tabEnvironments(reports);
     for (let attempt = 0; created.some(id => !environments.has(id)) && attempt < 100; attempt++) {
       await Bun.sleep(100);
-      environments = tabEnvironments(instance.pid);
+      environments = tabEnvironments(reports);
     }
     const envA = environments.get(first);
     const envB = environments.get(second);
@@ -161,7 +164,7 @@ await withInstance({ token: harnessToken }, async instance => {
     await call("workspace.tab.close", { tab_id: first, discard_edits: false }, op());
     const revoked = await callAs(instance.socketPath, envA.RESONANT_TAB_TOKEN, "tab.rename", { title: "late" });
     assert.deepEqual(revoked.capabilities, [], "a closed tab's token gets no grant");
-    assert.equal(revoked.reply.error?.code, forbidden, "a closed tab's token is denied");
+    assert.equal(revoked.reply.error?.code, unauthenticated, "a closed tab's token is denied");
     const lateCli = await run([cli, "tab", "rename", "late"], envA);
     assert.notEqual(lateCli.code, 0, "the CLI with a closed tab's token is denied");
     state = await snapshot();

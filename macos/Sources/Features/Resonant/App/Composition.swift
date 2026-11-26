@@ -26,6 +26,13 @@ final class WorkspaceStore: ObservableObject {
         return effects
     }
 
+    /// Takes a state built outside the reducer, as restore builds one at launch, then runs the effects that bring
+    /// the window in line with it.
+    func adopt(_ state: WorkspaceState, effects: [Effect]) {
+        self.state = state
+        for effect in effects { onEffect(effect) }
+    }
+
     func tab(_ id: TabID) -> ResonantCore.Tab? {
         state.tabs.values.lazy.flatMap { $0 }.first { $0.id == id }
     }
@@ -41,6 +48,7 @@ final class Composition: ObservableObject {
     let theme: ThemeObserver
     let tokens: TokenStore
     let controller: ResonantWindowController
+    let close: CloseController
     @Published private(set) var icons: [ProjectID: Image] = [:]
 
     /// Control handlers the features add before the control host starts; the host serves them all.
@@ -52,12 +60,16 @@ final class Composition: ObservableObject {
     /// The right panel's content. P3-15p fills it.
     var panel = AnyView(EmptyView())
 
+    private let ghostty: Ghostty.App
     private let configFile: URL
     private let iconStore = ProjectIconStore()
     private let themeSwitcher: ThemeSwitcher
+    private let restore = WorkspaceRestore(paths: ResonantPaths())
+    private var passiveSignals: PassiveSignals?
 
     init(ghostty: Ghostty.App, controller: ResonantWindowController, theme: ThemeObserver, tokens: TokenStore,
          configFile: URL) {
+        self.ghostty = ghostty
         self.controller = controller
         self.theme = theme
         self.tokens = tokens
@@ -65,8 +77,13 @@ final class Composition: ObservableObject {
         themeSwitcher = ThemeSwitcher(ghostty: ghostty)
         let config = Self.loadConfig(configFile)
         let activeTheme = themeSwitcher.active(among: config.themes) ?? config.themes.first
-        store = WorkspaceStore(config: config, theme: activeTheme ?? ThemePair(ghostty: "", claude: ""))
+        let store = WorkspaceStore(config: config, theme: activeTheme ?? ThemePair(ghostty: "", claude: ""))
+        self.store = store
+        close = CloseController(controller: controller) { [store] in store.state }
         store.onEffect = { [unowned self] in apply($0) }
+        controller.closeGate = close
+        controller.router.workspace = .init(state: { [store] in store.state }, send: { [store] in store.send($0) })
+        passiveSignals = PassiveSignals(controller: controller) { [store] in store.send($0) }
         handlers = coreHandlers()
 
         wirePanel()
@@ -79,11 +96,12 @@ final class Composition: ObservableObject {
 
         installRootView()
         loadIcons()
+        let launch = restore.launch(store.state)
+        store.adopt(launch.state, effects: launch.effects)
     }
 
-    func debugSnapshot() -> DebugSnapshot {
-        DebugSnapshot(workspace: store.state, materializedTabs: controller.host.materializedTabs,
-                      palette: theme.tokens.palette, chrome: theme.tokens.chrome)
+    func saveWorkspace() {
+        restore.save(store.state)
     }
 
     /// Runs a menu, palette, toolbar or shortcut command against the selected project and tab.
@@ -159,18 +177,81 @@ final class Composition: ObservableObject {
         switch effect {
         case .materialize(let id):
             if let tab = store.tab(id) { controller.host.create(tab) }
+            passiveSignals?.sync()
         case .show(let id):
             controller.host.show(id)
         case .discard(let id):
             controller.host.discard(id)
+            passiveSignals?.sync()
             Task { [tokens] in await tokens.revoke(id) }
         case .applyTheme(let theme):
             themeSwitcher.apply(theme)
-        case .confirmDiscardEdits, .persist, .notify:
-            // yagni: the close prompt (P1-09c), restore (P1-13b) and notifications (P2-17a) observe these.
+        case .persist:
+            restore.save(store.state)
+        case .confirmDiscardEdits, .notify:
             break
         }
         for observer in effectObservers { observer(effect) }
+    }
+
+    // MARK: Debug
+
+    /// The project harness tabs land in when the configuration has none.
+    private static let debugProject = Project(
+        id: ProjectID(rawValue: "debug"), name: "debug", cwd: URL(fileURLWithPath: "/"), color: .named("blue")
+    )
+
+    func debugSnapshot() -> DebugSnapshot {
+        DebugSnapshot(workspace: store.state, materializedTabs: controller.host.materializedTabs,
+                      palette: theme.tokens.palette, chrome: theme.tokens.chrome)
+    }
+
+    /// The harness's `debug.perform`. Creating and showing a tab go through the store, so the snapshot sees what the
+    /// host holds; the other actions probe the host or the app.
+    func debugPerform(action: String, target: String) throws -> JSONRPC.Value {
+        let tab = UUID(uuidString: target).map(TabID.init(rawValue:))
+        switch (action, tab) {
+        case ("create-terminal", let tab?):
+            createHidden(tab, .terminal(TerminalSession()))
+        case ("create-content", let tab?):
+            createHidden(tab, .file(RepoPath(rawValue: "README.md")))
+        case ("show", let tab?):
+            let start = CACurrentMediaTime()
+            // `hide` and `discard` reach the host alone, so the store may already think this tab is shown.
+            if !store.send(.selectTab(tab)).contains(.show(tab)) { controller.host.show(tab) }
+            return controller.debugState(showMs: (CACurrentMediaTime() - start) * 1000)
+        case ("stock-window", _):
+            _ = TerminalController.newWindow(ghostty)
+            return .null
+        case ("windows", _):
+            let workspace = NSApp.windows.filter { $0.windowController is ResonantWindowController && $0.isVisible }
+            return .object([
+                "workspace": .integer(Int64(workspace.count)),
+                "stock": .integer(Int64(TerminalController.all.count)),
+                "workspaceRestorable": .bool(workspace.contains { $0.isRestorable }),
+            ])
+        case ("open-unsaved-document", _):
+            let project = ProjectID(rawValue: target)
+            store.send(.open(project, .file(RepoPath(rawValue: "notes.md")), pin: true, origin: nil))
+            guard let tab = store.state.tabs[project]?.last else { return .null }
+            store.send(.setUnsavedEdits(tab.id, true))
+            return .string(tab.id.rawValue.uuidString)
+        default:
+            if let reply = close.debugPerform(action: action, target: target) { return reply }
+            return try controller.debugPerform(action: action, target: target)
+        }
+        return controller.debugState()
+    }
+
+    /// Adds the tab without selecting it, as restore and a background tab do, so the host creates it hidden.
+    private func createHidden(_ id: TabID, _ content: ResonantCore.TabContent) {
+        var state = store.state
+        if store.tab(id) == nil {
+            let project = state.selectedProject ?? state.projects.first?.id ?? Self.debugProject.id
+            if !state.projects.contains(where: { $0.id == project }) { state.projects.append(Self.debugProject) }
+            state.tabs[project, default: []].append(ResonantCore.Tab(id: id, project: project, content: content))
+        }
+        store.adopt(state, effects: [.materialize(id)])
     }
 
     // MARK: Control
@@ -223,8 +304,10 @@ final class Composition: ObservableObject {
     func reloadConfig() {
         let config = Self.loadConfig(configFile)
         guard config != store.config else { return }
-        send(.configReloaded(config))
-        loadIcons()
+        close.reload(config) { [weak self] config in
+            self?.send(.configReloaded(config))
+            self?.loadIcons()
+        }
     }
 
     private func loadIcons() {

@@ -58,21 +58,26 @@ try {
 
     await instance.withControl(async control => {
       const snapshot = async () => (await control.call("debug.snapshot")) as Snapshot;
-      let previous = (await snapshot()).tokens;
+      const initial = await snapshot();
+      let previous = initial.tokens;
       assert(previous, "snapshot has theme tokens");
+      // A fresh home starts on the first-launch theme, so the eight cycles begin at the pair after it.
+      const start = pairs.findIndex(pair => same(pair, initial.theme));
 
-      for (const [index, pair] of pairs.entries()) {
+      for (let index = 0; index < pairs.length; index++) {
+        const at = (start + 1 + index) % pairs.length;
+        const pair = pairs[at]!;
         await control.call("workspace.theme.cycle", {}, { client: "p2-theme-cycle", key: `cycle-${index}` });
         let current = await snapshot();
-        for (let attempt = 0; attempt < 50 && !same(current.tokens?.terminal, expected[index]); attempt++) {
+        for (let attempt = 0; attempt < 50 && !same(current.tokens?.terminal, expected[at]); attempt++) {
           await Bun.sleep(100);
           current = await snapshot();
         }
         const tokens = current.tokens!;
         assert(same(current.theme, pair), `cycle ${index + 1} selects ${pair.ghostty}: ${JSON.stringify(current.theme)}`);
-        assert(same(tokens.terminal, expected[index]),
+        assert(same(tokens.terminal, expected[at]),
           `terminal follows ${pair.ghostty}: ${JSON.stringify(tokens.terminal)}`);
-        assert(tokens.chrome.background === expected[index]!.background, `chrome background follows ${pair.ghostty}`);
+        assert(tokens.chrome.background === expected[at]!.background, `chrome background follows ${pair.ghostty}`);
         assert(!same(tokens.chrome, previous.chrome), `chrome tokens changed for ${pair.ghostty}`);
         assert(readFileSync(themeFile, "utf8") === `theme = ${pair.ghostty}\n`, `theme.ghostty names ${pair.ghostty}`);
         const claude = JSON.parse(readFileSync(settings, "utf8"));
