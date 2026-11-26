@@ -44,7 +44,9 @@ public struct ThemeFiles: Sendable {
         let object = try JSONSerialization.jsonObject(with: Data(settings.utf8))
         guard object is [String: Any], let range = try Self.claudeThemeValue(in: settings) else { return }
         let encoded = try JSONEncoder().encode("custom:aberrant:\(theme.claude)")
-        let value = String(decoding: encoded, as: UTF8.self)
+        guard let value = String(bytes: encoded, encoding: .utf8) else {
+            throw CocoaError(.fileWriteInapplicableStringEncoding)
+        }
         guard settings[range] != value else { return }
         let updated = settings.replacingCharacters(in: range, with: value)
         try Data(updated.utf8).write(to: target, options: .atomic)
