@@ -47,6 +47,8 @@ final class Composition: ObservableObject {
     var handlers: [ControlMethod: MethodRegistry.Handler] = [:]
     /// Effects the features act on beyond the tab lifecycle and the theme, such as `notify`.
     var effectObservers: [(Effect) -> Void] = []
+    /// The views the features put in the right panel's areas.
+    let panelAreas = PanelAreas()
     /// The right panel's content. P3-15p fills it.
     var panel = AnyView(EmptyView())
 
