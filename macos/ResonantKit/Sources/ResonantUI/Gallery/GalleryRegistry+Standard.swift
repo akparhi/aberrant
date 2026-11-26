@@ -33,5 +33,6 @@ extension GalleryRegistry {
         + GalleryScene.prListScenes
         + GalleryScene.prCodeScenes
         + GalleryScene.prViewerScenes
+        + GalleryScene.prFooterScenes
     )
 }
