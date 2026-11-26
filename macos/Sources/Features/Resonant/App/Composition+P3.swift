@@ -87,9 +87,8 @@ private final class ProjectFiles: ObservableObject {
         case failed
     }
 
-    private static let logger = Logger(subsystem: "resonant", category: "changes")
-
     let root: URL
+    let staging = StagingFeedback()
     let tree: FileTreeModel
     @Published private(set) var changes = Changes.loading
     /// The status in `changes` with paths relative to the project, for the tree's badges.
@@ -125,14 +124,8 @@ private final class ProjectFiles: ObservableObject {
 
     /// Updates the index, then reads the status again rather than waiting for the watcher to see the index change.
     func setStaged(_ changes: [GitChange], staged: Bool) {
-        Task { [weak self, git, root] in
-            do {
-                if let worktree = try await git.worktree(containing: root) {
-                    try await git.setStaged(changes, staged: staged, in: worktree)
-                }
-            } catch {
-                Self.logger.error("git \(staged ? "stage" : "unstage") failed: \(String(describing: error))")
-            }
+        Task { [weak self, git, root, staging] in
+            await staging.setStaged(changes, staged: staged, using: git, containing: root)
             await self?.refresh()
         }
     }
@@ -242,7 +235,7 @@ private struct ChangesArea: View {
             context.controls.panelHeaderRow()
             PanelLoader(isCollapsed: context.isCollapsed) {
                 if let files {
-                    ChangesBody(store: store, files: files, project: context.project)
+                    ChangesBody(store: store, files: files, staging: files.staging, project: context.project)
                 }
             }
         }
@@ -253,6 +246,7 @@ private struct ChangesBody: View {
     @ObservedObject var store: WorkspaceStore
     @ObservedObject var files: ProjectFiles
     let project: ProjectID
+    @ObservedObject var staging: StagingFeedback
     @Environment(\.chromeTheme) private var chrome
 
     var body: some View {
@@ -268,7 +262,8 @@ private struct ChangesBody: View {
                 ChangesListView(
                     worktree: worktree, status: status, selection: selectedContent(store.state, project),
                     onOpenDiff: { store.send(.open(project, .diff($0, staged: $1), pin: false, origin: nil)) },
-                    onSetStaged: { store.send(.setStaged(project, $0, staged: $1)) }
+                    onSetStaged: { store.send(.setStaged(project, $0, staged: $1)) },
+                    stageError: staging.message
                 )
             }
         }

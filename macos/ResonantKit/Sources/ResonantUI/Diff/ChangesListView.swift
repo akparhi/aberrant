@@ -8,6 +8,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
     private let selection: ResonantCore.TabContent?
     private let onOpenDiff: ((RepoPath, Bool) -> Void)?
     private let onSetStaged: (([GitChange], Bool) -> Void)?
+    private let stageError: String?
     private let pullRequest: PullRequestRow
     @State private var collapsedTitles: Set<String> = []
     @Environment(\.chromeTheme) private var chrome
@@ -18,28 +19,32 @@ public struct ChangesListView<PullRequestRow: View>: View {
         self.selection = nil
         self.onOpenDiff = nil
         self.onSetStaged = nil
+        self.stageError = nil
         self.pullRequest = EmptyView()
     }
 
     public init(
         worktree: GitWorktree, status: GitStatus, selection: ResonantCore.TabContent? = nil,
-        onOpenDiff: @escaping (RepoPath, Bool) -> Void, onSetStaged: (([GitChange], Bool) -> Void)? = nil
+        onOpenDiff: @escaping (RepoPath, Bool) -> Void, onSetStaged: (([GitChange], Bool) -> Void)? = nil,
+        stageError: String? = nil
     ) where PullRequestRow == EmptyView {
         self.init(
-            worktree: worktree, status: status, selection: selection, onOpenDiff: onOpenDiff, onSetStaged: onSetStaged
+            worktree: worktree, status: status, selection: selection, onOpenDiff: onOpenDiff, onSetStaged: onSetStaged,
+            stageError: stageError
         ) { EmptyView() }
     }
 
     public init(
         worktree: GitWorktree, status: GitStatus, selection: ResonantCore.TabContent? = nil,
         onOpenDiff: @escaping (RepoPath, Bool) -> Void, onSetStaged: (([GitChange], Bool) -> Void)? = nil,
-        @ViewBuilder pullRequest: () -> PullRequestRow
+        stageError: String? = nil, @ViewBuilder pullRequest: () -> PullRequestRow
     ) {
         self.worktree = worktree
         self.status = status
         self.selection = selection
         self.onOpenDiff = onOpenDiff
         self.onSetStaged = onSetStaged
+        self.stageError = stageError
         self.pullRequest = pullRequest()
     }
 
@@ -57,6 +62,14 @@ public struct ChangesListView<PullRequestRow: View>: View {
                 .frame(height: 1)
                 .accessibilityHidden(true)
 
+            if let stageError {
+                Text(stageError)
+                    .textStyle(.detail)
+                    .foregroundStyle(chrome.danger.swiftUIColor)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     section("Staged", changes: status.staged, staged: true)
