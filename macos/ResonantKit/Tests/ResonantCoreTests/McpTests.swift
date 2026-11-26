@@ -185,7 +185,8 @@ private final class BridgeProcess {
         #expect(try readMcpFrame(JSONRPC.Response.self, from: output.fileHandleForReading) == nil)
         guard exited.wait(timeout: .now() + 5) == .success else { throw POSIXError(.ETIMEDOUT) }
         #expect(process.terminationStatus == 0)
-        #expect(errors.fileHandleForReading.readDataToEndOfFile().isEmpty)
+        try waitForMcpInput(errors.fileHandleForReading)
+        #expect(try errors.fileHandleForReading.read(upToCount: 4096) ?? Data() == Data())
     }
 }
 
