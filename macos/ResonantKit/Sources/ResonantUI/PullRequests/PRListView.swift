@@ -67,30 +67,31 @@ private struct PRListRow: View {
                         .foregroundStyle(chrome.foreground.swiftUIColor)
                 }
             }
-            .frame(height: 17)
+            .frame(height: 20)
 
             HStack(spacing: 5) {
-                if let request {
-                    Image(systemName: "point.3.filled.connected.trianglepath.dotted")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 12, height: 12)
-                        .accessibilityHidden(true)
-                    Text(request.summary.headBranch)
-                        .textStyle(.monoDetail)
-                } else {
-                    Text("Details unavailable").textStyle(.detail)
+                Group {
+                    if let request {
+                        Image(systemName: "point.3.filled.connected.trianglepath.dotted")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 12, height: 12)
+                            .accessibilityHidden(true)
+                        Text(request.summary.headBranch)
+                            .textStyle(.monoDetail)
+                            .truncationMode(.tail)
+                    } else {
+                        Text("Details unavailable").textStyle(.detail)
+                    }
                 }
-            }
-            .frame(height: 15)
-            .foregroundStyle(chrome.faintForeground.swiftUIColor)
-
-            HStack(spacing: 0) {
-                checks.fixedSize()
-                Spacer(minLength: 5)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                Spacer(minLength: 0)
                 sourceBadge
             }
-            .frame(height: 16)
+            .frame(height: 20)
+
+            checks
+                .frame(height: 16)
         }
         .lineLimit(1)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
@@ -116,7 +117,7 @@ private struct PRListRow: View {
         return Text(title)
             .textStyle(.linkSource)
             .padding(.horizontal, 6)
-            .frame(height: 16)
+            .frame(height: 20)
             .background(chrome.wash.swiftUIColor, in: RoundedRectangle(cornerRadius: 4))
             .fixedSize()
     }

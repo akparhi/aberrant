@@ -103,7 +103,7 @@ public struct AddProjectPopover: View {
             .background(chrome.surface.swiftUIColor)
             .overlay(alignment: .top) { hairline }
         }
-        .frame(width: 340)
+        .frame(width: 354)
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.raised.swiftUIColor)
         .clipShape(.rect(cornerRadius: 12))

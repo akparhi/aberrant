@@ -123,7 +123,7 @@ final class NotesTextView: NSTextView {
     private static let bodyFont = TextStyle.body.nsFont
     private static let codeFont = TextStyle.monoDetail.nsFont
     private static let titleFont = TextStyle.noteTitle.nsFont
-    private static let headingFont = TextStyle(.inter, 13, .semibold).nsFont
+    private static let headingFont = TextStyle.projectNameSelected.nsFont
 
     private static func paragraph(lineHeight: CGFloat) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
@@ -140,7 +140,7 @@ final class NotesTextView: NSTextView {
         let base: [NSAttributedString.Key: Any] = [
             .font: Self.bodyFont,
             .foregroundColor: palette.body,
-            .paragraphStyle: Self.paragraph(lineHeight: 15),
+            .paragraphStyle: Self.paragraph(lineHeight: TextStyle.body.lineBox),
         ]
         insertionPointColor = NSColor(chrome.accent.swiftUIColor)
         decorations = []
@@ -151,7 +151,7 @@ final class NotesTextView: NSTextView {
             storage.addAttributes([
                 .font: isTitle ? Self.titleFont : Self.headingFont,
                 .foregroundColor: palette.heading,
-                .paragraphStyle: Self.paragraph(lineHeight: isTitle ? 18 : 16),
+                .paragraphStyle: Self.paragraph(lineHeight: isTitle ? TextStyle.noteTitle.lineBox : TextStyle.projectNameSelected.lineBox),
             ], range: NSRange(heading.range, in: source))
         }
         for task in source.matches(of: #/(?m)^([ \t]*[-*+] \[([ xX])\] )([^\r\n]*)/#) {

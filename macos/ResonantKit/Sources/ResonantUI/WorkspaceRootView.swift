@@ -117,7 +117,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         } else {
             SidebarView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                         onSelect: { dispatch(.selectProject($0)) }, onAddProject: onAddProject)
-                .frame(width: 260, alignment: .leading)
+                .frame(width: SidebarView.width, alignment: .leading)
         }
     }
 

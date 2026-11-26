@@ -76,7 +76,7 @@ public struct PRActionsView: View {
 
     private var approveButton: some View {
         Button { onApprove(request.headSHA) } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 12))
                     .frame(width: 13, height: 13)
@@ -86,7 +86,7 @@ public struct PRActionsView: View {
                     .textStyle(.control)
                     .foregroundStyle(chrome.foreground.swiftUIColor)
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
             .frame(height: 28)
             .background(chrome.raised.swiftUIColor, in: .rect(cornerRadius: 6))
             .contentShape(Rectangle())

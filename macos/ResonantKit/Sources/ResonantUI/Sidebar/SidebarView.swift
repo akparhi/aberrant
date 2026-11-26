@@ -2,6 +2,9 @@ import ResonantCore
 import SwiftUI
 
 public struct SidebarView: View {
+    /// Expanded width, from the mocks.
+    static let width: CGFloat = 288
+
     private let projects: [Project]
     private let selectedProject: ProjectID?
     private let details: [ProjectID: ProjectRowView.Details]

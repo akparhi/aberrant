@@ -30,7 +30,7 @@ public struct NotesView: View {
                     .textStyle(.caption)
                     .foregroundStyle(status.tint)
             }
-            .frame(height: 15)
+            .frame(height: 18)
             NotesEditor(content: $content, chrome: chrome)
                 .padding(.horizontal, -NotesTextView.overhang)
         }

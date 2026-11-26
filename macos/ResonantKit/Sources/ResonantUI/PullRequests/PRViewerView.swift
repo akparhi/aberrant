@@ -37,7 +37,7 @@ public struct PRViewerView: View {
         self.init(request: request, onOpenOnGitHub: onOpenOnGitHub, onPopOut: onPopOut, content: Content { section in
             switch section {
             case .summary:
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
                     PRSummaryView(markdown: request.body)
                     PRChecksView(checks: request.checks)
                 }
@@ -146,7 +146,7 @@ struct PRCountBadge: View {
             .monospacedDigit()
             .foregroundStyle((emphasized ? chrome.strongForeground : chrome.mutedForeground).swiftUIColor)
             .padding(.horizontal, 5)
-            .frame(height: 15)
+            .frame(height: 19)
             .background(chrome.wash.swiftUIColor, in: .rect(cornerRadius: 4))
     }
 }
@@ -160,7 +160,6 @@ struct PRSectionHeading: View {
         HStack(spacing: 6) {
             Text(title)
                 .textStyle(.detailStrong)
-                .frame(height: 13)
                 .foregroundStyle(chrome.faintForeground.swiftUIColor)
             if let count {
                 PRCountBadge(count: count)
