@@ -12,6 +12,8 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let content: Content
     private let panel: Panel
     @Environment(\.chromeTheme) private var chrome
+    /// The theme the HUD names while it shows; nil once it has faded.
+    @State private var themeHUD: ThemePair?
     private let titleRowHeight: CGFloat = 38
 
     public init(
@@ -20,6 +22,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         projectIcons: [ProjectID: Image] = [:],
         dispatch: @escaping (WorkspaceCommand) -> Void, onCommand: @escaping (ResonantCommand) -> Void,
         onAddProject: @escaping () -> Void = {},
+        showsThemeHUD: Bool = false,
         @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
     ) {
         self.state = state
@@ -31,6 +34,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         self.onAddProject = onAddProject
         self.content = content()
         self.panel = panel()
+        _themeHUD = State(initialValue: showsThemeHUD ? state.theme : nil)
     }
 
     public var body: some View {
@@ -48,6 +52,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 titleRow
                 content.frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay { emptyProject }
+                    .overlay(alignment: .top) { themeHUDOverlay }
             }
 
             if panelOpen {
@@ -62,6 +67,21 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         .background(chrome.background.swiftUIColor)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.workspace)
+        .onChange(of: state.theme) { theme in themeHUD = theme }
+        .task(id: themeHUD) {
+            guard themeHUD != nil, (try? await Task.sleep(nanoseconds: ThemeHUDView.duration)) != nil else { return }
+            withAnimation(.easeOut(duration: 0.3)) { themeHUD = nil }
+        }
+    }
+
+    /// A theme change names the new theme for 1.5 s, then fades; another change restarts the clock (mock c4F9HF).
+    @ViewBuilder private var themeHUDOverlay: some View {
+        if let themeHUD {
+            ThemeHUDView(current: themeHUD, themes: state.themes)
+                .padding(.top, 34)
+                .transition(.opacity)
+                .allowsHitTesting(false)
+        }
     }
 
     /// Tabs take their width first, so the buttons keep labels only when every tab fits beside them.
@@ -86,7 +106,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
 
     private func actionButtons(iconsOnly: Bool) -> some View {
         ActionButtonsView(launchers: config.launchers, theme: state.theme, iconsOnly: iconsOnly,
-                          panelOpen: panelOpen, onCommand: onCommand)
+                          panelOpen: panelOpen, themeCycling: themeHUD != nil, onCommand: onCommand)
             .fixedSize(horizontal: true, vertical: false)
     }
 

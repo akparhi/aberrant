@@ -1,6 +1,6 @@
 {
  "frame": "c4F9HF",
- "scene": "mock-main",
+ "scene": "mock-theme-switch",
  "theme": "noctis",
  "nodes": {
   "WdcnK": { "label": "Projects", "role": "AXStaticText" },
@@ -17,14 +17,25 @@
   "B2Xw9": { "label": "New tab" },
   "p1pfA": { "label": "Claude" },
   "Fm5uC": { "label": "Codex" },
-  "s2i9JG": { "label": "Cycle theme" }
+  "s2i9JG": { "label": "Cycle theme" },
+  "BsbNu": { "id": "resonant.theme-hud" },
+  "L0hj8r": { "label": "Noctis", "role": "AXStaticText" },
+  "XYjt8": { "label": "8 / 8" },
+  "HgsVH": { "label": "Next: Oldest House" },
+  "yDDGj": { "label": "Oldest House" },
+  "yp8YO": { "label": "Gruvbox Dark" },
+  "boP6S": { "label": "Gruvbox Dark Hard" },
+  "g8nNkz": { "label": "Gruvbox Material Dark Hard" },
+  "NtuB3": { "label": "One Dark Modern Pro" },
+  "Wt9XJ": { "label": "Horizon" },
+  "Dvolt": { "label": "Sweet Dracula Monokai" },
+  "yEbtH": { "label": "Noctis", "role": "AXUnknown" }
  },
  "ignore": {
   "WkWtl": "Traffic lights are AppKit's standard window buttons, outside the SwiftUI scene",
   "ve3iL/OrF7i": "Terminal scrollback is drawn by Ghostty, which the gallery cannot render",
   "ve3iL/z9yFZ": "Terminal spacer inside the Ghostty surface",
-  "ve3iL/fA86p": "Claude Code's prompt box is drawn by Ghostty, which the gallery cannot render",
-  "BsbNu": "Theme HUD is a transient overlay that mock-main does not show; it needs its own scene and mapping"
+  "ve3iL/fA86p": "Claude Code's prompt box is drawn by Ghostty, which the gallery cannot render"
  },
- "regions": ["CgrZN", "l0Iw1", "ve3iL"]
+ "regions": ["CgrZN", "l0Iw1", "ve3iL", "BsbNu", "s2i9JG"]
 }
