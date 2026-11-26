@@ -7,22 +7,28 @@ extension GalleryScene {
             PanelGallery()
         },
         GalleryScene("panel-mock", size: CGSize(width: 320, height: 900)) { _ in
-            PanelMock()
+            PanelMock(upper: .pullRequests, split: 450.0 / 893)
+        },
+        GalleryScene("panel-mock-changes", size: CGSize(width: 320, height: 900)) { _ in
+            PanelMock(upper: .changes, split: 490.0 / 893)
         },
     ]
 }
 
-/// Frame sfJc7's right panel with the area contents left out: PRs over Todos, a 450 pt upper area.
+/// The mocks' right panel with the area contents left out: sfJc7 selects PRs over a 450 pt upper area, U4qcW Changes over 490 pt.
 private struct PanelMock: View {
+    let upper: UpperMode
+    let split: Double
+
     var body: some View {
         RightPanelView(
-            state: PanelState(isOpen: true, upper: .pullRequests, lower: .todos, split: 450.0 / 893, width: 320),
+            state: PanelState(isOpen: true, upper: upper, lower: .todos, split: split, width: 320),
             onSplitChange: { _ in },
             onCollapseChange: { _, _ in },
             upper: { _ in
                 AreaModeBar<UpperMode>(
                     options: [(.files, "Files", nil), (.changes, "Changes", "6"), (.pullRequests, "PRs", "2")],
-                    selection: .pullRequests
+                    selection: upper
                 )
                 .panelHeaderRow()
             },
