@@ -36,6 +36,7 @@ private func openDocument(
     }
 
     let id = TabID(rawValue: UUID())
+    let origin = origin ?? activeSession(state, project)
     let tab = Tab(id: id, project: project, content: content, origin: origin, isPreview: !pin)
     var effects: [Effect] = []
     if let index = tabs.firstIndex(where: \.isPreview) {

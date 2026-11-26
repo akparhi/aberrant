@@ -56,7 +56,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
             }
             .padding(.horizontal, 6)
             .padding(.top, 8)
-            .padding(.bottom, 9)
+            .padding(.bottom, 10)
             Rectangle()
                 .fill(chrome.border.swiftUIColor)
                 .frame(height: 1)
@@ -101,7 +101,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
         }
         .lineLimit(1)
         .padding(.leading, 8)
-        .frame(height: 19)
+        .frame(height: 22)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(worktree.baseBranch.map { "Branch \(branch), base \($0)" } ?? "Branch \(branch)")
     }
@@ -110,7 +110,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
         let isCollapsed = collapsedTitles.contains(title)
         return Section {
             if !isCollapsed {
-                ForEach(changes, id: \.path) { change in
+                ForEach(changes.sorted(by: Self.fileNameOrder), id: \.path) { change in
                     row(change, staged: staged)
                 }
             }
@@ -197,6 +197,16 @@ public struct ChangesListView<PullRequestRow: View>: View {
         if let onSetStaged {
             Button(staged ? "Unstage" : "Stage") { onSetStaged([change], !staged) }
         }
+    }
+
+    /// The mock lists tracked files by file name, case-sensitively (`ProjectRow.swift` before `aberrant.pen`), then
+    /// untracked ones the same way.
+    private static func fileNameOrder(_ lhs: GitChange, _ rhs: GitChange) -> Bool {
+        func key(_ change: GitChange) -> (Int, String, String) {
+            let path = change.path.rawValue
+            return (change.kind == .untracked ? 1 : 0, path.split(separator: "/").last.map(String.init) ?? path, path)
+        }
+        return key(lhs) < key(rhs)
     }
 
     private func rowLabel(_ change: GitChange, isSelected: Bool) -> some View {

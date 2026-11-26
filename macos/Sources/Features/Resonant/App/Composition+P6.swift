@@ -36,7 +36,8 @@ extension Composition {
             AnyView(VStack(spacing: 0) {
                 context.controls.panelHeaderRow()
                 PanelLoader(isCollapsed: context.isCollapsed) {
-                    TodosView(sessionTitle: LowerArea.sessionTitle(store.state, context.project),
+                    let session = LowerArea.session(store.state, context.project)
+                    TodosView(sessionTitle: session.title, launcher: session.launcher,
                               state: panelAreas.todos[context.project] ?? .unavailable)
                 }
             })
@@ -100,11 +101,11 @@ private final class LowerArea {
         return created
     }
 
-    /// The caption names the session the list belongs to, as its tab does.
-    static func sessionTitle(_ state: WorkspaceState, _ project: ProjectID) -> String {
-        guard let id = state.selectedTab[project], let tab = state.tabs[project]?.first(where: { $0.id == id }),
-              case .terminal(let session) = tab.content else { return "No session" }
-        return tab.titleOverride ?? session.launcher?.rawValue ?? "zsh"
+    /// The panel's active session (D36), named as its tab is, for the Todos caption.
+    static func session(_ state: WorkspaceState, _ project: ProjectID) -> (title: String, launcher: LauncherID?) {
+        guard let id = activeSession(state, project), let tab = state.tabs[project]?.first(where: { $0.id == id }),
+              case .terminal(let session) = tab.content else { return ("No session", nil) }
+        return (tab.titleOverride ?? session.launcher?.rawValue ?? "zsh", session.launcher)
     }
 
     /// A Claude `SessionStart` from `/clear` starts a new session, whose list the old one must not outlive.
@@ -118,7 +119,7 @@ private final class LowerArea {
     private func publishTodos(_ state: WorkspaceState) {
         var next: [ProjectID: TodoSourceState] = [:]
         for project in state.projects {
-            let list = state.selectedTab[project.id].flatMap { published[$0] }
+            let list = activeSession(state, project.id).flatMap { published[$0] }
             next[project.id] = TodoSourceSelector(published: list.map { .available($0) } ?? .unavailable).select()
         }
         if next != areas.todos { areas.todos = next }

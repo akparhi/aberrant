@@ -9,7 +9,8 @@ struct NotesEditor: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(content: $content, chrome: chrome) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSScrollView()
+        let scroll = OverlayScrollView()
+        scroll.scrollerStyle = .overlay
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -86,7 +87,6 @@ final class NotesTextView: NSTextView {
 
     private enum Metric {
         static let paragraphGap: CGFloat = 8
-        static let bulletMarkerWidth: CGFloat = 14
         static let bulletInset: CGFloat = 1.5
         static let bulletSize: CGFloat = 4
         static let doneMarkerWidth: CGFloat = 21
@@ -124,6 +124,10 @@ final class NotesTextView: NSTextView {
     private static let codeFont = TextStyle.monoDetail.nsFont
     private static let titleFont = TextStyle.noteTitle.nsFont
     private static let headingFont = TextStyle.projectNameSelected.nsFont
+    /// The mock sets a bullet as "•" and two spaces of body text.
+    private static let bulletMarkerWidth = CTLineGetTypographicBounds(
+        CTLineCreateWithAttributedString(NSAttributedString(string: "•  ", attributes: [.font: bodyFont])), nil, nil, nil
+    )
 
     private static func paragraph(lineHeight: CGFloat) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
@@ -166,7 +170,7 @@ final class NotesTextView: NSTextView {
         }
         for bullet in source.matches(of: #/(?m)^[ \t]*[-*+] (?!\[[ xX]\] )/#) {
             let marker = NSRange(bullet.range, in: source)
-            hide(marker, width: Metric.bulletMarkerWidth, in: storage)
+            hide(marker, width: Self.bulletMarkerWidth, in: storage)
             decorations.append(.bullet(marker: marker))
         }
         for code in source.matches(of: #/`[^`\r\n]+`/#) {
@@ -176,9 +180,30 @@ final class NotesTextView: NSTextView {
             hide(NSRange(location: NSMaxRange(span) - 1, length: 1), width: Metric.codePadding, in: storage)
             decorations.append(.code(span: span))
         }
+        collapseBlankLines(in: storage)
         storage.endEditing()
         typingAttributes = base
         needsDisplay = true
+    }
+
+    /// Blank lines separate markdown blocks without adding space: a run of them, with the line before it, takes the
+    /// height of one paragraph gap, so blocks stay `paragraphGap` apart as in the mock.
+    private func collapseBlankLines(in storage: NSTextStorage) {
+        let blank = NSMutableParagraphStyle()
+        blank.minimumLineHeight = Metric.paragraphGap
+        blank.maximumLineHeight = Metric.paragraphGap
+        let text = storage.string as NSString
+        var previous: NSRange?
+        text.enumerateSubstrings(in: NSRange(location: 0, length: text.length), options: .byParagraphs) { line, _, enclosing, _ in
+            defer { previous = enclosing }
+            guard let line, line.allSatisfy({ $0 == " " || $0 == "\t" }) else { return }
+            storage.addAttribute(.paragraphStyle, value: blank, range: enclosing)
+            guard let previous, previous.length > 0,
+                  let style = storage.attribute(.paragraphStyle, at: previous.location, effectiveRange: nil) as? NSParagraphStyle,
+                  let flush = style.mutableCopy() as? NSMutableParagraphStyle else { return }
+            flush.paragraphSpacing = 0
+            storage.addAttribute(.paragraphStyle, value: flush, range: previous)
+        }
     }
 
     /// Makes `range` invisible and kerns it so the whole range advances exactly `width`.
@@ -257,5 +282,12 @@ final class NotesTextView: NSTextView {
               let style = textStorage?.attribute(.paragraphStyle, at: layout.characterIndexForGlyph(at: glyphs.location),
                                                  effectiveRange: nil) as? NSParagraphStyle else { return 0 }
         return line.height - style.maximumLineHeight > 0.5 ? style.paragraphSpacing : 0
+    }
+}
+
+/// Keeps the overlay scroller when System Settings asks for legacy scrollers, which would narrow the text column.
+private final class OverlayScrollView: NSScrollView {
+    override var scrollerStyle: NSScroller.Style {
+        didSet { if scrollerStyle != .overlay { scrollerStyle = .overlay } }
     }
 }
