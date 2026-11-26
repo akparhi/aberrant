@@ -61,9 +61,12 @@ public extension View {
 }
 
 private enum BundledFonts {
+    /// Registers once, thread-safely (static let), and synchronously: the batch `CTFontManagerRegisterFontURLs`
+    /// returns before registration finishes, so a lookup right after it could miss the font.
     static let registered: Void = {
-        let urls = Bundle.module.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? []
-        CTFontManagerRegisterFontURLs(urls as CFArray, .process, false, nil)
+        for url in Bundle.module.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? [] {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
     }()
 }
 
