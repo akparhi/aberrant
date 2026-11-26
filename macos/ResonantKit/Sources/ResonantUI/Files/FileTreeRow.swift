@@ -1,66 +1,82 @@
 import ResonantCore
 import SwiftUI
 
+/// One 24 pt row of the Files tree, laid out to the s0vi9 "Tree row" component.
 struct FileTreeRow: View {
+    static let height: CGFloat = 24
+    static let indent: CGFloat = 14
+
     let entry: FileTreeView.Entry
     let depth: Int
     let searching: Bool
     let isExpanded: Bool
+    let isSelected: Bool
     @Environment(\.chromeTheme) private var chrome
+    @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 6) {
-            if !searching {
-                Image(systemName: "arrowtriangle.right.fill")
-                    .font(.system(size: 7))
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .frame(width: 10)
-                    .opacity(entry.kind == .directory ? 1 : 0)
-                    .accessibilityHidden(true)
-            }
-            Image(systemName: icon)
-                .frame(width: 16)
+        let status = entry.unstaged ?? entry.staged
+        HStack(spacing: 5) {
+            Image(systemName: "arrowtriangle.right.fill")
+                .resizable()
+                .frame(width: 4.5, height: 8)
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                .frame(width: 12, height: 12)
+                .opacity(entry.kind == .directory && !searching ? 1 : 0)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: entry.name)
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
-                    .truncationMode(.middle)
-                if searching, let slash = entry.path.rawValue.lastIndex(of: "/") {
-                    Text(verbatim: String(entry.path.rawValue[..<slash]))
-                        .font(.caption2)
-                        .truncationMode(.head)
-                }
-            }
-            .lineLimit(1)
-            Spacer(minLength: 4)
-            if let staged = entry.staged { badge(staged, side: "Staged") }
-            if let unstaged = entry.unstaged { badge(unstaged, side: "Unstaged") }
+            Image(systemName: icon)
+                .font(.system(size: 11))
+                .frame(width: 14, height: 14)
+                .accessibilityHidden(true)
+            name
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: status.map { FileStatusBadge($0).letter } ?? "")
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(status.map { chrome[keyPath: FileStatusBadge($0).color] }.map(\.swiftUIColor) ?? .clear)
+                .accessibilityHidden(true)
         }
-        .font(.caption)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-        .padding(.leading, CGFloat(depth) * 14 + 6)
-        .padding(.trailing, 7)
-        .padding(.vertical, 3)
-        .frame(minHeight: 24)
+        .padding(.leading, 6 + CGFloat(depth) * Self.indent)
+        .padding(.trailing, 8)
+        .frame(height: Self.height)
+        .background(rowFill.map(\.swiftUIColor) ?? .clear, in: .rect(cornerRadius: 5))
         .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(statusDescription)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .help(statusDescription)
+    }
+
+    private var name: some View {
+        let nameColor = entry.unstaged == .deleted || entry.staged == .deleted ? chrome.mutedForeground : chrome.foreground
+        let folder = searching ? entry.path.rawValue.lastIndex(of: "/").map { String(entry.path.rawValue[..<$0]) } : nil
+        return (Text(verbatim: entry.name).foregroundColor(nameColor.swiftUIColor)
+            + Text(verbatim: folder.map { "  \($0)" } ?? "").foregroundColor(chrome.mutedForeground.swiftUIColor))
+            .font(.system(size: 12.5))
+            .lineLimit(1)
+            .truncationMode(.middle)
+    }
+
+    private var rowFill: ThemeColor? {
+        if isSelected { return chrome.selection }
+        // yagni: closest token until MP-01 adds a hover fill (#221d19 in s0vi9).
+        return isHovered ? chrome.raised : nil
     }
 
     private var icon: String {
         switch entry.kind {
-        case .directory: "folder.fill"
-        case .file, .symbolicLink: SymbolAllowlist.file
+        case .directory: return "folder.fill"
+        case .file, .symbolicLink:
+            let ext = entry.name.split(separator: ".").last.map { $0.lowercased() } ?? ""
+            return ["md", "markdown", "txt", "rst"].contains(ext) ? "doc.text.fill" : SymbolAllowlist.file
         }
     }
 
-    private func badge(_ kind: GitChange.Kind, side: String) -> some View {
-        let badge = FileStatusBadge(kind)
-        return Text(verbatim: badge.letter)
-            .font(.system(.caption, design: .monospaced).weight(.semibold))
-            .foregroundStyle(chrome[keyPath: badge.color].swiftUIColor)
-            .frame(width: 13)
-            .accessibilityLabel("\(side): \(badge.label)")
-            .help("\(side): \(badge.label)")
+    private var statusDescription: String {
+        [("Staged", entry.staged), ("Unstaged", entry.unstaged)]
+            .compactMap { side, kind in kind.map { "\(side): \(FileStatusBadge($0).label)" } }
+            .joined(separator: ", ")
     }
 }
 
@@ -75,7 +91,7 @@ struct FileStatusBadge {
         case .modified: ("M", "Modified", \.attention)
         case .deleted: ("D", "Deleted", \.danger)
         case .typeChanged: ("T", "Type changed", \.attention)
-        case .untracked: ("?", "Untracked", \.success)
+        case .untracked: ("?", "Untracked", \.merged)
         case .renamed: ("R", "Renamed", \.accent)
         case .copied: ("C", "Copied", \.accent)
         case .unmerged: ("U", "Unmerged", \.danger)
