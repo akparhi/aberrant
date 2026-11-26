@@ -7,9 +7,11 @@ import SwiftUI
 public struct MarkdownView: View {
     private let markdown: String
     private let chrome: ChromeTheme
+    @Environment(\.lineSpacing) private var callerLineSpacing
 
     /// MarkdownUI resets the inherited foreground style, so colours come from `chrome` instead.
-    public init(markdown: String, chrome: ChromeTheme = .oldestHouse) {
+    /// A caller's `.lineSpacing` overrides the 1.45 line height; font size is fixed at the mocks' 12 pt.
+    public init(markdown: String, chrome: ChromeTheme) {
         self.markdown = markdown
         self.chrome = chrome
     }
@@ -34,10 +36,12 @@ public struct MarkdownView: View {
     /// MarkdownUI margins take only em and rem units; rem is the 12 pt body size set at the root.
     private func points(_ value: CGFloat) -> RelativeSize { .rem(value / Metric.bodySize) }
 
+    private var lineSpacing: CGFloat { callerLineSpacing > 0 ? callerLineSpacing : Metric.lineSpacing }
+
     private var text: Color { chrome.mutedForeground.color }
-    private var strong: Color { chrome.foreground.color }
-    private var faint: Color { chrome.mutedForeground.color }
-    private var wash: Color { .white.opacity(0x0D / 255) }
+    private var strong: Color { chrome.strongForeground.color }
+    private var faint: Color { chrome.faintForeground.color }
+    private var wash: Color { chrome.wash.color }
 
     public var body: some View {
         Markdown(markdown)
@@ -67,14 +71,14 @@ public struct MarkdownView: View {
             .markdownBlockStyle(\.paragraph) { configuration in
                 configuration.label
                     .fixedSize(horizontal: false, vertical: true)
-                    .lineSpacing(Metric.lineSpacing)
+                    .lineSpacing(lineSpacing)
                     // The mock's 1.45 line height leaves half its leading under the last line. Blocks
                     // keep only a top margin so that leading and the next block's margin add to one 6 pt gap.
-                    .padding(.bottom, Metric.lineSpacing / 2)
-                    .markdownMargin(top: points(Metric.blockGap - Metric.lineSpacing / 2), bottom: .zero)
+                    .padding(.bottom, lineSpacing / 2)
+                    .markdownMargin(top: points(Metric.blockGap - lineSpacing / 2), bottom: .zero)
             }
             .markdownBlockStyle(\.listItem) { configuration in
-                configuration.label.markdownMargin(top: points(Metric.blockGap - Metric.lineSpacing / 2))
+                configuration.label.markdownMargin(top: points(Metric.blockGap - lineSpacing / 2))
             }
             .markdownBulletedListMarker(BlockStyle { _ in
                 Circle()
@@ -141,7 +145,7 @@ public struct MarkdownView: View {
 
 private extension ThemeColor {
     var color: Color {
-        Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255)
+        Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255, opacity: Double(alpha) / 255)
     }
 }
 

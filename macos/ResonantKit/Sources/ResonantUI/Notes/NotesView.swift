@@ -41,8 +41,8 @@ public struct NotesView: View {
 
     private var status: (title: String, icon: String, tint: Color) {
         switch saveState {
-        case .saved: ("Saved", "checkmark.circle.fill", chrome.mutedForeground.swiftUIColor)
-        case .unsaved: ("Unsaved", "circle.fill", chrome.mutedForeground.swiftUIColor)
+        case .saved: ("Saved", "checkmark.circle.fill", chrome.faintForeground.swiftUIColor)
+        case .unsaved: ("Unsaved", "circle.fill", chrome.faintForeground.swiftUIColor)
         case .conflict: ("Conflicting changes", "exclamationmark.triangle.fill", chrome.attention.swiftUIColor)
         }
     }

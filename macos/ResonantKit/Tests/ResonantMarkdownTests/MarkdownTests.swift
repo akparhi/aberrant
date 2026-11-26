@@ -1,4 +1,5 @@
 import AppKit
+import ResonantCore
 import ResonantMarkdown
 import SwiftUI
 import Testing
@@ -15,7 +16,7 @@ struct MarkdownTests {
     }
 
     private func render(_ markdown: String) throws -> Data {
-        let renderer = ImageRenderer(content: MarkdownView(markdown: markdown).frame(width: 480, height: 120))
+        let renderer = ImageRenderer(content: MarkdownView(markdown: markdown, chrome: .oldestHouse).frame(width: 480, height: 120))
         let image = try #require(renderer.cgImage)
         return try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
     }

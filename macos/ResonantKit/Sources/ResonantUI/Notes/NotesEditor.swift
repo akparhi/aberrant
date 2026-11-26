@@ -107,13 +107,14 @@ final class NotesTextView: NSTextView {
         let body: NSColor
         let faint: NSColor
         let done: NSColor
-        let codeFill = NSColor.white.withAlphaComponent(0x0D / 255)
+        let codeFill: NSColor
         let boxFill: NSColor
 
         init(chrome: ChromeTheme) {
-            heading = NSColor(chrome.foreground.swiftUIColor)
+            heading = NSColor(chrome.strongForeground.swiftUIColor)
             body = NSColor(chrome.foreground.swiftUIColor)
-            faint = NSColor(chrome.mutedForeground.swiftUIColor)
+            faint = NSColor(chrome.faintForeground.swiftUIColor)
+            codeFill = NSColor(chrome.wash.swiftUIColor)
             done = NSColor(chrome.success.swiftUIColor)
             boxFill = NSColor(chrome.background.swiftUIColor)
         }
