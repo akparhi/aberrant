@@ -15,29 +15,26 @@ public struct NotesView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("scratchpad.md").fontDesign(.monospaced)
                 Spacer(minLength: 4)
-                Text(saveLabel)
+                Label(status.title, systemImage: status.icon)
+                    .foregroundStyle(status.tint)
             }
-            .font(.caption)
+            .font(.system(size: 11))
             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-            TextEditor(text: $content)
-                .font(.callout)
-                .scrollContentBackground(.hidden)
-                .accessibilityLabel("Project scratchpad")
+            NotesEditor(content: $content, chrome: chrome)
         }
         .padding(12)
-        .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.surface.swiftUIColor)
     }
 
-    private var saveLabel: String {
+    private var status: (title: String, icon: String, tint: Color) {
         switch saveState {
-        case .saved: "Saved"
-        case .unsaved: "Unsaved"
-        case .conflict: "Conflicting changes"
+        case .saved: ("Saved", "checkmark.circle.fill", chrome.mutedForeground.swiftUIColor)
+        case .unsaved: ("Unsaved", "circle.fill", chrome.mutedForeground.swiftUIColor)
+        case .conflict: ("Conflicting changes", "exclamationmark.triangle.fill", chrome.attention.swiftUIColor)
         }
     }
 }
