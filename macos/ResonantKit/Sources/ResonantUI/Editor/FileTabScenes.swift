@@ -4,10 +4,58 @@ import SwiftUI
 
 extension GalleryScene {
     static let fileTabScenes: [GalleryScene] = [
-        GalleryScene("file-tab", size: CGSize(width: 620, height: 580)) { theme in
+        GalleryScene("file-tab", size: CGSize(width: 860, height: 600)) { theme in
+            FileTabView(document: FileTabFixture.projectRow, status: .clean, onOpenExternally: { _ in }, editor: {
+                EditorView(text: .constant(FileTabFixture.projectRow.text), theme: deriveSyntax(from: theme.terminal),
+                           viewState: .constant(FileTabFixture.cursorOnLine9), fileExtension: "swift")
+            })
+        },
+        GalleryScene("file-tab-states", size: CGSize(width: 620, height: 580)) { theme in
             FileTabGallery(theme: theme)
         },
     ]
+}
+
+/// The file the s0vi9 mock opens, with the cursor on its highlighted line 9.
+private enum FileTabFixture {
+    static let projectRow = DocumentSnapshot(
+        url: URL(fileURLWithPath: "/project/macos/Sources/Sidebar/ProjectRow.swift"),
+        text: """
+            import SwiftUI
+
+            struct ProjectRow: View {
+              let project: Project
+              let isSelected: Bool
+
+              var body: some View {
+                HStack(spacing: 10) {
+                  ProjectIcon(project, size: 16)
+                  VStack(alignment: .leading) {
+                    Text(project.name)
+                    HStack(spacing: 6) {
+                      StatusLine(project)
+                      if let pr = project.pr {
+                        PRChip(pr)
+                      }
+                    }
+                  }
+                }
+                .overlay(alignment: .leading) {
+                  indicator
+                }
+              }
+
+              // 3 pt capsule, inset 4 pt
+              private var indicator: some View {
+            """,
+        version: DocumentVersion("gallery")
+    )
+
+    static var cursorOnLine9: EditorViewState {
+        let text = projectRow.text as NSString
+        let line9 = text.range(of: "      ProjectIcon")
+        return EditorViewState(selection: NSRange(location: line9.location, length: 0))
+    }
 }
 
 private struct FileTabGallery: View {

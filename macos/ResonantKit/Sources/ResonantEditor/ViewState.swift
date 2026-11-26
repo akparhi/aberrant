@@ -11,8 +11,14 @@ extension EditorSurface {
         private var state: Binding<EditorViewState>?
         private var appliedState: EditorViewState?
         private var theme: SyntaxTheme?
+        private var chrome: ChromeTheme?
+        private let highlighter: Highlighter?
         private let documentUndo = UndoManager()
         private var updating = false
+
+        init(highlighter: Highlighter?) {
+            self.highlighter = highlighter
+        }
 
         func connect(_ editor: EditorTextView, to scroll: NSScrollView) {
             self.editor = editor
@@ -23,16 +29,18 @@ extension EditorSurface {
                                                    name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         }
 
-        func update(text: Binding<String>, state: Binding<EditorViewState>, theme: SyntaxTheme) {
+        func update(text: Binding<String>, state: Binding<EditorViewState>, theme: SyntaxTheme, chrome: ChromeTheme?) {
             guard let editor, let scroll else { return }
             self.text = text
             self.state = state
             updating = true
             defer { updating = false }
-            if self.theme != theme {
-                editor.apply(theme)
+            let restyled = self.theme != theme || self.chrome != chrome
+            if restyled {
+                editor.apply(theme, chrome: chrome)
                 scroll.backgroundColor = editor.backgroundColor
                 self.theme = theme
+                self.chrome = chrome
             }
             let replaced = editor.string != text.wrappedValue
             if replaced {
@@ -41,6 +49,10 @@ extension EditorSurface {
                 editor.string = text.wrappedValue
                 editor.gutter.update(text.wrappedValue)
                 editor.needsDisplay = true
+            }
+            if restyled || replaced, let storage = editor.textStorage {
+                storage.setAttributes(editor.baseAttributes, range: NSRange(location: 0, length: storage.length))
+                highlighter?.apply(to: storage, theme: theme)
             }
             let target = state.wrappedValue
             if replaced || appliedState != target {
@@ -70,6 +82,8 @@ extension EditorSurface {
 
         func textDidChange(_ notification: Notification) {
             guard !updating, let editor, let text else { return }
+            // yagni: reparses the whole document per edit; feed tree-sitter the edit if large files lag.
+            if let theme, let storage = editor.textStorage { highlighter?.apply(to: storage, theme: theme) }
             if text.wrappedValue != editor.string { text.wrappedValue = editor.string }
             saveState()
         }

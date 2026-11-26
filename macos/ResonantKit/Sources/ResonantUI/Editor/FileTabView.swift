@@ -1,4 +1,5 @@
 import ResonantCore
+import ResonantEditor
 import SwiftUI
 
 public struct FileTabView<Editor: View>: View {
@@ -40,33 +41,36 @@ public struct FileTabView<Editor: View>: View {
                 EmptyView()
             }
 
-            if showsUnsavedStatus || onOpenExternally != nil {
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    if showsUnsavedStatus {
-                        Text("Unsaved changes")
-                            .font(.caption)
-                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                    }
-                    if let onOpenExternally {
-                        Button {
-                            onOpenExternally(document.url)
-                        } label: {
-                            Image(systemName: "arrow.up.forward.app.fill")
-                                .font(.system(size: 12, weight: .semibold))
-                                .frame(width: 26, height: 24)
-                                .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 5))
+            editor
+                .environment(\.editorChrome, chrome)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .overlay(alignment: .topTrailing) {
+                    HStack(spacing: 8) {
+                        if showsUnsavedStatus {
+                            Text("Unsaved changes")
+                                .font(.caption)
+                                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Open in External Editor")
-                        .help("Open in External Editor")
+                        if let onOpenExternally {
+                            Button {
+                                onOpenExternally(document.url)
+                            } label: {
+                                Image(systemName: "arrow.up.forward.app.fill")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 13, height: 13)
+                                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                                    .frame(width: 26, height: 26)
+                                    .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 6))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Open in External Editor")
+                            .help("Open in External Editor")
+                        }
                     }
+                    .padding(.top, 8)
+                    .padding(.trailing, 12)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-            }
-
-            editor.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.background.swiftUIColor)
