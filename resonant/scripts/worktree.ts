@@ -6,6 +6,8 @@ import { dirname, join } from "node:path";
 import { repoRoot, toolEnv, zigCommand } from "./env";
 
 const cacheRoot = join(homedir(), "Library/Caches/resonant");
+const zigCacheRoot = join(cacheRoot, "zig-native-v2");
+const legacyZigCacheRoot = join(cacheRoot, "zig-native-v1");
 const artifacts = [
   { local: "macos/GhosttyKit.xcframework", cached: "GhosttyKit.xcframework" },
   { local: "zig-out/share", cached: "share" },
@@ -24,61 +26,82 @@ async function run(command: string[], cwd: string) {
   if (await child.exited !== 0) throw new Error(`${command[0]} failed`);
 }
 
-function zigTree(root: string) {
-  return output(["git", "ls-tree", "HEAD", "--", ...zigInputs], root);
-}
+type CachePin = { revision: string; key: string };
 
-function zigCache(root: string) {
+function cacheKey(root: string, revision: string) {
+  const tree = output(["git", "ls-tree", revision, "--", ...zigInputs], root);
   const xcode = output(["/usr/bin/xcodebuild", "-version"], root);
-  const key = createHash("sha256").update(JSON.stringify([process.arch, xcode, zigTree(root)])).digest("hex");
-  return join(cacheRoot, "zig-native-v1", key);
+  return createHash("sha256").update(JSON.stringify([process.arch, xcode, tree])).digest("hex");
 }
 
-async function populateCache(root: string, cache: string) {
+function cleanRevision(root: string) {
+  if (output(["git", "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"], root)) return;
+  return output(["git", "rev-parse", "--verify", "HEAD"], root);
+}
+
+function buildGhosttyKit(root: string) {
+  return run(zigCommand(root, "build", "-Demit-macos-app=false", "-Dxcframework-target=native"), root);
+}
+
+async function populateCache(root: string, { revision, key }: CachePin) {
+  const cache = join(zigCacheRoot, key);
   if (existsSync(cache)) return;
   process.stdout.write(`GhosttyKit cache miss: ${cache}\n`);
-  await run(zigCommand(root, "build", "-Demit-macos-app=false", "-Dxcframework-target=native"), root);
   const staging = await mkdtemp(`${cache}.`);
+  const checkout = join(staging, "source");
+  const entry = join(staging, "entry");
   try {
-    for (const { local, cached } of artifacts) {
-      await run(["/usr/bin/ditto", join(root, local), join(staging, cached)], root);
+    await run(["git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", checkout, revision], root);
+    try {
+      await buildGhosttyKit(checkout);
+      await mkdir(entry);
+      for (const { local, cached } of artifacts) {
+        await run(["/usr/bin/ditto", join(checkout, local), join(entry, cached)], checkout);
+      }
+    } finally {
+      await run(["git", "worktree", "remove", "--force", checkout], root);
     }
-    await rename(staging, cache);
+    await rename(entry, cache);
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
-  for (const { local } of artifacts) await rm(join(root, local), { recursive: true });
 }
 
-async function linkArtifacts(root: string, cache: string) {
+async function linkArtifacts(root: string, { revision, key }: CachePin) {
+  const cache = join(zigCacheRoot, key);
   if (existsSync(cache)) {
     process.stdout.write(`GhosttyKit cache hit (skipping Zig): ${cache}\n`);
   } else {
-    await mkdir(dirname(cache), { recursive: true });
-    await run(["/usr/bin/lockf", "-k", `${cache}.lock`, process.execPath, import.meta.path, "--populate", root], root);
+    await mkdir(zigCacheRoot, { recursive: true });
+    await run(["/usr/bin/lockf", "-k", `${cache}.lock`, process.execPath, import.meta.path, "--populate", root, revision, key], root);
   }
+  if (cleanRevision(root) !== revision) return false;
   for (const { local, cached } of artifacts) {
     const destination = join(root, local);
     await mkdir(dirname(destination), { recursive: true });
     await symlink(join(cache, cached), destination);
   }
+  return true;
 }
 
 export async function prepareWorktreeBuild(root: string) {
   const framework = join(root, "macos/GhosttyKit.xcframework");
   if (!lstatSync(framework, { throwIfNoEntry: false })?.isSymbolicLink()) return;
-  const target = readlinkSync(framework);
-  if (dirname(dirname(target)) !== join(cacheRoot, "zig-native-v1")) return;
+  const cache = dirname(readlinkSync(framework));
+  if (dirname(cache) !== zigCacheRoot && dirname(cache) !== legacyZigCacheRoot) return;
 
-  const dirty = output(["git", "status", "--porcelain", "--untracked-files=all", "--", ...zigInputs], root);
-  const cache = dirty ? undefined : zigCache(root);
-  if (cache === dirname(target)) {
+  const revision = cleanRevision(root);
+  const pin = revision ? { revision, key: cacheKey(root, revision) } : undefined;
+  if (pin && cache === join(zigCacheRoot, pin.key) && existsSync(cache)) {
     process.stdout.write(`GhosttyKit cache hit (skipping Zig): ${cache}\n`);
     return;
   }
 
-  for (const { local } of [...artifacts].reverse()) await unlink(join(root, local));
-  if (cache) await linkArtifacts(root, cache);
+  for (const { local } of [...artifacts].reverse()) {
+    const destination = join(root, local);
+    if (lstatSync(destination, { throwIfNoEntry: false })?.isSymbolicLink()) await unlink(destination);
+  }
+  if (pin) await linkArtifacts(root, pin);
 }
 
 export async function sharedXcodeArgs() {
@@ -91,8 +114,11 @@ export async function sharedXcodeArgs() {
 
 async function main() {
   const [command, id, flag, base, ...rest] = Bun.argv.slice(2);
-  if (command === "--populate" && id && !flag) {
-    await populateCache(id, zigCache(id));
+  if (command === "--populate") {
+    const [, root, revision, key] = Bun.argv.slice(2);
+    if (!root || !revision || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision) ||
+        !key || rest.length || key !== cacheKey(root, revision)) throw new Error("Invalid GhosttyKit cache pin");
+    await populateCache(root, { revision, key });
     return;
   }
   if (command !== "new" || !id || !/^[a-zA-Z0-9_-]+$/.test(id) || rest.length ||
@@ -104,7 +130,9 @@ async function main() {
   const revision = output(["git", "rev-parse", "--verify", "--end-of-options", `${base ?? "dev"}^{commit}`], repoRoot);
   await mkdir(parent, { recursive: true });
   await run(["git", "worktree", "add", "-b", `task/${id}`, root, revision], repoRoot);
-  await linkArtifacts(root, zigCache(root));
+  if (cleanRevision(root) !== revision || !await linkArtifacts(root, { revision, key: cacheKey(root, revision) })) {
+    await buildGhosttyKit(root);
+  }
   process.stdout.write(`${root}\n`);
 }
 
