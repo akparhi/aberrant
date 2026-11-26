@@ -4,18 +4,22 @@ import SwiftUI
 public struct PRListView: View {
     private let links: [PullRequestLink]
     private let requests: [PullRequestRef: PullRequest]
+    private let selected: PullRequestRef?
     private let onSelect: (PullRequestRef) -> Void
     private let onLink: () -> Void
     @Environment(\.chromeTheme) private var chrome
 
+    /// `selected` is the pull request whose tab is the active tab in the project; its row keeps the selection fill.
     public init(
         links: [PullRequestLink],
         requests: [PullRequestRef: PullRequest],
+        selected: PullRequestRef? = nil,
         onSelect: @escaping (PullRequestRef) -> Void,
         onLink: @escaping () -> Void
     ) {
         self.links = links
         self.requests = requests
+        self.selected = selected
         self.onSelect = onSelect
         self.onLink = onLink
     }
@@ -27,7 +31,7 @@ public struct PRListView: View {
                     Button {
                         onSelect(link.ref)
                     } label: {
-                        PRListRow(link: link, request: requests[link.ref])
+                        PRListRow(link: link, request: requests[link.ref], isSelected: link.ref == selected)
                     }
                     .buttonStyle(.plain)
                 }
@@ -50,6 +54,7 @@ public struct PRListView: View {
 private struct PRListRow: View {
     let link: PullRequestLink
     let request: PullRequest?
+    let isSelected: Bool
     @Environment(\.chromeTheme) private var chrome
     @State private var isHovered = false
 
@@ -98,13 +103,14 @@ private struct PRListRow: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(chrome.selection.swiftUIColor.opacity(isHovered ? 1 : 0))
+        .background(chrome.selection.swiftUIColor.opacity(isSelected || isHovered ? 1 : 0))
         .overlay(alignment: .bottom) {
             Rectangle().fill(chrome.border.swiftUIColor).frame(height: 1)
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var sourceBadge: some View {

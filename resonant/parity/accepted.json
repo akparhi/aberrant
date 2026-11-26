@@ -340,5 +340,29 @@
     "node": "iboIN",
     "property": "x",
     "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "Ix2xk",
+    "node": "x5Nzj",
+    "property": "ink",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "Ix2xk",
+    "node": "v6o7Fe/c2PHpR",
+    "property": "ink",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "Ix2xk",
+    "node": "v6o7Fe/U9U4s6",
+    "property": "ink",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "Ix2xk",
+    "node": "oSVwS",
+    "property": "ink",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
   }
 ]
