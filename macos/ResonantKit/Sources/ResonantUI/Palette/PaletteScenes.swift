@@ -3,18 +3,11 @@ import SwiftUI
 
 extension GalleryScene {
     static let paletteScenes: [GalleryScene] = [
-        GalleryScene("palette", size: CGSize(width: 460, height: 910)) { theme in
-            PaletteGallery(theme: theme)
+        GalleryScene("palette", size: CGSize(width: 420, height: 520)) { theme in
+            ResonantPaletteView(config: WorkspaceFixtures.config, onCommand: { _ in })
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 24)
+                .background(theme.chrome.background.swiftUIColor)
         }
     ]
-}
-
-private struct PaletteGallery: View {
-    let theme: GalleryTheme
-
-    var body: some View {
-        ResonantPaletteView(config: WorkspaceFixtures.config, onCommand: { _ in })
-            .padding(12)
-            .background(theme.chrome.background.swiftUIColor)
-    }
 }
