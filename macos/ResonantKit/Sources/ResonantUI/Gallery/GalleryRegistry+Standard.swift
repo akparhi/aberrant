@@ -22,5 +22,6 @@ extension GalleryRegistry {
         + GalleryScene.diffUnifiedScenes
         + GalleryScene.diffSplitScenes
         + GalleryScene.projectIconScenes
+        + GalleryScene.sessionIconsScenes
     )
 }
