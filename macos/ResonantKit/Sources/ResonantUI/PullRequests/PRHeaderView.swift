@@ -97,8 +97,7 @@ public struct PRHeaderView: View {
         return HStack(spacing: 6) {
             if let author = request.summary.author {
                 Circle()
-                    // yagni: closest token to the mock avatar #c08ae0 until MP-01 adds avatarPlaceholder or avatars load.
-                    .fill(chrome.untracked.swiftUIColor)
+                    .fill(chrome.avatarPlaceholder.swiftUIColor)
                     .frame(width: 14, height: 14)
                     .accessibilityHidden(true)
                 Text(verbatim: author)

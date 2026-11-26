@@ -82,8 +82,7 @@ public struct AreaModeBar<Mode: PanelMode>: View {
                     .monospacedDigit()
                     .padding(.horizontal, 5)
                     .frame(height: 15)
-                    // yagni: theme-independent 5% white wash from the mocks; a chrome token once MP-01 names one.
-                    .background(Color.white.opacity(0.05), in: .rect(cornerRadius: 4))
+                    .background(chrome.wash.swiftUIColor, in: .rect(cornerRadius: 4))
             }
         }
         .foregroundStyle(text)

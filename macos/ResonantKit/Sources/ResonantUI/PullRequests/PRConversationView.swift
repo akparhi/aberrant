@@ -72,8 +72,7 @@ public struct PRConversationView: View {
     private func commentRow(_ comment: PullRequestComment) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Circle()
-                // yagni: closest token to the mock avatar #c08ae0 until MP-01 adds avatarPlaceholder or avatars load.
-                .fill(chrome.untracked.swiftUIColor)
+                .fill(chrome.avatarPlaceholder.swiftUIColor)
                 .frame(width: 18, height: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
