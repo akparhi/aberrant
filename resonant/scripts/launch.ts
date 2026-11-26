@@ -38,13 +38,11 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
   try {
     home = mkdtempSync(homePrefix);
     const configHome = join(home, "config");
-    // Resonant reads <RESONANT_HOME>/config/config, never Ghostty's default paths, so the fixture goes there.
     const config = join(configHome, "config");
     mkdirSync(configHome, { recursive: true });
     const fixture = join(root, "resonant/fixtures/base/ghostty/config.ghostty");
     copyFileSync(fixture, config);
     if (toolEnv.RESONANT_DISABLE === "1") {
-      // Stock Ghostty reads only its own lookup.
       mkdirSync(join(configHome, "ghostty"));
       copyFileSync(fixture, join(configHome, "ghostty/config.ghostty"));
     }

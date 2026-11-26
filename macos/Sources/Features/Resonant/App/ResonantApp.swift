@@ -69,7 +69,6 @@ final class ResonantApp {
         configWatcher = ConfigFileWatcher(
             directory: paths.config, files: [ConfigLoader.settingsFileName, ConfigLoader.projectsFileName]
         ) { ghostty.reloadConfig() }
-        // Every reload (file change, SIGUSR2, the menu) re-reads the settings; the menu observes the same post.
         configObserver = NotificationCenter.default.addObserver(
             forName: .ghosttyConfigDidChange, object: nil, queue: .main
         ) { [weak composition] notification in

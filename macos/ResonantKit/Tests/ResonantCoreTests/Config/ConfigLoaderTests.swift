@@ -3,12 +3,9 @@ import ResonantCore
 import Testing
 
 struct ConfigLoaderTests {
-    // MARK: Projects in resonant.json
-
     @Test func loadsProjectsFromJSON5WithCommentsAndTrailingCommas() throws {
         try withDirectory(projects: """
         {
-            // The sidebar manages this list.
             projects: [{name: 'Example Project', cwd: './repo', color: 'Orange', iconOverride: 'icon.svg'},],
         }
         """) { directory in
@@ -74,9 +71,6 @@ struct ConfigLoaderTests {
             #expect(config == ResonantConfig(themes: ThemeCatalog.defaults))
         }
     }
-
-    // MARK: Settings in config
-
     @Test func readsEveryResonantKeyBesideGhosttyKeys() throws {
         try withDirectory(settings: """
         font-size = 15
@@ -96,9 +90,6 @@ struct ConfigLoaderTests {
             #expect(config.externalEditor == "code")
         }
     }
-
-    /// Mirrors the core's LineIterator: CR and surrounding blanks trimmed, `#` lines skipped, the key ends at the
-    /// first `=`, and one pair of quotes around the whole value comes off.
     @Test func readsLinesTheWayTheCoreDoes() throws {
         try withDirectory(settings: "\u{FEFF}# resonant-external-editor = commented\r\n\r\n"
             + "  resonant-shortcut  =  showFiles=shift+super+y  \r\n"
@@ -171,9 +162,6 @@ struct ConfigLoaderTests {
             }
         }
     }
-
-    // MARK: Core diagnostics
-
     @Test(arguments: [
         ("/home/config/config:12:resonant-launcher: unknown field", true),
         ("/home/config/config:3:font-size: invalid value", false),
@@ -186,9 +174,6 @@ struct ConfigLoaderTests {
     func hidesOnlyTheCoresComplaintsAboutResonantKeysInTheSettingsFile(_ message: String, hidden: Bool) {
         #expect(ConfigLoader.isResonantKeyDiagnostic(message, settingsFile: "/home/config/config") == hidden)
     }
-
-    // MARK: First launch and migration
-
     private let shortcuts = ["showFiles": "shift+super+e", "selectProject.1": "super+1"]
 
     @Test func firstLaunchWritesACommentedTemplateThatLoadsAsTheDefaults() throws {
@@ -260,9 +245,6 @@ struct ConfigLoaderTests {
             #expect(!FileManager.default.fileExists(atPath: file.path))
         }
     }
-
-    // MARK: Helpers
-
     private func settingsText(in directory: URL) throws -> String {
         try String(contentsOf: directory.appendingPathComponent(ConfigLoader.settingsFileName), encoding: .utf8)
     }

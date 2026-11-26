@@ -104,12 +104,10 @@ function writeFixture(home: string) {
     "resonant-shortcut = selectProject.1=",
     // Relative to this file's directory, as Ghostty resolves includes.
     "config-file = included.ghostty",
-    // The core skips resonant keys; a Configuration Errors window here fails the probe.
     "resonant-launcher = name:Echo,run:echo",
     "",
   ].join("\n"));
   writeFileSync(join(config, "included.ghostty"), `theme = ${join(themes, "from-include")}\n`);
-  // Ghostty's own config: resonant must not read it; RESONANT_DISABLE=1 must.
   writeFileSync(join(config, "ghostty/config.ghostty"), [
     ...windowRules, "keybind = super+d=unbind", "keybind = super+shift+u=new_split:right", "config-file = ../included.ghostty", "",
   ].join("\n"));

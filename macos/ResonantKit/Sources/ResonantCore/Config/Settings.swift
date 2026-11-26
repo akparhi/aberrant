@@ -80,8 +80,6 @@ struct Settings {
         return ThemePair(ghostty: ghostty, claude: claude)
     }
 
-    // MARK: Writing lines that `init(text:)` reads back
-
     static func launcherLine(name: String, run: String, mode: LauncherMode, computerUse: Bool) -> String {
         var fields = ["name:\(StructValue.quote(name))", "run:\(StructValue.quote(run))"]
         if mode != .initialInput, let label = launcherModes.first(where: { $0.value == mode })?.key { fields.append("mode:\(label)") }
