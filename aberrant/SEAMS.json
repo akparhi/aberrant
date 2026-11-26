@@ -2,6 +2,7 @@
   "src/build_config.zig": 2,
   "src/crash/dir.zig": 2,
   "src/crash/sentry.zig": 2,
+  "src/os/i18n.zig": 11,
   "macos/Sources/App/AppDelegate.swift": 20,
   "macos/Sources/Ghostty/Ghostty.Config.swift": 8,
   "macos/Sources/Features/Terminal/TerminalView.swift": 3,
