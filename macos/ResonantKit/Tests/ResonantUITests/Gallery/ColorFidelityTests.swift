@@ -34,3 +34,13 @@ struct ColorFidelityTests {
         return counts
     }
 }
+
+extension NSBitmapImageRep {
+    /// The pixel's bytes as sRGB. `colorAt` reads a decoded PNG as Generic RGB whatever its ICC tag says.
+    func sRGBColor(x: Int, y: Int) -> NSColor {
+        var pixel = [Int](repeating: 255, count: max(4, samplesPerPixel))
+        getPixel(&pixel, atX: x, y: y)
+        return NSColor(srgbRed: CGFloat(pixel[0]) / 255, green: CGFloat(pixel[1]) / 255, blue: CGFloat(pixel[2]) / 255,
+                       alpha: CGFloat(pixel[3]) / 255)
+    }
+}

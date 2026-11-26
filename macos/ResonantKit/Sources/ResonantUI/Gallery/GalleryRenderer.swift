@@ -18,7 +18,8 @@ public enum GalleryRenderer {
         let view = NSHostingView(rootView: root)
         view.frame = CGRect(origin: .zero, size: size)
         view.layoutSubtreeIfNeeded()
-        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+        // A view with no window caches in Generic RGB, which shifts every byte; PNG readers ignore the ICC tag.
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)?.retagging(with: .sRGB) else {
             throw RenderError.noBitmap
         }
         view.cacheDisplay(in: view.bounds, to: bitmap)
