@@ -8,6 +8,7 @@ public struct SidebarRailView: View {
     private let onSelect: (ProjectID) -> Void
     private let onAddProject: () -> Void
     @Environment(\.chromeTheme) private var chrome
+    @State private var hovered: ProjectID?
 
     public init(
         projects: [Project], selectedProject: ProjectID?,
@@ -34,7 +35,7 @@ public struct SidebarRailView: View {
                 ForEach(projects, id: \.id, content: projectButton)
                 Button(action: onAddProject) {
                     Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                         .frame(width: 40, height: 40)
                         .contentShape(Rectangle())
@@ -56,35 +57,41 @@ public struct SidebarRailView: View {
         let selected = project.id == selectedProject
         let status = detail.flatMap { $0.tabCount > 0 ? $0.status : nil }
         let activity = activityLabel(count: detail?.tabCount, status: status)
+        let badge = selected ? chrome.selection : chrome.surface
+        // yagni: hover borrows background (mock #221D19) until the theme has a hover token.
+        let fill = selected ? chrome.selection : hovered == project.id ? chrome.background : nil
         return Button {
             onSelect(project.id)
         } label: {
-            ProjectIconView(project: project, image: detail?.icon)
-                .scaleEffect(4.0 / 3.0)
+            ProjectIconView(project: project, image: detail?.icon, size: 24)
                 .frame(width: 40, height: 40)
                 .background {
-                    if selected {
-                        RoundedRectangle(cornerRadius: 10).fill(chrome.selection.swiftUIColor)
-                    }
+                    if let fill { RoundedRectangle(cornerRadius: 9).fill(fill.swiftUIColor) }
                 }
                 .overlay(alignment: .bottomTrailing) {
                     if let status {
-                        StatusIndicatorView(status: status, size: 9)
-                            .padding(2)
-                            .background(chrome.surface.swiftUIColor, in: Circle())
+                        StatusIndicatorView(status: status, size: 12)
+                            .frame(width: 16, height: 16)
+                            .background(badge.swiftUIColor, in: Circle())
                             .accessibilityHidden(true)
                     }
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { inside in
+            // Entering the next item can arrive before leaving this one.
+            if inside { hovered = project.id } else if hovered == project.id { hovered = nil }
+        }
         .frame(maxWidth: .infinity)
         .overlay(alignment: .leading) {
             if selected {
-                Capsule()
+                // Square on the window edge, rounded on the inside: a wider pill with its left end clipped off.
+                RoundedRectangle(cornerRadius: 1.5)
                     .fill(chrome.accent.swiftUIColor)
-                    .frame(width: 3)
-                    .padding(.vertical, 10)
+                    .frame(width: 4.5, height: 20)
+                    .frame(width: 3, alignment: .trailing)
+                    .clipped()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

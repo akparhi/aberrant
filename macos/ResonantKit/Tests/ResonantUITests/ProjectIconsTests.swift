@@ -16,7 +16,7 @@ struct ProjectIconsTests {
             bounds.fill()
             return true
         }
-        let scene = GalleryScene("project-icon-test", size: CGSize(width: 18, height: 18)) { _ in
+        let scene = GalleryScene("project-icon-test", size: CGSize(width: 16, height: 16)) { _ in
             ProjectIconView(project: project, image: hasImage ? Image(nsImage: artwork).renderingMode(.template) : nil)
                 .background(.black)
         }

@@ -40,44 +40,42 @@ public struct ProjectRowView: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            Button(action: onSelect) {
-                HStack(alignment: .top, spacing: 10) {
-                    ProjectIconView(project: project, image: details?.icon)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(project.name)
-                            .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                            .foregroundStyle(chrome.foreground.swiftUIColor)
-                            .lineLimit(1)
-                        if let details {
-                            HStack(spacing: 5) {
-                                StatusIndicatorView(status: details.tabCount == 0 ? .idle : details.status)
-                                    .accessibilityHidden(true)
-                                Text(activityLabel(for: details))
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                                    .lineLimit(1)
-                            }
+        Button(action: onSelect) {
+            HStack(alignment: .top, spacing: 10) {
+                ProjectIconView(project: project, image: details?.icon)
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(project.name)
+                        .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                        .lineLimit(1)
+                        .frame(height: 16)
+                    if let details {
+                        HStack(spacing: 0) {
+                            activity(details)
+                            Spacer(minLength: 4)
+                            // Reserves the chip's width so the activity truncates before it; the live chip is an overlay.
+                            pullRequestChip(details).hidden()
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 12)
-                .padding(.trailing, 8)
-                .frame(height: 48)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(project.name)
-            .accessibilityValue(details.map(activityLabel(for:)) ?? "")
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-            .help(project.name)
-
-            if let details, details.tabCount > 0, !details.pullRequests.isEmpty {
-                PRChipView(requests: details.pullRequests, onSelect: onSelectPullRequest)
-                    .font(.system(size: 11))
-                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                    .padding(.trailing, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 12)
+            .padding(.trailing, 6)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(project.name)
+        .accessibilityValue(details.map(activityLabel(for:)) ?? "")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .help(project.name)
+        .overlay(alignment: .bottomTrailing) {
+            if let details {
+                pullRequestChip(details)
+                    .padding(.trailing, 6)
+                    .padding(.bottom, 6.5)
             }
         }
         .background {
@@ -98,14 +96,43 @@ public struct ProjectRowView: View {
         }
     }
 
+    private func activity(_ details: Details) -> some View {
+        let muted = chrome.mutedForeground.swiftUIColor
+        return HStack(spacing: 5) {
+            StatusIndicatorView(status: details.tabCount == 0 ? .idle : details.status, size: 12)
+                .accessibilityHidden(true)
+            if details.tabCount == 0 {
+                Text("No tabs")
+            } else {
+                Text(statusLabel(details.status)).layoutPriority(1)
+                Text("·")
+                Text(details.tabCount == 1 ? "1 tab" : "\(details.tabCount) tabs")
+            }
+        }
+        .font(.system(size: 11.5))
+        .foregroundStyle(muted)
+        .lineLimit(1)
+        .frame(height: 14)
+    }
+
+    @ViewBuilder private func pullRequestChip(_ details: Details) -> some View {
+        if details.tabCount > 0, !details.pullRequests.isEmpty {
+            PRChipView(requests: details.pullRequests, onSelect: onSelectPullRequest)
+                .frame(height: 16)
+        }
+    }
+
     private func activityLabel(for details: Details) -> String {
         guard details.tabCount > 0 else { return "No tabs" }
-        let activity = switch details.status {
+        let count = details.tabCount == 1 ? "1 tab" : "\(details.tabCount) tabs"
+        return "\(statusLabel(details.status)) · \(count)"
+    }
+
+    private func statusLabel(_ status: AgentStatus) -> String {
+        switch status {
         case .idle: "Idle"
         case .working: "Working"
         case .needsInput: "Needs input"
         }
-        let count = details.tabCount == 1 ? "1 tab" : "\(details.tabCount) tabs"
-        return "\(activity) · \(count)"
     }
 }

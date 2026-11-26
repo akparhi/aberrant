@@ -32,23 +32,24 @@ public struct SidebarView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Projects").font(.system(size: 12))
+                Text("Projects").font(.system(size: 11.5, weight: .medium))
                 Spacer(minLength: 0)
                 Button(action: onAddProject) {
-                    Text("+")
-                        .font(.system(size: 16))
-                        .frame(width: 24, height: 24)
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .frame(width: 23, height: 23)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add Project")
                 .help("Add Project")
             }
+            .frame(height: 23)
             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-            .padding(.leading, 8)
-            .padding(.trailing, 2)
+            .padding(.leading, 20)
+            .padding(.trailing, 14)
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -68,10 +69,10 @@ public struct SidebarView: View {
                         )
                     }
                 }
+                .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 12)
         .padding(.top, 14)
         .background(chrome.surface.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.sidebar)
