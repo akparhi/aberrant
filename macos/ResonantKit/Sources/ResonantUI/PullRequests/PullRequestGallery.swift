@@ -69,7 +69,7 @@ private struct PullRequestGallery: View {
                     PRSummaryView(markdown: request.body)
                 }
                 card("Checks") {
-                    PRChecksView(checks: request.checks)
+                    PRChecksView(checks: request.checks, onFix: { _ in })
                 }
                 card("Conversation") {
                     PRConversationView(comments: open.comments, onSubmit: { _ in })

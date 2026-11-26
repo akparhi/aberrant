@@ -26,7 +26,14 @@ public struct PRConversationView: View {
                     .foregroundStyle(chrome.faintForeground.swiftUIColor)
             }
             ForEach(comments) { comment in
-                commentRow(comment)
+                if let verdict = comment.verdict {
+                    reviewRow(comment, verdict: verdict)
+                    if !comment.body.isEmpty {
+                        commentRow(comment)
+                    }
+                } else {
+                    commentRow(comment)
+                }
             }
             composer
                 .padding(.top, 23)
@@ -77,25 +84,11 @@ public struct PRConversationView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Group {
-                        if let author = comment.author {
-                            Text(verbatim: author)
-                        } else {
-                            Text("Unknown author")
-                        }
-                    }
-                    .textStyle(.groupLabel)
-                    .foregroundStyle(chrome.strongForeground.swiftUIColor)
-                    TimelineView(.everyMinute) { _ in
-                        Text(verbatim: Self.age(of: comment.createdAt, now: .now))
-                    }
-                    .textStyle(.caption)
-                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
-                    .help(comment.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    author(of: comment)
+                    age(of: comment)
                 }
                 .lineLimit(1)
                 MarkdownView(markdown: comment.body, chrome: chrome)
-                    .lineSpacing(2.5)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -104,6 +97,61 @@ public struct PRConversationView: View {
         // Gives the accessibility element the full row width instead of its text bounds.
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
+    }
+
+    /// The mock's "mara Approved" row: verdict tint at the state badge's wash, then name, verdict word and age.
+    private func reviewRow(_ review: PullRequestComment, verdict: PullRequestComment.Verdict) -> some View {
+        let style = presentation(of: verdict)
+        return HStack(spacing: 8) {
+            Image(systemName: style.symbol)
+                .font(.system(size: 14))
+                .frame(width: 14, height: 14)
+                .foregroundStyle(style.tint.swiftUIColor)
+                .accessibilityHidden(true)
+            author(of: review)
+            Text(style.label)
+                .textStyle(.sectionHeader)
+                .foregroundStyle(style.tint.swiftUIColor)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            age(of: review)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 26)
+        .background(style.tint.swiftUIColor.opacity(PRStateTint.washOpacity), in: .rect(cornerRadius: 6))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func presentation(of verdict: PullRequestComment.Verdict)
+        -> (label: LocalizedStringKey, symbol: String, tint: ThemeColor) {
+        switch verdict {
+        case .approved: ("Approved", "checkmark.circle.fill", chrome.success)
+        case .changesRequested: ("Changes requested", "xmark.circle.fill", chrome.danger)
+        case .dismissed: ("Review dismissed", "minus.circle.fill", chrome.faintForeground)
+        }
+    }
+
+    private func author(of comment: PullRequestComment) -> some View {
+        Group {
+            if let author = comment.author {
+                Text(verbatim: author)
+            } else {
+                Text("Unknown author")
+            }
+        }
+        .textStyle(.groupLabel)
+        .foregroundStyle(chrome.strongForeground.swiftUIColor)
+        .lineLimit(1)
+    }
+
+    private func age(of comment: PullRequestComment) -> some View {
+        TimelineView(.everyMinute) { _ in
+            Text(verbatim: Self.age(of: comment.createdAt, now: .now))
+        }
+        .textStyle(.caption)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+        .help(comment.createdAt.formatted(date: .abbreviated, time: .shortened))
+        .fixedSize()
     }
 
     static func age(of date: Date, now: Date) -> String {

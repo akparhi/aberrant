@@ -1,0 +1,310 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/ghostty-org/ghostty/pulls/15360/reviews",
+    "query": {
+      "per_page": "100"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "etag": "W/\"a97293f35669c6129898c7eb549a5860b13723089eb11c5915bf5744392bfb7c\"",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": [
+    {
+      "id": 6073001058,
+      "node_id": "PRR_kwDOHFhdAs8AAAABafqkYg",
+      "user": {
+        "login": "joariasl",
+        "id": 8829064,
+        "node_id": "MDQ6VXNlcjg4MjkwNjQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8829064?u=ea0ff0c58f71d8d6bca83e0bca5fa039a5c6b322&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joariasl",
+        "html_url": "https://github.com/joariasl",
+        "followers_url": "https://api.github.com/users/joariasl/followers",
+        "following_url": "https://api.github.com/users/joariasl/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joariasl/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joariasl/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joariasl/subscriptions",
+        "organizations_url": "https://api.github.com/users/joariasl/orgs",
+        "repos_url": "https://api.github.com/users/joariasl/repos",
+        "events_url": "https://api.github.com/users/joariasl/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joariasl/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "@bo2themax Please, reopen this PR.",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6073001058",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360",
+      "author_association": "NONE",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6073001058"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360"
+        }
+      },
+      "submitted_at": "2026-11-26T11:03:51Z",
+      "commit_id": "ae3d11ad4fec6a1b984af26c26e682f24b784af2"
+    },
+    {
+      "id": 6077519648,
+      "node_id": "PRR_kwDOHFhdAs8AAAABaj-XIA",
+      "user": {
+        "login": "bo2themax",
+        "id": 134181853,
+        "node_id": "U_kgDOB_9z3Q",
+        "avatar_url": "https://avatars.githubusercontent.com/u/134181853?u=f9b19086d00f71428b3c83ecaffc092c519b294a&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/bo2themax",
+        "html_url": "https://github.com/bo2themax",
+        "followers_url": "https://api.github.com/users/bo2themax/followers",
+        "following_url": "https://api.github.com/users/bo2themax/following{/other_user}",
+        "gists_url": "https://api.github.com/users/bo2themax/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/bo2themax/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/bo2themax/subscriptions",
+        "organizations_url": "https://api.github.com/users/bo2themax/orgs",
+        "repos_url": "https://api.github.com/users/bo2themax/repos",
+        "events_url": "https://api.github.com/users/bo2themax/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/bo2themax/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "macOS part looks good to me and tested with other textfield and selectable text as well.\r\n\r\nOne suggestion commented.",
+      "state": "CHANGES_REQUESTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6077519648",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360",
+      "author_association": "MEMBER",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6077519648"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360"
+        }
+      },
+      "submitted_at": "2026-11-26T16:35:22Z",
+      "commit_id": "ae3d11ad4fec6a1b984af26c26e682f24b784af2"
+    },
+    {
+      "id": 6078526535,
+      "node_id": "PRR_kwDOHFhdAs8AAAABak70Rw",
+      "user": {
+        "login": "joariasl",
+        "id": 8829064,
+        "node_id": "MDQ6VXNlcjg4MjkwNjQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8829064?u=ea0ff0c58f71d8d6bca83e0bca5fa039a5c6b322&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joariasl",
+        "html_url": "https://github.com/joariasl",
+        "followers_url": "https://api.github.com/users/joariasl/followers",
+        "following_url": "https://api.github.com/users/joariasl/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joariasl/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joariasl/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joariasl/subscriptions",
+        "organizations_url": "https://api.github.com/users/joariasl/orgs",
+        "repos_url": "https://api.github.com/users/joariasl/repos",
+        "events_url": "https://api.github.com/users/joariasl/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joariasl/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078526535",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360",
+      "author_association": "NONE",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078526535"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360"
+        }
+      },
+      "submitted_at": "2026-11-26T17:41:02Z",
+      "commit_id": "8206b24be28badb7c53068123bf268f5f0977359"
+    },
+    {
+      "id": 6078577168,
+      "node_id": "PRR_kwDOHFhdAs8AAAABak-6EA",
+      "user": {
+        "login": "bo2themax",
+        "id": 134181853,
+        "node_id": "U_kgDOB_9z3Q",
+        "avatar_url": "https://avatars.githubusercontent.com/u/134181853?u=f9b19086d00f71428b3c83ecaffc092c519b294a&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/bo2themax",
+        "html_url": "https://github.com/bo2themax",
+        "followers_url": "https://api.github.com/users/bo2themax/followers",
+        "following_url": "https://api.github.com/users/bo2themax/following{/other_user}",
+        "gists_url": "https://api.github.com/users/bo2themax/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/bo2themax/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/bo2themax/subscriptions",
+        "organizations_url": "https://api.github.com/users/bo2themax/orgs",
+        "repos_url": "https://api.github.com/users/bo2themax/repos",
+        "events_url": "https://api.github.com/users/bo2themax/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/bo2themax/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "APPROVED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078577168",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360",
+      "author_association": "MEMBER",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078577168"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360"
+        }
+      },
+      "submitted_at": "2026-11-26T17:45:45Z",
+      "commit_id": "8206b24be28badb7c53068123bf268f5f0977359"
+    },
+    {
+      "id": 6078756601,
+      "node_id": "PRR_kwDOHFhdAs8AAAABalJ2-Q",
+      "user": {
+        "login": "bo2themax",
+        "id": 134181853,
+        "node_id": "U_kgDOB_9z3Q",
+        "avatar_url": "https://avatars.githubusercontent.com/u/134181853?u=f9b19086d00f71428b3c83ecaffc092c519b294a&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/bo2themax",
+        "html_url": "https://github.com/bo2themax",
+        "followers_url": "https://api.github.com/users/bo2themax/followers",
+        "following_url": "https://api.github.com/users/bo2themax/following{/other_user}",
+        "gists_url": "https://api.github.com/users/bo2themax/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/bo2themax/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/bo2themax/subscriptions",
+        "organizations_url": "https://api.github.com/users/bo2themax/orgs",
+        "repos_url": "https://api.github.com/users/bo2themax/repos",
+        "events_url": "https://api.github.com/users/bo2themax/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/bo2themax/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "CHANGES_REQUESTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078756601",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360",
+      "author_association": "MEMBER",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078756601"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360"
+        }
+      },
+      "submitted_at": "2026-11-26T18:05:07Z",
+      "commit_id": "8206b24be28badb7c53068123bf268f5f0977359"
+    },
+    {
+      "id": 6078776483,
+      "node_id": "PRR_kwDOHFhdAs8AAAABalLEow",
+      "user": {
+        "login": "joariasl",
+        "id": 8829064,
+        "node_id": "MDQ6VXNlcjg4MjkwNjQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8829064?u=ea0ff0c58f71d8d6bca83e0bca5fa039a5c6b322&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joariasl",
+        "html_url": "https://github.com/joariasl",
+        "followers_url": "https://api.github.com/users/joariasl/followers",
+        "following_url": "https://api.github.com/users/joariasl/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joariasl/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joariasl/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joariasl/subscriptions",
+        "organizations_url": "https://api.github.com/users/joariasl/orgs",
+        "repos_url": "https://api.github.com/users/joariasl/repos",
+        "events_url": "https://api.github.com/users/joariasl/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joariasl/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078776483",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360",
+      "author_association": "NONE",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078776483"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360"
+        }
+      },
+      "submitted_at": "2026-11-26T18:07:00Z",
+      "commit_id": "8206b24be28badb7c53068123bf268f5f0977359"
+    },
+    {
+      "id": 6078918644,
+      "node_id": "PRR_kwDOHFhdAs8AAAABalTv9A",
+      "user": {
+        "login": "bo2themax",
+        "id": 134181853,
+        "node_id": "U_kgDOB_9z3Q",
+        "avatar_url": "https://avatars.githubusercontent.com/u/134181853?u=f9b19086d00f71428b3c83ecaffc092c519b294a&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/bo2themax",
+        "html_url": "https://github.com/bo2themax",
+        "followers_url": "https://api.github.com/users/bo2themax/followers",
+        "following_url": "https://api.github.com/users/bo2themax/following{/other_user}",
+        "gists_url": "https://api.github.com/users/bo2themax/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/bo2themax/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/bo2themax/subscriptions",
+        "organizations_url": "https://api.github.com/users/bo2themax/orgs",
+        "repos_url": "https://api.github.com/users/bo2themax/repos",
+        "events_url": "https://api.github.com/users/bo2themax/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/bo2themax/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078918644",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360",
+      "author_association": "MEMBER",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15360#pullrequestreview-6078918644"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15360"
+        }
+      },
+      "submitted_at": "2026-11-26T18:21:17Z",
+      "commit_id": "8206b24be28badb7c53068123bf268f5f0977359"
+    }
+  ]
+}

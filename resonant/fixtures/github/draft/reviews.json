@@ -1,0 +1,58 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/ghostty-org/ghostty/pulls/15326/reviews",
+    "query": {
+      "per_page": "100"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "etag": "W/\"18dc2085e9059e55bd776adecae98c78f99150a9c5688ec94c73cca3267657d7\"",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": [
+    {
+      "id": 6026750086,
+      "node_id": "PRR_kwDOHFhdAs8AAAABZzjohg",
+      "user": {
+        "login": "jcollie",
+        "id": 740022,
+        "node_id": "MDQ6VXNlcjc0MDAyMg==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/740022?u=30ad211e2f43017b43f1ce12dfe72d19f7152fc4&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jcollie",
+        "html_url": "https://github.com/jcollie",
+        "followers_url": "https://api.github.com/users/jcollie/followers",
+        "following_url": "https://api.github.com/users/jcollie/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jcollie/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jcollie/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jcollie/subscriptions",
+        "organizations_url": "https://api.github.com/users/jcollie/orgs",
+        "repos_url": "https://api.github.com/users/jcollie/repos",
+        "events_url": "https://api.github.com/users/jcollie/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jcollie/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "APPROVED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/15326#pullrequestreview-6026750086",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15326",
+      "author_association": "MEMBER",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/15326#pullrequestreview-6026750086"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/15326"
+        }
+      },
+      "submitted_at": "2026-11-23T17:56:41Z",
+      "commit_id": "0a31f7fdf57636b0ac93929d8f56085dae48c24f"
+    }
+  ]
+}

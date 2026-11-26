@@ -45,6 +45,38 @@ import Testing
         #expect(sent.query == [URLQueryItem(name: "per_page", value: "100")])
     }
 
+    @Test func recordedReviewsKeepVerdictsAndBodiesOnly() async throws {
+        let open = PullRequestRef(host: "github.com", repo: "ghostty-org/ghostty", number: 15360)
+        let transport = ConversationStubTransport(replies: [.init(body: try recordedBody("open", "reviews.json"))])
+
+        let reviews = try await GitHubConversationQuery(transport: transport).reviews(for: open)
+
+        #expect(reviews.map(\.verdict) == [nil, .changesRequested, .approved, .changesRequested])
+        #expect(reviews.map(\.author) == ["joariasl", "bo2themax", "bo2themax", "bo2themax"])
+        #expect(reviews[0].id == "review-6073001058")
+        #expect(!reviews[0].body.isEmpty)
+        #expect(reviews[2].body.isEmpty)
+        #expect(transport.sent.first?.path == "/repos/ghostty-org/ghostty/pulls/15360/reviews")
+    }
+
+    @Test func conversationInterleavesCommentsAndReviewsByTime() async throws {
+        let transport = ConversationRouteTransport(bodies: [
+            "/repos/ghostty-org/ghostty/issues/12726/comments": #"""
+                [{"id":1,"user":{"login":"akparhi"},"body":"first","created_at":"2026-11-01T10:00:00Z"},
+                 {"id":2,"user":{"login":"akparhi"},"body":"last","created_at":"2026-11-01T12:00:00Z"}]
+                """#,
+            "/repos/ghostty-org/ghostty/pulls/12726/reviews": #"""
+                [{"id":7,"user":{"login":"mara"},"body":"","state":"APPROVED","submitted_at":"2026-11-01T11:00:00Z"},
+                 {"id":8,"user":{"login":"mara"},"body":"draft","state":"PENDING","submitted_at":null}]
+                """#,
+        ])
+
+        let entries = try await GitHubConversationQuery(transport: transport).conversation(for: ref)
+
+        #expect(entries.map(\.id) == ["1", "review-7", "2"])
+        #expect(entries[1].verdict == .approved)
+    }
+
     @Test func followsNextLinkAcrossPages() async throws {
         let next = #"<https://api.github.com/repositories/1/issues/12726/comments?per_page=100&page=2>; rel="next", "#
             + #"<https://api.github.com/repositories/1/issues/12726/comments?per_page=100&page=2>; rel="last""#
@@ -87,10 +119,25 @@ import Testing
     }
 
     private func recordedComments(_ fixture: String) throws -> [[String: Any]] {
+        let body = try recordedBody(fixture, "issue-comments.json")
+        return try #require(JSONSerialization.jsonObject(with: body) as? [[String: Any]])
+    }
+
+    private func recordedBody(_ fixture: String, _ file: String) throws -> Data {
         let root = (0..<7).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
-        let url = root.appending(path: "resonant/fixtures/github/\(fixture)/issue-comments.json")
+        let url = root.appending(path: "resonant/fixtures/github/\(fixture)/\(file)")
         let recording = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-        return try #require(recording["body"] as? [[String: Any]])
+        return try JSONSerialization.data(withJSONObject: try #require(recording["body"]))
+    }
+}
+
+private struct ConversationRouteTransport: GitHubTransporting {
+    let bodies: [String: String]
+
+    func send(_ request: GitHubRequest) async throws -> (data: Data, response: HTTPURLResponse) {
+        let body = try #require(bodies[request.path])
+        let response = HTTPURLResponse(url: URL(string: "https://example.test")!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        return (Data(body.utf8), response)
     }
 }
 
