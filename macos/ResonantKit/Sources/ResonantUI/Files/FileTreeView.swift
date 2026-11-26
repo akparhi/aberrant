@@ -28,8 +28,6 @@ public struct FileTreeView: View {
     private let onOpen: (RepoPath, Bool) -> Void
     @Environment(\.chromeTheme) private var chrome
     @State private var query: String
-    @State private var isSearching: Bool
-    @FocusState private var searchFocused: Bool
     @State private var listing: Listing?
     @State private var listedQuery: String
     @State private var expanded: Set<RepoPath>
@@ -74,7 +72,6 @@ public struct FileTreeView: View {
         self.onOpen = onOpen
         let query = initial?.query ?? ""
         _query = State(initialValue: query)
-        _isSearching = State(initialValue: !query.isEmpty)
         _listedQuery = State(initialValue: query)
         _listing = State(initialValue: initial.map { .rows($0.rows) })
         let expandedChildren = initial?.expandedChildren ?? [:]
@@ -88,8 +85,8 @@ public struct FileTreeView: View {
         let term = searchTerm
         let badges = Badges(status)
         VStack(spacing: 0) {
-            controls
-            if isSearching { searchField }
+            if let modeControls { modeControls.panelHeaderRow() }
+            filterRow
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     switch term == listedQuery ? listing : nil {
@@ -148,58 +145,54 @@ public struct FileTreeView: View {
         }
     }
 
-    /// The s0vi9 panel header: 38 pt tall, mode control 12 pt in, 13 pt tools 8 pt apart.
-    private var controls: some View {
+    /// The s0vi9 filter row under the panel header: a field filling the width, then collapse-all under the panel's caret.
+    private var filterRow: some View {
         HStack(spacing: 8) {
-            if let modeControls {
-                modeControls
-            } else {
-                Text("Files").textStyle(.control)
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 13, height: 13)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                    .accessibilityHidden(true)
+                TextField("Filter files", text: $query, prompt: Text(""))
+                    .textFieldStyle(.plain)
+                    .textStyle(.tab)
+                    .onExitCommand { query = "" }
+                    // A plain TextField draws its prompt in the system placeholder grey, not the mock's faint ink.
+                    .background(alignment: .leading) {
+                        if query.isEmpty {
+                            Text("Filter files")
+                                .textStyle(.tab)
+                                .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                        }
+                    }
             }
-            Spacer(minLength: 0)
-            tool("magnifyingglass", label: isSearching ? "Close search" : "Search files") {
-                isSearching.toggle()
-                if isSearching { searchFocused = true } else { query = "" }
-            }
-            tool("list.bullet", label: "Collapse all folders") {
-                expanded.removeAll()
-                children.removeAll()
-            }
-            .disabled(expanded.isEmpty)
-        }
-        .padding(.leading, 12)
-        // Leaves room for the panel's 22 pt collapse caret, which RightPanelView overlays 12 pt from the edge.
-        .padding(.trailing, 42)
-        .frame(height: 38)
-    }
-
-    private func tool(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 13, height: 13)
-                .contentShape(Rectangle().inset(by: -4))
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(chrome.faintForeground.swiftUIColor)
-        .accessibilityLabel(label)
-        .help(label)
-    }
-
-    private var searchField: some View {
-        TextField("Search files", text: $query, prompt: Text("Search files"))
-            .textFieldStyle(.plain)
-            .textStyle(.tab)
-            .focused($searchFocused)
             .padding(.horizontal, 8)
             .frame(height: 24)
-            .background(chrome.raised.swiftUIColor, in: .rect(cornerRadius: 5))
-            .padding(.horizontal, 6)
-            .padding(.bottom, 4)
-            .onExitCommand {
-                query = ""
-                isSearching = false
+            .background(chrome.background.swiftUIColor, in: .rect(cornerRadius: 5))
+            .overlay {
+                RoundedRectangle(cornerRadius: 5).strokeBorder(chrome.border.swiftUIColor)
+                    .allowsHitTesting(false)
             }
+            Button {
+                expanded.removeAll()
+                children.removeAll()
+            } label: {
+                Image(systemName: "list.bullet")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(chrome.faintForeground.swiftUIColor)
+            .disabled(expanded.isEmpty)
+            .accessibilityLabel("Collapse all folders")
+            .help("Collapse all folders")
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 32)
     }
 
     private struct VisibleRow: Identifiable {

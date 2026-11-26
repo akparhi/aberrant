@@ -41,7 +41,7 @@ public struct AreaModeBar<Mode: PanelMode>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 2) {
+        SegmentRow {
             ForEach(options, id: \.mode) { option in
                 if let onSelect {
                     Button {
@@ -86,8 +86,8 @@ public struct AreaModeBar<Mode: PanelMode>: View {
             }
         }
         .foregroundStyle(text)
-        // Segments share the width equally; like the mocks, a label wider than its segment overflows rather than truncating.
         .fixedSize()
+        .padding(.horizontal, 6)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 24, maxHeight: 24)
         .background {
             if isSelected {
@@ -95,6 +95,35 @@ public struct AreaModeBar<Mode: PanelMode>: View {
             }
         }
         .contentShape(Rectangle())
+    }
+}
+
+/// Lays segments out as the mocks do: equal widths when every segment fits its share (Todos, Notes), otherwise each
+/// at its own width plus an equal part of what is left (Files 63, Changes 115, PRs 80 in a 266 pt control).
+private struct SegmentRow: Layout {
+    static let spacing: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let ideal = sizes.reduce(0) { $0 + $1.width } + Self.spacing * CGFloat(max(0, subviews.count - 1))
+        return CGSize(width: proposal.width ?? ideal, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let count = CGFloat(subviews.count)
+        let available = bounds.width - Self.spacing * (count - 1)
+        let share = available / count
+        let widths = ideal.allSatisfy { $0 <= share }
+            ? ideal.map { _ in share }
+            : ideal.map { $0 + (available - ideal.reduce(0, +)) / count }
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths) {
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
+                          proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width + Self.spacing
+        }
     }
 }
 
@@ -106,6 +135,7 @@ enum PanelHeader {
 
 extension View {
     /// Lays the view out as an area's 38 pt header row, leaving room for the collapse button `RightPanelView` overlays.
+    /// Every mode's header is this row alone, so switching modes moves nothing; a mode's own tools go in its content.
     public func panelHeaderRow() -> some View {
         padding(.leading, 12)
             .padding(.trailing, PanelHeader.trailingInset)
