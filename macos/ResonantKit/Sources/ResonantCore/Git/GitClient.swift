@@ -1,0 +1,246 @@
+import Foundation
+import os
+
+public struct GitClient: GitService {
+    public enum Failure: Error, Equatable, Sendable {
+        case invalidPath(RepoPath)
+        case invalidOutput(String)
+        case commandFailed(exitCode: Int32, diagnostic: String)
+    }
+
+    public init() {}
+
+    public func worktree(containing directory: URL) async throws -> GitWorktree? {
+        let result = try await run(["rev-parse", "--show-toplevel"], in: directory)
+        if result.exitCode == 128 && result.exited && (
+            result.diagnostic.hasPrefix("fatal: not a git repository") ||
+            result.diagnostic.hasPrefix("fatal: this operation must be run in a work tree")
+        ) {
+            return nil
+        }
+        let root = URL(fileURLWithPath: try result.line(), isDirectory: true)
+        let head = try await run(["symbolic-ref", "--quiet", "--short", "HEAD"], in: root)
+        let originHead = try await run(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], in: root)
+        let origin = try await run(["config", "--get", "remote.origin.url"], in: root)
+        let prefix = "refs/remotes/origin/"
+        let baseRef = try originHead.optionalLine()
+        return GitWorktree(
+            root: root,
+            branch: try head.optionalLine(),
+            baseBranch: baseRef.flatMap { $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : nil },
+            remoteURL: try origin.optionalLine()
+        )
+    }
+
+    public func status(in worktree: GitWorktree) async throws -> GitStatus {
+        let status = try await readStatus(in: worktree.root)
+        async let staged = counted(status.staged, staged: true, in: worktree.root)
+        async let unstaged = counted(status.unstaged, staged: false, in: worktree.root)
+        return try await GitStatus(staged: staged, unstaged: unstaged)
+    }
+
+    public func diff(for path: RepoPath, in worktree: GitWorktree, staged: Bool) async throws -> GitDiff? {
+        let components = path.rawValue.split(separator: "/", omittingEmptySubsequences: false)
+        guard !path.rawValue.utf8.contains(0), !components.isEmpty,
+              components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            throw Failure.invalidPath(path)
+        }
+        let root = worktree.root
+        let flags = Self.diffFlags + ["--patch", "--src-prefix=a/", "--dst-prefix=b/"]
+        let args = flags + Self.sideFlags(staged: staged) + ["--"]
+        let diffs = try await patch(args + [path.rawValue], in: root)
+        let match = diffs.first { $0.newPath == path || $0.oldPath == path }
+        if staged, let match, match.oldPath == nil {
+            let changes = try await readStatus(in: root).staged
+            if let change = changes.first(where: { $0.path == path }), case let .renamed(source) = change.kind {
+                return try await patch(args + [source.rawValue, path.rawValue], in: root).first { $0.newPath == path }
+            }
+        }
+        if !staged, match == nil {
+            let changes = try await readStatus(in: root).unstaged
+            if changes.contains(where: { $0.path == path && $0.kind == .untracked }) {
+                return try await patch(flags + ["--no-index", "--", "/dev/null", path.rawValue], in: root).first
+            }
+        }
+        return match
+    }
+
+    private static let diffFlags = [
+        "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--submodule=short", "--find-renames",
+    ]
+
+    private static func sideFlags(staged: Bool) -> [String] {
+        // Compare conflicts against our index stage so Git emits an ordinary two-way patch.
+        staged ? ["--cached", "--diff-filter=u"] : ["--ours", "--diff-filter=u"]
+    }
+
+    private func readStatus(in root: URL) async throws -> GitStatus {
+        let result = try await run(["status", "--porcelain=v2", "-z", "--untracked-files=all", "--renames"], in: root)
+        return try GitStatusParser.parse(result.output())
+    }
+
+    private func patch(_ args: [String], in root: URL) async throws -> [GitDiff] {
+        let result = try await run(args, in: root)
+        let data = try result.output(expecting: args.contains("--no-index") ? [0, 1] : [0])
+        guard let text = String(bytes: data, encoding: .utf8) else {
+            throw Failure.invalidOutput("git diff did not emit UTF-8")
+        }
+        return try UnifiedDiffParser.parse(text)
+    }
+
+    private func counted(_ changes: [GitChange], staged: Bool, in root: URL) async throws -> [GitChange] {
+        guard changes.contains(where: { $0.kind != .untracked }) else { return changes }
+        let args = Self.diffFlags + ["--numstat", "-z"] + Self.sideFlags(staged: staged)
+        let result = try await run(args, in: root)
+        let counts = try Self.lineCounts(result.output())
+        return changes.map { GitChange(path: $0.path, kind: $0.kind, lineCounts: counts[$0.path]) }
+    }
+
+    private static func lineCounts(_ data: Data) throws -> [RepoPath: GitLineCounts] {
+        var records = data.split(separator: 0, omittingEmptySubsequences: false)[...]
+        let invalid = Failure.invalidOutput("git diff --numstat")
+        guard records.popLast()?.isEmpty == true else { throw invalid }
+        var counts: [RepoPath: GitLineCounts] = [:]
+        while let record = records.popFirst() {
+            let fields = record.split(separator: 9, maxSplits: 2, omittingEmptySubsequences: false)
+            guard fields.count == 3 else { throw invalid }
+            var path = fields[2]
+            if path.isEmpty {
+                // A rename puts both paths in separate NUL-delimited records.
+                guard let source = records.popFirst(), !source.isEmpty,
+                      let destination = records.popFirst(), !destination.isEmpty else { throw invalid }
+                path = destination
+            }
+            guard let added = String(bytes: fields[0], encoding: .utf8),
+                  let deleted = String(bytes: fields[1], encoding: .utf8) else { throw invalid }
+            if added == "-" && deleted == "-" { continue }
+            guard let additions = Int(added), let deletions = Int(deleted),
+                  let name = String(bytes: path, encoding: .utf8) else { throw invalid }
+            counts[RepoPath(rawValue: name)] = GitLineCounts(additions: additions, deletions: deletions)
+        }
+        return counts
+    }
+
+    private func run(_ args: [String], in directory: URL) async throws -> CommandResult {
+        try Task.checkCancellation()
+        let command = GitCommand()
+        let result = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    continuation.resume(with: Result { try command.run(args, in: directory) })
+                }
+            }
+        } onCancel: {
+            command.cancel()
+        }
+        try Task.checkCancellation()
+        return result
+    }
+}
+
+private struct CommandResult: Sendable {
+    let exitCode: Int32
+    let exited: Bool
+    let stdout: Data
+    let diagnostic: String
+
+    func output(expecting codes: [Int32] = [0]) throws -> Data {
+        guard exited, codes.contains(exitCode) else {
+            throw GitClient.Failure.commandFailed(exitCode: exitCode, diagnostic: diagnostic)
+        }
+        return stdout
+    }
+
+    func line() throws -> String {
+        let data = try output()
+        guard data.last == 10, let value = String(bytes: data.dropLast(), encoding: .utf8), !value.isEmpty else {
+            throw GitClient.Failure.invalidOutput("expected a Git output line")
+        }
+        return value
+    }
+
+    func optionalLine() throws -> String? {
+        if exited, exitCode == 1 { return nil }
+        return try line()
+    }
+}
+
+private final class GitCommand: Sendable {
+    private enum Phase {
+        case ready, running(Process), cancelled, finished
+    }
+
+    private let phase = OSAllocatedUnfairLock(initialState: Phase.ready)
+
+    func run(_ args: [String], in directory: URL) throws -> CommandResult {
+        let manager = FileManager.default
+        let temp = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try manager.createDirectory(at: temp, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? manager.removeItem(at: temp) }
+
+        // File-backed output lets a cancelled call finish even if a Git helper inherited the descriptors.
+        let stdout = temp.appendingPathComponent("stdout")
+        let stderr = temp.appendingPathComponent("stderr")
+        let out = try Self.writableFile(at: stdout)
+        defer { try? out.close() }
+        let err = try Self.writableFile(at: stderr)
+        defer { try? err.close() }
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        process.currentDirectoryURL = directory
+        process.arguments = ["--no-pager", "--literal-pathspecs", "-c", "diff.suppressBlankEmpty=false"] + args
+        process.environment = Self.environment()
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = out
+        process.standardError = err
+
+        try phase.withLock {
+            guard case .ready = $0 else { throw CancellationError() }
+            try process.run()
+            $0 = .running(process)
+        }
+        process.waitUntilExit()
+        try phase.withLock {
+            guard case .running = $0 else { throw CancellationError() }
+            $0 = .finished
+        }
+        let diagnostic = try String(bytes: Data(contentsOf: stderr), encoding: .utf8)
+        return CommandResult(
+            exitCode: process.terminationStatus,
+            exited: process.terminationReason == .exit,
+            stdout: try Data(contentsOf: stdout),
+            diagnostic: diagnostic ?? "Non-UTF-8 Git error"
+        )
+    }
+
+    func cancel() {
+        phase.withLock {
+            switch $0 {
+            case .ready:
+                $0 = .cancelled
+            case let .running(process):
+                process.terminate()
+                $0 = .cancelled
+            case .cancelled, .finished:
+                break
+            }
+        }
+    }
+
+    private static func writableFile(at url: URL) throws -> FileHandle {
+        try Data().write(to: url)
+        return try FileHandle(forWritingTo: url)
+    }
+
+    private static func environment() -> [String: String] {
+        var environment = ProcessInfo.processInfo.environment
+        for key in ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_NAMESPACE"] {
+            environment.removeValue(forKey: key)
+        }
+        environment["LC_ALL"] = "C"
+        environment["GIT_OPTIONAL_LOCKS"] = "0"
+        environment["GIT_TERMINAL_PROMPT"] = "0"
+        return environment
+    }
+}
