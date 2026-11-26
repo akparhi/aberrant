@@ -78,6 +78,25 @@ extension Reducer {
             #expect(projectStatus(state.tabs[project, default: []]) == .working)
         }
 
+        @Test func toolStatusReachesAnAttachedAgentAndTheLatestReportWins() throws {
+            var state = workspace()
+            let status = { projectStatus(state.tabs[self.project, default: []]) }
+            _ = reduce(&state, .agentEvent(tab, .started(AgentInstance(key: codex, agent: "codex"))))
+
+            _ = reduce(&state, .signal(tab, nil, .setStatus(.working, detail: "running tests")))
+            #expect(status() == .working)
+            #expect(try terminal(in: state).foregroundAgent()?.activity.detail == "running tests")
+
+            _ = reduce(&state, .signal(tab, codex, .turnFinished))
+            #expect(status() == .idle)
+            _ = reduce(&state, .signal(tab, codex, .promptSubmitted))
+            _ = reduce(&state, .signal(tab, nil, .setStatus(.needsInput, detail: nil)))
+            #expect(status() == .needsInput)
+
+            _ = reduce(&state, .signal(tab, codex, .processExited))
+            #expect(status() == .idle)
+        }
+
         private func workspace(visible: Bool = false) -> WorkspaceState {
             WorkspaceState(
                 tabs: [project: [Tab(id: tab, project: project, content: .terminal(TerminalSession()))]],
