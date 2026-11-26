@@ -3,5 +3,6 @@ extension GalleryRegistry {
     public static let standard = GalleryRegistry(scenes:
         GalleryScene.foundationScenes
         + GalleryScene.panelScenes
+        + GalleryScene.shellScenes
     )
 }
