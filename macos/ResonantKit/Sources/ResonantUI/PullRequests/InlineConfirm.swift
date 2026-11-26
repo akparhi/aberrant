@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct InlineConfirm: View {
+    @Environment(\.chromeTheme) private var chrome
     private let title: String
     private let onConfirm: () -> Void
     private let onCancel: () -> Void
@@ -16,6 +17,15 @@ public struct InlineConfirm: View {
     }
 
     public var body: some View {
-        Text(verbatim: title)
+        HStack(spacing: 6) {
+            Button("Cancel", action: onCancel)
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
+            Button(action: onConfirm) {
+                Text(verbatim: title)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(chrome.accent.swiftUIColor)
+        }
     }
 }
