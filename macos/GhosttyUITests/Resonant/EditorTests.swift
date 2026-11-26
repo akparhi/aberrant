@@ -236,6 +236,43 @@ final class EditorTests: ResonantUITestCase {
         XCTAssertEqual(failed, [])
     }
 
+    @MainActor
+    func testUndoStaysWithEachDocumentAcrossTabSwitches() throws {
+        let workspace = try launchWorkspace()
+        let app = workspace.app
+        func text(_ editor: XCUIElement) -> String { editor.exists ? editor.value as? String ?? "" : "" }
+        let shown = { text(workspace.window.textViews.matching(NSPredicate(format: "value CONTAINS 'Fixture' OR value CONTAINS 'line2000'")).firstMatch) }
+
+        workspace.row("README.md").doubleClick()
+        workspace.row("Long.swift").doubleClick()
+        try waitUntil("two pinned tabs") { workspace.tab("README.md").exists && workspace.tab("Long.swift").exists }
+        workspace.tab("README.md").click()
+        let readme = workspace.editor(showing: Self.readme)
+        XCTAssertTrue(readme.waitForExistence(timeout: 5))
+        workspace.focus(readme)
+        app.typeText("a1")
+        try waitUntil("README.md takes the typing") { shown().hasSuffix("a1") }
+
+        app.typeKey("2", modifierFlags: [.command, .option])
+        try waitUntil("Long.swift shows") { shown().hasPrefix(Self.long.prefix(40)) }
+        app.typeKey(.upArrow, modifierFlags: .command)
+        app.typeText("b1")
+        try waitUntil("Long.swift takes the typing") { shown().hasPrefix("b1let") }
+
+        app.typeKey("1", modifierFlags: [.command, .option])
+        try waitUntil("README.md shows its draft") { shown() == Self.readme + "a1" }
+        app.typeKey("z", modifierFlags: .command)
+        try waitUntil("⌘Z undoes README.md's typing, not Long.swift's") { shown() == Self.readme }
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        try waitUntil("⇧⌘Z redoes it") { shown() == Self.readme + "a1" }
+
+        app.typeKey("2", modifierFlags: [.command, .option])
+        try waitUntil("Long.swift kept its draft") { shown().hasPrefix("b1let") }
+        app.typeKey("z", modifierFlags: .command)
+        try waitUntil("⌘Z undoes Long.swift's typing") { shown() == Self.long }
+        report("undo-per-document", "⌘Z and ⇧⌘Z undid and redid each tab's own typing after tab switches")
+    }
+
     /// Warm keystroke to glyph on screen, on the 2,000-line file. Each sample starts when the key down reaches the
     /// session (a listen-only event tap) and ends at the display time of the first captured frame of the editor's
     /// top lines that changed by more than a caret blink. A runner without Screen Recording gets an inferred number from
