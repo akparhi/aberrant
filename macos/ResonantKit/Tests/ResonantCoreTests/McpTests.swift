@@ -139,6 +139,7 @@ private final class BridgeProcess {
     private let input = Pipe()
     private let output = Pipe()
     private let errors = Pipe()
+    private let exited = DispatchSemaphore(value: 0)
 
     init(path: String, token: String?) throws {
         process.executableURL = Bundle(for: BridgeProcess.self).bundleURL.deletingLastPathComponent().appendingPathComponent("resonant")
@@ -149,6 +150,8 @@ private final class BridgeProcess {
         var environment = ["RESONANT_SOCKET": path]
         environment["RESONANT_TAB_TOKEN"] = token
         process.environment = environment
+        // waitUntilExit() can wait forever once the test resumes from an await on a different thread than run().
+        process.terminationHandler = { [exited] _ in exited.signal() }
         try process.run()
     }
 
@@ -180,7 +183,7 @@ private final class BridgeProcess {
     func finish() throws {
         try input.fileHandleForWriting.close()
         #expect(try readMcpFrame(JSONRPC.Response.self, from: output.fileHandleForReading) == nil)
-        process.waitUntilExit()
+        guard exited.wait(timeout: .now() + 5) == .success else { throw POSIXError(.ETIMEDOUT) }
         #expect(process.terminationStatus == 0)
         #expect(errors.fileHandleForReading.readDataToEndOfFile().isEmpty)
     }
