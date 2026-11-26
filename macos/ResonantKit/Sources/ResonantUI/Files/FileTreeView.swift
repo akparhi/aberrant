@@ -24,22 +24,25 @@ public struct FileTreeView: View {
 
     private let source: Source
     private let modeControls: AnyView?
+    private let selected: RepoPath?
     private let onOpen: (RepoPath, Bool) -> Void
     @Environment(\.chromeTheme) private var chrome
     @State private var query: String
+    @State private var isSearching: Bool
+    @FocusState private var searchFocused: Bool
     @State private var listing: Listing?
     @State private var listedQuery: String
     @State private var expanded: Set<RepoPath>
     @State private var children: [RepoPath: Listing]
 
     public init(
-        model: FileTreeModel, project: ProjectID, modeControls: AnyView? = nil,
+        model: FileTreeModel, project: ProjectID, modeControls: AnyView? = nil, selected: RepoPath? = nil,
         send: @escaping (WorkspaceCommand) -> Void
     ) {
         self.init(source: Source(
             children: { try await model.children(of: $0).map(Entry.init) },
             search: { try await model.search($0).map(Entry.init) }
-        ), modeControls: modeControls) { path, pin in
+        ), modeControls: modeControls, selected: selected) { path, pin in
             send(.open(project, .file(path), pin: pin, origin: nil))
         }
     }
@@ -59,14 +62,16 @@ public struct FileTreeView: View {
     }
 
     init(
-        source: Source, modeControls: AnyView? = nil, initial: InitialListing? = nil,
+        source: Source, modeControls: AnyView? = nil, selected: RepoPath? = nil, initial: InitialListing? = nil,
         onOpen: @escaping (RepoPath, Bool) -> Void
     ) {
         self.source = source
         self.modeControls = modeControls
+        self.selected = selected
         self.onOpen = onOpen
         let query = initial?.query ?? ""
         _query = State(initialValue: query)
+        _isSearching = State(initialValue: !query.isEmpty)
         _listedQuery = State(initialValue: query)
         _listing = State(initialValue: initial.map { .rows($0.rows) })
         let expandedChildren = initial?.expandedChildren ?? [:]
@@ -80,9 +85,9 @@ public struct FileTreeView: View {
         let term = searchTerm
         VStack(spacing: 0) {
             controls
-            Rectangle().fill(chrome.border.swiftUIColor).frame(height: 1)
+            if isSearching { searchField }
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 1) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     switch term == listedQuery ? listing : nil {
                     case .rows(let entries) where entries.isEmpty:
                         message(term.isEmpty ? "No files" : "No matching files")
@@ -97,7 +102,6 @@ public struct FileTreeView: View {
                     }
                 }
                 .padding(.horizontal, 6)
-                .padding(.vertical, 5)
             }
         }
         .foregroundStyle(chrome.foreground.swiftUIColor)
@@ -113,36 +117,58 @@ public struct FileTreeView: View {
         }
     }
 
+    /// The s0vi9 panel header: 38 pt tall, mode control 12 pt in, 13 pt tools 8 pt apart.
     private var controls: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             if let modeControls {
                 modeControls
             } else {
-                Text("Files").font(.caption.weight(.semibold))
+                Text("Files").font(.system(size: 12, weight: .medium))
             }
-            Spacer(minLength: 2)
-            TextField("Search files", text: $query, prompt: Text("Search files"))
-                .textFieldStyle(.plain)
-                .font(.caption)
-                .padding(.horizontal, 6)
-                .frame(minWidth: 60, maxWidth: 150, minHeight: 24)
-                .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 4))
-                .onExitCommand { query = "" }
-            Button {
+            Spacer(minLength: 0)
+            tool("magnifyingglass", label: isSearching ? "Close search" : "Search files") {
+                isSearching.toggle()
+                if isSearching { searchFocused = true } else { query = "" }
+            }
+            tool("list.bullet", label: "Collapse all folders") {
                 expanded.removeAll()
                 children.removeAll()
-            } label: {
-                Image(systemName: "minus.square.fill")
-                    .frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             .disabled(expanded.isEmpty)
-            .accessibilityLabel("Collapse all folders")
-            .help("Collapse all folders")
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .padding(.leading, 12)
+        // Leaves room for the panel's 22 pt collapse caret, which RightPanelView overlays 12 pt from the edge.
+        .padding(.trailing, 42)
+        .frame(height: 38)
+    }
+
+    private func tool(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 13, height: 13)
+                .contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        .accessibilityLabel(label)
+        .help(label)
+    }
+
+    private var searchField: some View {
+        TextField("Search files", text: $query, prompt: Text("Search files"))
+            .textFieldStyle(.plain)
+            .font(.system(size: 12.5))
+            .focused($searchFocused)
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(chrome.raised.swiftUIColor, in: .rect(cornerRadius: 5))
+            .padding(.horizontal, 6)
+            .padding(.bottom, 4)
+            .onExitCommand {
+                query = ""
+                isSearching = false
+            }
     }
 
     private struct VisibleRow: Identifiable {
@@ -165,7 +191,8 @@ public struct FileTreeView: View {
     private func fileRow(_ row: VisibleRow, searching: Bool) -> some View {
         let entry = row.entry
         let isExpanded = !searching && expanded.contains(entry.path)
-        let label = FileTreeRow(entry: entry, depth: row.depth, searching: searching, isExpanded: isExpanded)
+        let label = FileTreeRow(entry: entry, depth: row.depth, searching: searching, isExpanded: isExpanded,
+                                isSelected: entry.path == selected)
         if entry.kind == .directory {
             if searching {
                 label
@@ -187,7 +214,7 @@ public struct FileTreeView: View {
                     children[entry.path] = result
                 }
                 if isExpanded, case .unavailable = children[entry.path] {
-                    message("Couldn’t load folder").padding(.leading, CGFloat(row.depth + 1) * 14)
+                    message("Couldn’t load folder").padding(.leading, CGFloat(row.depth + 1) * FileTreeRow.indent)
                 }
             }
         } else {
@@ -209,7 +236,7 @@ public struct FileTreeView: View {
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .font(.caption)
+            .font(.system(size: 12.5))
             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             .padding(8)
     }
