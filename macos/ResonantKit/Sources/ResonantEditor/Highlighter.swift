@@ -26,9 +26,10 @@ public final class Highlighter {
         storage.addAttribute(.foregroundColor, value: Self.color(theme.foreground), range: range)
         guard source.utf8.count <= 1_000_000, let tree = parser.parse(source) else { return }
 
+        let text = source as NSString
         var colors: [SyntaxTheme.Token: NSColor] = [:]
         for capture in query.execute(in: tree).resolve(with: .init(string: source)).highlights() {
-            guard let token = Self.token(for: capture.name) else { continue }
+            guard let token = Self.token(for: capture.name, text: text, range: capture.range) else { continue }
             let color = colors[token] ?? Self.color(theme[token])
             colors[token] = color
             storage.addAttribute(.foregroundColor, value: color, range: capture.range)
@@ -40,8 +41,10 @@ public final class Highlighter {
                 blue: CGFloat(color.blue) / 255, alpha: 1)
     }
 
-    private static func token(for name: String) -> SyntaxTheme.Token? {
+    private static func token(for name: String, text: NSString, range: NSRange) -> SyntaxTheme.Token? {
         if name == "text.title" || name.hasPrefix("markup.heading") { return .keyword }
+        // Calling a capitalized name constructs a type: `HStack(...)`.
+        if name == "function.call", text.substring(with: range).first?.isUppercase == true { return .type }
         switch name.split(separator: ".", maxSplits: 1).first {
         case "keyword", "conditional", "repeat", "exception", "include": return .keyword
         case "string", "character": return .string

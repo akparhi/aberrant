@@ -1,0 +1,11 @@
+{
+ "frame": "s0vi9",
+ "scene": "file-tab",
+ "theme": "oldest-house",
+ "origin": "NhcHd",
+ "nodes": {
+  "sUlZW": { "label": "Open in External Editor" }
+ },
+ "ignore": {},
+ "regions": ["hP10f", "MTbKl"]
+}

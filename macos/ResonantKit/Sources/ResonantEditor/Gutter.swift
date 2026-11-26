@@ -1,7 +1,7 @@
 import AppKit
 
 struct EditorGutter {
-    static let width: CGFloat = 52
+    static let width: CGFloat = 56
     private var lineStarts = [0]
     var lineCount: Int { lineStarts.count }
 
@@ -29,10 +29,11 @@ struct EditorGutter {
         return low
     }
 
-    func draw(_ line: Int, trailing: CGFloat, top: CGFloat, font: NSFont, color: NSColor) {
+    func draw(_ line: Int, trailing: CGFloat, row: NSRect, font: NSFont, color: NSColor) {
         let label = String(line) as NSString
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-        label.draw(at: NSPoint(x: trailing - label.size(withAttributes: attributes).width, y: top),
+        let size = label.size(withAttributes: attributes)
+        label.draw(at: NSPoint(x: trailing - size.width, y: row.minY + (row.height - size.height) / 2),
                    withAttributes: attributes)
     }
 }
