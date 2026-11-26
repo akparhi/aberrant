@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { appendFile, chmod, mkdir, rename, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { repoRoot } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
@@ -23,7 +22,6 @@ const fixture = {
   launchers: [...readFileSync(join(fixtureDir, "config"), "utf8").matchAll(/^resonant-launcher = name:(\w+),/gm)]
     .map(([, name]) => ({ name })),
 };
-const expand = (path: string) => path.replace(/^~(?=\/)/, homedir());
 
 async function until<T>(read: () => Promise<T> | T, done: (value: T) => boolean, what: string, timeoutMs = 15_000) {
   const deadline = Date.now() + timeoutMs;
@@ -49,7 +47,11 @@ await withInstance({}, async instance => {
   process.kill(instance.pid, "SIGUSR2");
 
   const projects = join(instance.home, "config/resonant.json");
-  await writeFile(`${projects}.tmp`, JSON.stringify({ projects: fixture.projects }));
+  // Project folders live inside the isolated home, so the scenario never needs the user's real folders.
+  const roots = fixture.projects.map(project => join(instance.home, "projects", project.name));
+  for (const root of roots) await mkdir(root, { recursive: true });
+  const placed = fixture.projects.map((project, index) => ({ ...project, cwd: roots[index] }));
+  await writeFile(`${projects}.tmp`, JSON.stringify({ projects: placed }));
   await rename(`${projects}.tmp`, projects);
   const report = (prefix: string, tab: string) => readdirSync(reports).filter(name => name.startsWith(`${prefix}-${tab}`))
     .map(name => readFileSync(join(reports, name), "utf8").trim()).find(Boolean);
@@ -92,7 +94,7 @@ await withInstance({}, async instance => {
       process.stdout.write(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}\n`);
       if (!ok) misses.push(name);
     };
-    const cwd = realpathSync(expand(fixture.projects[0].cwd));
+    const cwd = realpathSync(roots[0]);
     const plain = realpathSync((await until(() => report("shell", firstTabs[0]), Boolean, "the first tab's shell report"))!);
     check(plain === cwd, "tab directory", `a new tab in ${first.name} starts in ${plain}, expected ${cwd}`);
 
