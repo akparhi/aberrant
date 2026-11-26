@@ -123,7 +123,7 @@ public struct FileTreeView: View {
             if let modeControls {
                 modeControls
             } else {
-                Text("Files").font(.system(size: 12, weight: .medium))
+                Text("Files").textStyle(.control)
             }
             Spacer(minLength: 0)
             tool("magnifyingglass", label: isSearching ? "Close search" : "Search files") {
@@ -158,7 +158,7 @@ public struct FileTreeView: View {
     private var searchField: some View {
         TextField("Search files", text: $query, prompt: Text("Search files"))
             .textFieldStyle(.plain)
-            .font(.system(size: 12.5))
+            .textStyle(.tab)
             .focused($searchFocused)
             .padding(.horizontal, 8)
             .frame(height: 24)
@@ -236,7 +236,7 @@ public struct FileTreeView: View {
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12.5))
+            .textStyle(.tab)
             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             .padding(8)
     }

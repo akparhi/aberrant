@@ -77,7 +77,7 @@ public struct MergeButton<Leading: View>: View {
                 HStack(spacing: 6) {
                     MergeGlyph()
                     Text(method.title)
-                        .font(.system(size: 12, weight: .semibold))
+                        .textStyle(.bodyStrong)
                 }
                 .padding(.leading, 12)
                 .padding(.trailing, 10)
@@ -167,7 +167,7 @@ struct MergeMethodMenu: View {
                     .opacity(isSelected ? 1 : 0)
                     .accessibilityHidden(true)
                 Text(method.title)
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
+                    .textStyle(isSelected ? .bodyStrong : .body)
                     .foregroundStyle((isSelected ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                 Spacer(minLength: 0)
             }

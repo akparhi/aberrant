@@ -31,7 +31,7 @@ public struct PRChecksView: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(status.label)
-                        .font(.system(size: 11))
+                        .textStyle(.detail)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .fixedSize()
                 }
@@ -39,7 +39,7 @@ public struct PRChecksView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .font(.system(size: 12))
+        .textStyle(.body)
     }
 
     private func presentation(for state: PullRequestCheck.State) -> (label: LocalizedStringKey, symbol: String, color: ThemeColor) {

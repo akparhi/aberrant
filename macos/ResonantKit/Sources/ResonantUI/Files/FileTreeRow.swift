@@ -31,7 +31,7 @@ struct FileTreeRow: View {
             name
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: status.map { FileStatusBadge($0).letter } ?? "")
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .textStyle(.monoStatus)
                 .foregroundStyle(status.map { chrome[keyPath: FileStatusBadge($0).color] }.map(\.swiftUIColor) ?? .clear)
                 .accessibilityHidden(true)
         }
@@ -57,7 +57,7 @@ struct FileTreeRow: View {
         let folder = searching ? entry.path.rawValue.lastIndex(of: "/").map { String(entry.path.rawValue[..<$0]) } : nil
         return (Text(verbatim: entry.name).foregroundColor(nameColor.swiftUIColor)
             + Text(verbatim: folder.map { "  \($0)" } ?? "").foregroundColor(chrome.mutedForeground.swiftUIColor))
-            .font(.system(size: 12.5))
+            .textStyle(.tab)
             .lineLimit(1)
             .truncationMode(.middle)
     }

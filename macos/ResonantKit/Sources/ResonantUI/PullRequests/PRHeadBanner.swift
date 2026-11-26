@@ -35,7 +35,7 @@ public struct PRHeadBanner: View {
                 .buttonStyle(.plain)
                 .fixedSize(horizontal: true, vertical: false)
             }
-            .font(.system(size: 11))
+            .textStyle(.detail)
             .lineLimit(1)
             .padding(.horizontal, 12)
             .frame(height: 26)

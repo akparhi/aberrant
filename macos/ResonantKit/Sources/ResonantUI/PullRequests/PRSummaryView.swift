@@ -23,7 +23,7 @@ public struct PRSummaryView: View {
                 ResonantMarkdown.MarkdownView(markdown: markdown, chrome: chrome)
             }
         }
-        .font(.system(size: 12))
+        .textStyle(.body)
         .lineSpacing(2.5)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)

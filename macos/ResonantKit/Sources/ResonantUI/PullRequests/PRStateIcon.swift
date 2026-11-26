@@ -42,8 +42,7 @@ struct PRNumberLabel: View {
         HStack(spacing: 2) {
             PRStateIcon(state: state)
             Text(verbatim: "#\(number)")
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.1)
+                .textStyle(.prNumber)
                 .foregroundStyle(numberColor.swiftUIColor)
                 .fixedSize()
         }

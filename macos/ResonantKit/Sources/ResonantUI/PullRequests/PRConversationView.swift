@@ -22,7 +22,7 @@ public struct PRConversationView: View {
             PRSectionHeading(title: "Conversation", count: comments.count)
             if comments.isEmpty {
                 Text("No comments yet.")
-                    .font(.system(size: 12))
+                    .textStyle(.body)
                     .foregroundStyle(chrome.faintForeground.swiftUIColor)
             }
             ForEach(comments) { comment in
@@ -53,7 +53,7 @@ public struct PRConversationView: View {
                 Spacer(minLength: 0)
                 Button { draft.submit(to: onSubmit) } label: {
                     Text("Comment")
-                        .font(.system(size: 11, weight: .medium))
+                        .textStyle(.detailMedium)
                         .foregroundStyle(chrome.foreground.swiftUIColor)
                         .padding(.horizontal, 10)
                         .frame(height: 24)
@@ -63,7 +63,7 @@ public struct PRConversationView: View {
                 .buttonStyle(.plain)
             }
         }
-        .font(.system(size: 12))
+        .textStyle(.body)
         .padding(10)
         .background(chrome.background.swiftUIColor, in: .rect(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(chrome.border.swiftUIColor))
@@ -85,12 +85,12 @@ public struct PRConversationView: View {
                             Text("Unknown author")
                         }
                     }
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .textStyle(.groupLabel)
                     .foregroundStyle(chrome.strongForeground.swiftUIColor)
                     TimelineView(.everyMinute) { _ in
                         Text(verbatim: Self.age(of: comment.createdAt, now: .now))
                     }
-                    .font(.system(size: 10.5))
+                    .textStyle(.caption)
                     .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     .help(comment.createdAt.formatted(date: .abbreviated, time: .shortened))
                 }

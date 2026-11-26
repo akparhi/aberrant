@@ -86,19 +86,20 @@ public struct TodosView: View {
         HStack(spacing: 6) {
             sourceDot(source)
             Text(sessionTitle)
-                .font(.system(size: 11, weight: .medium))
+                .textStyle(.detailMedium)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             if source == .published {
                 Text(TodoList.Source.published.label)
-                    .font(.system(size: 11))
+                    .textStyle(.detail)
                     .lineLimit(1)
                     .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             }
             Spacer(minLength: 6)
             if let count {
                 Text(count)
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .textStyle(.detailStrong)
+                    .monospacedDigit()
                     .accessibilityHidden(true)
             }
         }
@@ -144,7 +145,7 @@ public struct TodosView: View {
 
     private func emptyMessage(_ message: String) -> some View {
         Text(message)
-            .font(.system(size: 12))
+            .textStyle(.body)
             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             .padding(.top, 12)
     }
@@ -167,10 +168,10 @@ private struct SubagentsRow: View {
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                         .frame(width: 10, height: 10)
                     Text(calls.count == 1 ? "1 subagent" : "\(calls.count) subagents")
-                        .font(.system(size: 11, weight: .medium))
+                        .textStyle(.detailMedium)
                         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     Text(calls.map(\.name).joined(separator: " · "))
-                        .font(.system(size: 11))
+                        .textStyle(.detail)
                         .lineLimit(1)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 }
@@ -185,7 +186,7 @@ private struct SubagentsRow: View {
             if expanded {
                 ForEach(calls) { call in
                     Text(call.name)
-                        .font(.system(size: 11, weight: .medium))
+                        .textStyle(.detailMedium)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .frame(height: 13)
                         .padding(.top, 2)
@@ -212,12 +213,12 @@ private struct TodoRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("#\(todo.id)")
-                        .font(.system(size: 10.5, design: .monospaced))
+                        .textStyle(.monoCaption)
                         .lineLimit(1)
                         .fixedSize()
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     Text(todo.status == .inProgress ? todo.activeText ?? todo.text : todo.text)
-                        .font(.system(size: 12, weight: todo.status == .inProgress ? .semibold : .regular))
+                        .textStyle(todo.status == .inProgress ? .bodyStrong : .body)
                         .foregroundStyle(titleColor.swiftUIColor)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -232,7 +233,7 @@ private struct TodoRow: View {
                             .frame(width: 10, height: 10, alignment: .top)
                             .foregroundStyle(chrome.attention.swiftUIColor)
                         Text("blocked by \(blockers)")
-                            .font(.system(size: 10.5))
+                            .textStyle(.caption)
                             .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     }
                     .frame(height: 13)

@@ -24,8 +24,7 @@ public struct PRChipView: View {
                     checksGlyph(presentation.checks)
                     if presentation.linkedCount > 1 {
                         Text("· \(presentation.linkedCount)")
-                            .font(.system(size: 10, weight: .semibold))
-                            .tracking(0.1)
+                            .textStyle(.prNumber)
                             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                             .fixedSize()
                     }
