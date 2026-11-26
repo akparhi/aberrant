@@ -57,7 +57,8 @@ struct DebugTests {
             """#.utf8)
         let decoder = JSONDecoder()
         #expect(try decoder.decode(JSONRPC.Value.self, from: wire) == decoder.decode(JSONRPC.Value.self, from: expected))
-        #expect(!String(decoding: wire, as: UTF8.self).contains(Self.token))
+        let wireText = try #require(String(bytes: wire, encoding: .utf8))
+        #expect(!wireText.contains(Self.token))
     }
 
     @Test func debugMethodsReturnResultsFromTheirProviders() async throws {
