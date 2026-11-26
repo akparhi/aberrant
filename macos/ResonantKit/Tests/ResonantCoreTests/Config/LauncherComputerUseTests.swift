@@ -16,18 +16,14 @@ import Testing
         let directory = scratchDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let url = directory.appending(path: "config.json")
+        let url = directory.appending(path: ConfigLoader.settingsFileName)
         try Data("""
-            {
-              launchers: [
-                { name: "Claude", run: "claude {claude.flags}" },
-                { name: "Codex", run: "codex {codex.flags}", computerUse: false },
-                { name: "Explicit", run: "claude {claude.flags}", computerUse: true },
-              ],
-            }
+            resonant-launcher = name:Claude,run:"claude {claude.flags}"
+            resonant-launcher = name:Codex,run:"codex {codex.flags}",computer-use:false
+            resonant-launcher = name:Explicit,run:"claude {claude.flags}",computer-use:true
             """.utf8).write(to: url)
 
-        let launchers = try ConfigLoader.load(from: url).launchers
+        let launchers = try ConfigLoader.load(from: directory).launchers
         #expect(launchers.map(\.computerUse) == [true, false, true])
     }
 

@@ -1,5 +1,7 @@
-# Resonant's defaults. Resonant loads this file before your Ghostty config,
+# Resonant's defaults. Resonant loads this file before ~/.config/resonant/config,
 # so any line you add there wins. Stock Ghostty never reads it.
+
+font-size = 13
 
 # Cmd+1 to Cmd+9 select projects, so upstream's tab bindings go.
 keybind = super+digit_1=unbind

@@ -1,4 +1,5 @@
 import AppKit
+import GhosttyKit
 import os
 import ResonantCore
 import ResonantUI
@@ -65,21 +66,21 @@ final class Composition: ObservableObject {
     var launchFiles: AgentLaunchFiles.Paths?
 
     private let ghostty: Ghostty.App
-    private let configFile: URL
+    private let configDirectory: URL
     private let iconStore = ProjectIconStore()
     private let themeSwitcher: ThemeSwitcher
     private let restore = WorkspaceRestore(paths: ResonantPaths())
     private var passiveSignals: PassiveSignals?
 
     init(ghostty: Ghostty.App, controller: ResonantWindowController, documents: DocumentHost, theme: ThemeObserver,
-         tokens: TokenStore, configFile: URL) {
+         tokens: TokenStore, configDirectory: URL) {
         self.ghostty = ghostty
         self.controller = controller
         self.theme = theme
         self.tokens = tokens
-        self.configFile = configFile
+        self.configDirectory = configDirectory
         themeSwitcher = ThemeSwitcher(ghostty: ghostty)
-        let config = Self.loadConfig(configFile)
+        let config = Self.loadConfig(configDirectory)
         let activeTheme = themeSwitcher.active(among: config.themes) ?? config.themes.first
         let store = WorkspaceStore(config: config, theme: activeTheme ?? ThemePair(ghostty: "", claude: ""))
         self.store = store
@@ -245,6 +246,12 @@ final class Composition: ObservableObject {
                 "stock": .integer(Int64(TerminalController.all.count)),
                 "workspaceRestorable": .bool(workspace.contains { $0.isRestorable }),
             ])
+        case ("terminal-config", _):
+            guard let config = ghostty.config.config else { return .null }
+            var fontSize: Float = 0
+            let key = "font-size"
+            _ = ghostty_config_get(config, &fontSize, key, UInt(key.utf8.count))
+            return .object(["fontSize": .number(Double(fontSize))])
         case ("open-unsaved-document", _):
             let project = ProjectID(rawValue: target)
             store.send(.open(project, .file(RepoPath(rawValue: "notes.md")), pin: true, origin: nil))
@@ -307,17 +314,17 @@ final class Composition: ObservableObject {
 
     // MARK: Config and icons
 
-    private static func loadConfig(_ file: URL) -> ResonantConfig {
+    private static func loadConfig(_ directory: URL) -> ResonantConfig {
         do {
-            return try ConfigLoader.load(from: file)
+            return try ConfigLoader.load(from: directory)
         } catch {
-            logger.error("Could not load \(file.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error("Could not load \(directory.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
             return ResonantConfig()
         }
     }
 
     func reloadConfig() {
-        let config = Self.loadConfig(configFile)
+        let config = Self.loadConfig(configDirectory)
         guard config != store.config else { return }
         close.reload(config) { [weak self] config in
             self?.send(.configReloaded(config))
