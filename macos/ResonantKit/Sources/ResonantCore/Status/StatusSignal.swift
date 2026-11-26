@@ -9,7 +9,3 @@ public enum StatusSignal: Equatable, Sendable {
     case viewed
     case setStatus(AgentStatus, detail: String?)
 }
-
-public func reduce(_ activity: Activity, _ signal: StatusSignal, visible: Bool) -> Activity {
-    activity
-}
