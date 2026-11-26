@@ -45,12 +45,30 @@ private struct MockMainWindow: View {
         ]
         return WorkspaceState(
             projects: projects,
-            tabs: [selected: tabs],
+            tabs: [selected: tabs].merging(otherTabs(projects)) { current, _ in current },
             selectedProject: selected,
             selectedTab: [selected: tabs[0].id],
             panels: [selected: PanelState(isOpen: false)],
             theme: theme == .oldestHouse ? WorkspaceFixtures.oldestHouse : WorkspaceFixtures.noctis
         )
+    }
+
+    /// The other rows' activity in the mock: athena-web needs input on 2 tabs, workspace idle on 1, live-trade working on 2,
+    /// Samsung idle on 1.
+    private func otherTabs(_ projects: [Project]) -> [ProjectID: [ResonantCore.Tab]] {
+        let rows: [(Int, AgentStatus, Int)] = [(1, .needsInput, 2), (2, .idle, 1), (3, .working, 2), (4, .idle, 1)]
+        return Dictionary(uniqueKeysWithValues: rows.map { index, status, count in
+            let project = projects[index].id
+            let tabs = (0..<count).map { position -> ResonantCore.Tab in
+                let next = UInt8(10 + index * 2 + position)
+                let agents = position == 0 && status != .idle ? [AgentInstance(
+                    key: AgentKey(rawValue: "\(next):1"), agent: "claude", generation: 1, sessionID: "mock-\(next)",
+                    activity: Activity(status: status)
+                )] : []
+                return ResonantCore.Tab(id: tabID(next), project: project, content: .terminal(TerminalSession(agents: agents)))
+            }
+            return (project, tabs)
+        })
     }
 
     private func project(_ name: String, color: String) -> Project {

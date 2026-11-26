@@ -4,29 +4,39 @@ import SwiftUI
 public struct ProjectIconView: View {
     private let project: Project
     private let image: Image?
+    private let size: CGFloat
     @Environment(\.chromeTheme) private var chrome
 
-    public init(project: Project, image: Image? = nil) {
+    /// `size` is 16 in sidebar rows and the add-project list, 24 in the collapsed rail.
+    public init(project: Project, image: Image? = nil, size: CGFloat = 16) {
         self.project = project
         self.image = image
+        self.size = size
     }
 
     public var body: some View {
         Group {
             if let image {
-                image.renderingMode(.original).resizable().scaledToFit()
+                image.renderingMode(.original).resizable().scaledToFill()
             } else {
                 Text(project.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1).uppercased())
-                    .font(.system(size: 11, weight: .semibold))
+                    // Mock: 10 pt at 16, 14 pt at 24.
+                    .font(.system(size: size / 2 + 2, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(chrome.surface.swiftUIColor)
+                    .foregroundStyle(Self.initialInk)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(chrome.accent.swiftUIColor)
+                    .background((project.color.themeColor ?? chrome.accent).swiftUIColor)
             }
         }
-        .frame(width: 18, height: 18)
+        .frame(width: size, height: size)
+        // Doubled because the clip keeps only the inner half: a 1 pt edge inside the mask.
+        .overlay { IconMask().stroke(Self.edge, lineWidth: 2) }
         .clipShape(IconMask())
         .accessibilityHidden(true)
     }
+
+    /// Both fixed across themes, like the brand colours: the tile sits on a bright project colour.
+    private static let initialInk = Color(.sRGB, red: 0x16 / 255, green: 0x11 / 255, blue: 0x0D / 255)
+    private static let edge = Color.white.opacity(0x1F / 255)
 }

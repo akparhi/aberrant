@@ -37,6 +37,9 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 .padding(.top, titleRowHeight)
                 .background(chrome.surface.swiftUIColor)
                 .overlay(alignment: .trailing) { verticalBorder }
+                .overlay(alignment: .topTrailing) {
+                    if !state.sidebarCollapsed { toggleSidebarButton }
+                }
 
             VStack(spacing: 0) {
                 titleRow
@@ -88,14 +91,36 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
 
     @ViewBuilder private var sidebar: some View {
         if state.sidebarCollapsed {
-            SidebarRailView(projects: state.projects, selectedProject: state.selectedProject,
+            SidebarRailView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                             onSelect: { dispatch(.selectProject($0)) }, onAddProject: onAddProject)
                 .frame(width: 72)
         } else {
-            SidebarView(projects: state.projects, selectedProject: state.selectedProject,
+            SidebarView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                         onSelect: { dispatch(.selectProject($0)) }, onAddProject: onAddProject)
                 .frame(width: 260, alignment: .leading)
         }
+    }
+
+    private var toggleSidebarButton: some View {
+        Button { dispatch(.toggleSidebar) } label: {
+            Image(systemName: "rectangle.lefthalf.filled")
+                .font(.system(size: 12))
+                .frame(width: 16, height: 16)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        .accessibilityLabel("Toggle Sidebar")
+        .help("Toggle Sidebar")
+        .padding(.top, 11)
+        .padding(.trailing, 14)
+    }
+
+    private var projectDetails: [ProjectID: ProjectRowView.Details] {
+        Dictionary(state.projects.map { project in
+            let tabs = state.tabs[project.id] ?? []
+            return (project.id, ProjectRowView.Details(tabCount: tabs.count, status: projectStatus(tabs)))
+        }, uniquingKeysWith: { first, _ in first })
     }
 
     private var tabStrip: some View {
