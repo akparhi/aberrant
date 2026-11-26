@@ -12,5 +12,6 @@ extension GalleryRegistry {
         + GalleryScene.sidebarRailScenes
         + GalleryScene.paletteScenes
         + GalleryScene.statusScenes
+        + GalleryScene.changesScenes
     )
 }
