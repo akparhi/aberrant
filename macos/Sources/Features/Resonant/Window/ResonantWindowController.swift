@@ -75,7 +75,13 @@ final class ResonantWindowController: BaseTerminalController {
 
     override func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
         // A nil answer makes AppKit create and keep its own manager, which then hides every tab's.
-        host.undoManager ?? contentUndo
+        host.undoManager ?? focusedEditorUndo(in: window) ?? contentUndo
+    }
+
+    /// The manager a focused editor records its typing in, so the window's Undo and the editor's are one stack.
+    private func focusedEditorUndo(in window: NSWindow) -> UndoManager? {
+        guard let editor = window.firstResponder as? NSTextView else { return nil }
+        return editor.delegate?.undoManager?(for: editor)
     }
 
     override func replaceSurfaceTree(
