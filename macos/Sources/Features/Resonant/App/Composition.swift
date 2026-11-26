@@ -255,6 +255,7 @@ final class Composition: ObservableObject {
                 "fontSize": .number(Double(fontSize)),
                 "launchers": .array(store.config.launchers.map { .string($0.name) }),
                 "shortcuts": .object(store.config.shortcuts.mapValues { .string($0) }),
+                "surface": surfaceFrame(),
             ])
         case ("open-unsaved-document", _):
             let project = ProjectID(rawValue: target)
@@ -270,6 +271,17 @@ final class Composition: ObservableObject {
     }
 
     /// Adds the tab without selecting it, as restore and a background tab do, so the host creates it hidden.
+    /// The focused terminal's frame in window points from the window's top-left, as `screencapture -l` crops it.
+    private func surfaceFrame() -> JSONRPC.Value {
+        guard let view = controller.focusedSurface, let window = view.window else { return .null }
+        let frame = view.convert(view.bounds, to: nil)
+        return .object([
+            "x": .number(frame.minX), "y": .number(window.frame.height - frame.maxY),
+            "width": .number(frame.width), "height": .number(frame.height),
+            "scale": .number(window.backingScaleFactor),
+        ])
+    }
+
     private func createHidden(_ id: TabID, _ content: ResonantCore.TabContent) {
         var state = store.state
         if store.tab(id) == nil {

@@ -1,7 +1,7 @@
 # Resonant's defaults. Resonant loads this file before ~/.config/resonant/config,
 # so any line you add there wins. Stock Ghostty never reads it.
 
-font-size = 13
+font-size = 16
 
 # Cmd+1 to Cmd+9 select projects, so upstream's tab bindings go.
 keybind = super+digit_1=unbind
@@ -25,6 +25,6 @@ keybind = super+9=unbind
 # Shift+Cmd+D opens Changes, so upstream's split-down binding goes.
 keybind = super+shift+d=unbind
 
-# The workspace insets terminal text 28 pt from the sides, 22 pt from the top and 18 pt from the bottom.
-window-padding-x = 28
-window-padding-y = 22,18
+# The workspace insets terminal text 10 pt from the sides and 6 pt from the top and bottom.
+window-padding-x = 10
+window-padding-y = 6
