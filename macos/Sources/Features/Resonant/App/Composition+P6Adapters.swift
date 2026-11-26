@@ -208,7 +208,7 @@ private final class ShownTab {
                     self?.set(\.codex, blocked)
                     return
                 }
-                for await list in ClaudeFiles.tail(url, parse: CodexPlan.parse(rollout:)) {
+                for await list in ClaudeFiles.tail(url, parse: { try CodexPlan.parse(rollout: $0) }) {
                     self?.set(\.codex, list.map { .available($0) } ?? .empty)
                 }
             }
@@ -271,14 +271,7 @@ private enum ClaudeFiles {
         let task = Task {
             switch source {
             case .taskFiles(let directory):
-                await taskFiles(directory, into: output)
-                // The directory went: its rows must not outlive it, so continue as the feed would choose afresh.
-                guard !Task.isCancelled else { break }
-                if let transcript = session.transcript {
-                    await transcriptLists(transcript, into: output)
-                } else {
-                    output.yield(TodoFeed.Snapshot(state: .unavailable))
-                }
+                await taskFiles(directory, transcript: session.transcript, into: output)
             case .transcript(let url):
                 await transcriptLists(url, into: output)
             }
@@ -292,11 +285,30 @@ private enum ClaudeFiles {
         for await list in lists { output.yield(TodoFeed.Snapshot(state: list.map { .available($0) } ?? .empty)) }
     }
 
-    /// Ends when the directory goes.
-    private static func taskFiles(_ directory: URL, into output: AsyncStream<TodoFeed.Snapshot>.Continuation) async {
+    /// While the directory is gone, shows what the feed would choose afresh, so its rows never outlive it. The feed
+    /// keeps this source selected, so the files show again here when the directory returns.
+    private static func taskFiles(
+        _ directory: URL, transcript: URL?, into output: AsyncStream<TodoFeed.Snapshot>.Continuation
+    ) async {
+        var fallback: Task<Void, Never>?
+        defer { fallback?.cancel() }
         do {
             for try await snapshot in ClaudeTaskWatcher(directory: directory).updates() {
-                guard case .present(let files) = snapshot else { return }
+                guard case .present(let files) = snapshot else {
+                    if fallback == nil {
+                        fallback = Task {
+                            if let transcript {
+                                await transcriptLists(transcript, into: output)
+                            } else {
+                                output.yield(TodoFeed.Snapshot(state: .unavailable))
+                            }
+                        }
+                    }
+                    continue
+                }
+                fallback?.cancel()
+                await fallback?.value
+                fallback = nil
                 // A file caught mid-write fails to parse and is read again on its next event.
                 let items = files.compactMap { try? ClaudeTaskFiles.parse(Data(contentsOf: $0)) }.sorted {
                     ($0.id.count, $0.id) < ($1.id.count, $1.id)
