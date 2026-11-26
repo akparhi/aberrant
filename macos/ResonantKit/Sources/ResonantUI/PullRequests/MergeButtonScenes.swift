@@ -45,7 +45,7 @@ extension GalleryScene {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.system(size: 12))
-                .foregroundStyle(theme.chrome.prViewerFaint.swiftUIColor)
+                .foregroundStyle(theme.chrome.faintForeground.swiftUIColor)
                 .frame(height: 15)
             content()
         }

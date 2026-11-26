@@ -4,14 +4,14 @@ import ResonantCore
 public struct PaletteCommand: Identifiable {
     public let command: ResonantCommand
     public let title: String
-    public let shortcutKeys: [String]?
+    public let shortcut: String?
 
     public var id: ResonantCommand { command }
 
     public static func all(in config: ResonantConfig) -> [Self] {
         ResonantCommand.all(in: config).map { command in
             Self(command: command, title: title(for: command, in: config),
-                 shortcutKeys: config.shortcuts[command.id].flatMap(shortcutKeys(for:)))
+                 shortcut: config.shortcuts[command.id].flatMap(shortcut(for:)))
         }
     }
 
@@ -37,18 +37,34 @@ public struct PaletteCommand: Identifiable {
         }
     }
 
-    private static func shortcutKeys(for binding: String) -> [String]? {
+    /// A Ghostty trigger such as `shift+super+e`, drawn the way macOS menus draw it: `⇧⌘E`.
+    private static func shortcut(for binding: String) -> String? {
         let keys = binding.split(separator: "+", omittingEmptySubsequences: false)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        guard !keys.isEmpty, keys.allSatisfy({ !$0.isEmpty }) else { return nil }
-        return keys.map { key in
-            switch key.lowercased() {
-            case "super", "cmd", "command": "Cmd"
-            case "ctrl", "control": "Ctrl"
-            case "alt", "opt", "option": "Option"
-            case "shift": "Shift"
-            default: key.count == 1 ? key.uppercased() : key.replacingOccurrences(of: "_", with: " ").capitalized
-            }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        guard let key = keys.last, keys.allSatisfy({ !$0.isEmpty }) else { return nil }
+        let modifiers = Set(keys.dropLast())
+        let glyphs = [(["ctrl", "control"], "⌃"), (["alt", "opt", "option"], "⌥"), (["shift"], "⇧"),
+                      (["super", "cmd", "command"], "⌘")]
+            .filter { names, _ in !modifiers.isDisjoint(with: names) }
+            .map { _, glyph in glyph }
+        return glyphs.joined() + keyGlyph(key)
+    }
+
+    private static func keyGlyph(_ key: String) -> String {
+        switch key {
+        case "enter", "return": "↩"
+        case "escape": "⎋"
+        case "backspace": "⌫"
+        case "delete": "⌦"
+        case "tab": "⇥"
+        case "space": "Space"
+        case "arrow_up": "↑"
+        case "arrow_down": "↓"
+        case "arrow_left": "←"
+        case "arrow_right": "→"
+        case _ where key.hasPrefix("digit_"): String(key.dropFirst("digit_".count))
+        case _ where key.count == 1: key.uppercased()
+        default: key.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
 }

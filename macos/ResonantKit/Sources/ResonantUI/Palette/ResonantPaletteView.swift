@@ -40,18 +40,18 @@ public struct ResonantPaletteView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 14, height: 14)
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 .accessibilityHidden(true)
             TextField("", text: $query)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13))
+                .textStyle(.input)
                 .foregroundStyle(chrome.foreground.swiftUIColor)
                 .tint(chrome.accent.swiftUIColor)
                 // AppKit draws a TextField prompt in system grey whatever colour it is given.
                 .overlay(alignment: .leading) {
                     if query.isEmpty {
                         Text("Search commands…")
-                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                            .foregroundStyle(chrome.faintForeground.swiftUIColor)
                             .allowsHitTesting(false)
                     }
                 }
@@ -59,8 +59,8 @@ public struct ResonantPaletteView: View {
                 .focused($searchFocused)
                 .onSubmit { if let entry = matches.first { onCommand(entry.command) } }
             Text("esc")
-                .font(.system(size: 11))
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .textStyle(.detail)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
         }
         .padding(.horizontal, 14)
         .frame(height: 42)
@@ -71,7 +71,7 @@ public struct ResonantPaletteView: View {
         let entries = matches
         if entries.isEmpty {
             Text("No matching commands")
-                .font(.system(size: 13))
+                .textStyle(.input)
                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 10 + Self.listInset)
@@ -103,15 +103,15 @@ public struct ResonantPaletteView: View {
         Button { onCommand(entry.command) } label: {
             HStack(spacing: 10) {
                 Text(entry.title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
+                    .textStyle(.projectName)
+                    .foregroundStyle((isSelected ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if let keys = entry.shortcutKeys {
-                    Text(keys.joined(separator: " + "))
-                        .font(.system(size: 11))
+                if let shortcut = entry.shortcut {
+                    Text(verbatim: shortcut)
+                        .textStyle(.detail)
                         .tracking(0.4)
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .foregroundStyle((isSelected ? chrome.mutedForeground : chrome.faintForeground).swiftUIColor)
                 }
             }
             .padding(.horizontal, 10)

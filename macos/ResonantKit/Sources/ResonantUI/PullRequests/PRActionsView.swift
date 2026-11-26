@@ -42,7 +42,7 @@ public struct PRActionsView: View {
                         Spacer(minLength: 8)
                         Button(action: onReadyForReview) {
                             Text("Ready for review")
-                                .font(.system(size: 12, weight: .semibold))
+                                .textStyle(.bodyStrong)
                                 .foregroundStyle(chrome.background.swiftUIColor)
                                 .padding(.horizontal, 12)
                                 .frame(height: 28)
@@ -83,8 +83,8 @@ public struct PRActionsView: View {
                     .foregroundStyle(chrome.success.swiftUIColor)
                     .accessibilityHidden(true)
                 Text("Approve")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(chrome.prViewerSecondary.swiftUIColor)
+                    .textStyle(.control)
+                    .foregroundStyle(chrome.foreground.swiftUIColor)
             }
             .padding(.horizontal, 10)
             .frame(height: 28)

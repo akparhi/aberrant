@@ -39,7 +39,7 @@ public struct PRFileDiffView: View {
                 DiffTextView(diff: diff)
             case .message(let message):
                 Text(message)
-                    .font(.system(size: 12))
+                    .textStyle(.body)
                     .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -83,23 +83,23 @@ public struct PRFileDiffHeader: View {
             HStack(spacing: 8) {
                 if !directory.isEmpty {
                     Text(verbatim: directory)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .textStyle(.tab)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .truncationMode(.head)
                 }
                 Text(verbatim: name)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
+                    .textStyle(.tabActive)
+                    .foregroundStyle(chrome.strongForeground.swiftUIColor)
                     .layoutPriority(1)
             }
             .lineLimit(1)
             .help(file.path.rawValue)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            PRLineCounts(additions: file.additions, deletions: file.deletions, size: 11.5)
+            PRLineCounts(additions: file.additions, deletions: file.deletions, style: .monoSecondary)
             Text("\(fileNumber) of \(fileCount) files · \(viewedCount) viewed")
-                .font(.system(size: 11.5))
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .textStyle(.secondary)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

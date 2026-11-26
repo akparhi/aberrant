@@ -1,7 +1,10 @@
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "../..");
-const shortcutFiles = new Set(["ResonantMenu.swift", "ShortcutTooltip.swift"]);
+const shortcutFiles = new Set([
+  "ResonantMenu.swift", "ShortcutTooltip.swift", "PaletteCommandSource.swift", "ResonantPaletteView.swift",
+  "PaletteTests.swift",
+]);
 const swiftTokens = /(?<comment>\/\/[^\n]*|\/\*)|(?<literal>(?<hashes>#+)(?<quote>"""|")[\s\S]*?\k<quote>\k<hashes>|"""[\s\S]*?"""|"(?:\\[\s\S]|[^"\\\n])*")|[A-Za-z_][\w]*|[(){}\[\]]|\S/g;
 const modifierGlyph = /[⌘⇧⌥⌃]|\\#*u\{(?:2318|21e7|2325|2303)\}/i;
 

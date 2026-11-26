@@ -16,7 +16,7 @@ private struct PRBannerGallery: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(hasNewCommits ? "Head moved" : "Head unchanged")
                         .font(.system(size: 12))
-                        .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .padding(.horizontal, 12)
                     PRHeadBanner(hasNewCommits: hasNewCommits, onReload: {})
                     Text("Pull request summary")

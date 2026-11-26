@@ -59,12 +59,11 @@ private struct PRListRow: View {
                 if let request {
                     PRNumberLabel(state: request.summary.state, number: link.ref.number)
                     Text(request.summary.title)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                        .textStyle(.tabActive)
+                        .foregroundStyle(chrome.strongForeground.swiftUIColor)
                 } else {
                     Text(verbatim: "#\(link.ref.number)")
-                        .font(.system(size: 10, weight: .semibold))
-                        .tracking(0.1)
+                        .textStyle(.prNumber)
                         .foregroundStyle(chrome.foreground.swiftUIColor)
                 }
             }
@@ -78,12 +77,13 @@ private struct PRListRow: View {
                         .frame(width: 12, height: 12)
                         .accessibilityHidden(true)
                     Text(request.summary.headBranch)
-                        .font(.system(size: 11, design: .monospaced))
+                        .textStyle(.monoDetail)
                 } else {
-                    Text("Details unavailable").font(.system(size: 11))
+                    Text("Details unavailable").textStyle(.detail)
                 }
             }
             .frame(height: 15)
+            .foregroundStyle(chrome.faintForeground.swiftUIColor)
 
             HStack(spacing: 0) {
                 checks.fixedSize()
@@ -114,10 +114,10 @@ private struct PRListRow: View {
         case .created: "Created in session"
         }
         return Text(title)
-            .font(.system(size: 10, weight: .medium))
+            .textStyle(.linkSource)
             .padding(.horizontal, 6)
             .frame(height: 16)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 4))
+            .background(chrome.wash.swiftUIColor, in: RoundedRectangle(cornerRadius: 4))
             .fixedSize()
     }
 
@@ -125,7 +125,7 @@ private struct PRListRow: View {
     private var checks: some View {
         if let request {
             if request.checks.isEmpty {
-                Text("No checks").font(.system(size: 11))
+                Text("No checks").textStyle(.detail)
             } else {
                 let counts = Dictionary(grouping: request.checks, by: \.state).mapValues(\.count)
                 let items = [
@@ -142,7 +142,7 @@ private struct PRListRow: View {
                             .foregroundStyle(item.color.swiftUIColor)
                             .accessibilityHidden(true)
                         Text(item.status == items.last?.status ? item.label : "\(item.label) ·")
-                            .font(.system(size: 11))
+                            .textStyle(.detail)
                     }
                 }
             }

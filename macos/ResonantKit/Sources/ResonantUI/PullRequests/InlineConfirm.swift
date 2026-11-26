@@ -41,7 +41,7 @@ public struct InlineConfirm: View {
             }
             .buttonStyle(.plain)
         }
-        .font(.system(size: 12, weight: .medium))
+        .textStyle(.control)
         .fixedSize()
     }
 }

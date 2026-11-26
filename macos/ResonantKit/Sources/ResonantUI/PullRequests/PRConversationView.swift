@@ -22,8 +22,8 @@ public struct PRConversationView: View {
             PRSectionHeading(title: "Conversation", count: comments.count)
             if comments.isEmpty {
                 Text("No comments yet.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                    .textStyle(.body)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
             }
             ForEach(comments) { comment in
                 commentRow(comment)
@@ -44,7 +44,7 @@ public struct PRConversationView: View {
                 .background(alignment: .topLeading) {
                     if draft.text.isEmpty {
                         Text("Leave a comment")
-                            .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                            .foregroundStyle(chrome.faintForeground.swiftUIColor)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
@@ -53,8 +53,8 @@ public struct PRConversationView: View {
                 Spacer(minLength: 0)
                 Button { draft.submit(to: onSubmit) } label: {
                     Text("Comment")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(chrome.prViewerSecondary.swiftUIColor)
+                        .textStyle(.detailMedium)
+                        .foregroundStyle(chrome.foreground.swiftUIColor)
                         .padding(.horizontal, 10)
                         .frame(height: 24)
                         .background(chrome.raised.swiftUIColor, in: .rect(cornerRadius: 5))
@@ -63,7 +63,7 @@ public struct PRConversationView: View {
                 .buttonStyle(.plain)
             }
         }
-        .font(.system(size: 12))
+        .textStyle(.body)
         .padding(10)
         .background(chrome.background.swiftUIColor, in: .rect(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(chrome.border.swiftUIColor))
@@ -72,7 +72,8 @@ public struct PRConversationView: View {
     private func commentRow(_ comment: PullRequestComment) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Circle()
-                .fill(chrome.merged.swiftUIColor)
+                // yagni: closest token to the mock avatar #c08ae0 until MP-01 adds avatarPlaceholder or avatars load.
+                .fill(chrome.untracked.swiftUIColor)
                 .frame(width: 18, height: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
@@ -84,13 +85,13 @@ public struct PRConversationView: View {
                             Text("Unknown author")
                         }
                     }
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
+                    .textStyle(.groupLabel)
+                    .foregroundStyle(chrome.strongForeground.swiftUIColor)
                     TimelineView(.everyMinute) { _ in
                         Text(verbatim: Self.age(of: comment.createdAt, now: .now))
                     }
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                    .textStyle(.caption)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     .help(comment.createdAt.formatted(date: .abbreviated, time: .shortened))
                 }
                 .lineLimit(1)

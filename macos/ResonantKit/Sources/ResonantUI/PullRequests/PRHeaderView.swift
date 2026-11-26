@@ -30,10 +30,9 @@ public struct PRHeaderView: View {
             }
             .frame(height: 24)
             Text(verbatim: request.summary.title)
-                .font(.system(size: 13.5, weight: .semibold))
-                .lineSpacing(2)
+                .textStyle(.prTitle)
                 .padding(.vertical, 1)
-                .foregroundStyle(chrome.foreground.swiftUIColor)
+                .foregroundStyle(chrome.strongForeground.swiftUIColor)
                 .lineLimit(2)
                 .help(request.summary.title)
                 .fixedSize(horizontal: false, vertical: true)
@@ -42,7 +41,7 @@ public struct PRHeaderView: View {
             branches
             changes
         }
-        .font(.system(size: 11))
+        .textStyle(.detail)
         .padding(.horizontal, 12)
         .padding(.top, 10)
         .padding(.bottom, 8)
@@ -66,16 +65,15 @@ public struct PRHeaderView: View {
                 .foregroundStyle(state.tint.swiftUIColor)
                 .accessibilityHidden(true)
             Text("#\(request.summary.ref.number.formatted(.number.grouping(.never)))")
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.1)
+                .textStyle(.prNumber)
                 .monospacedDigit()
-                .foregroundStyle(chrome.prViewerSecondary.swiftUIColor)
+                .foregroundStyle(chrome.foreground.swiftUIColor)
         }
     }
 
     private var stateBadge: some View {
         Text(request.summary.state.rawValue.capitalized)
-            .font(.system(size: 10, weight: .semibold))
+            .textStyle(.countBadge)
             .foregroundStyle(state.tint.swiftUIColor)
             .padding(.horizontal, 6)
             .frame(height: 16)
@@ -89,15 +87,15 @@ public struct PRHeaderView: View {
             Image(systemName: "arrow.triangle.branch")
                 .font(.system(size: 10))
                 .frame(width: 12, height: 12)
-                .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
             Text(verbatim: head)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: "→")
-                .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
             Text(verbatim: base)
         }
-        .font(.system(size: 11, design: .monospaced))
+        .textStyle(.monoDetail)
         .lineLimit(1)
         .frame(height: 15)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
@@ -111,26 +109,27 @@ public struct PRHeaderView: View {
         return HStack(spacing: 6) {
             if let author = request.summary.author {
                 Circle()
-                    .fill(chrome.merged.swiftUIColor)
+                    // yagni: closest token to the mock avatar #c08ae0 until MP-01 adds avatarPlaceholder or avatars load.
+                    .fill(chrome.untracked.swiftUIColor)
                     .frame(width: 14, height: 14)
                     .accessibilityHidden(true)
                 Text(verbatim: author)
                     .lineLimit(1)
                 Text("·")
-                    .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     .accessibilityHidden(true)
             }
             Text("+\(size.additions)")
-                .font(.system(size: 11, design: .monospaced))
+                .textStyle(.monoDetail)
                 .foregroundStyle(chrome.success.swiftUIColor)
                 .accessibilityLabel("\(size.additions) lines added")
             Text("−\(size.deletions)")
-                .font(.system(size: 11, design: .monospaced))
+                .textStyle(.monoDetail)
                 .foregroundStyle(chrome.danger.swiftUIColor)
                 .accessibilityLabel("\(size.deletions) lines removed")
             Text(size.fileCount == 1 ? "· 1 file" : "· \(size.fileCount) files")
                 .lineLimit(1)
-                .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
         }
         .frame(height: 15)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)

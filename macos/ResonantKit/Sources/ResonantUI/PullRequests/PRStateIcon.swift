@@ -18,7 +18,7 @@ public struct PRStateIcon: View {
     public var body: some View {
         let (name, tint): (String, ThemeColor) = switch state {
         case .open: ("git-pull-request", chrome.success)
-        case .draft: ("git-pull-request-draft", chrome.mutedForeground)
+        case .draft: ("git-pull-request-draft", chrome.faintForeground)
         case .merged: ("git-merge", chrome.merged)
         case .closed: ("git-pull-request-closed", chrome.danger)
         }
@@ -42,8 +42,7 @@ struct PRNumberLabel: View {
         HStack(spacing: 2) {
             PRStateIcon(state: state)
             Text(verbatim: "#\(number)")
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.1)
+                .textStyle(.prNumber)
                 .foregroundStyle(numberColor.swiftUIColor)
                 .fixedSize()
         }

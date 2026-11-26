@@ -16,7 +16,7 @@ public struct PRChecksView: View {
             PRSectionHeading(title: "Checks", count: checks.count)
             if checks.isEmpty {
                 Text("No checks reported")
-                    .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
             }
             ForEach(checks) { check in
                 let status = presentation(for: check.state)
@@ -27,19 +27,19 @@ public struct PRChecksView: View {
                         .foregroundStyle(status.color.swiftUIColor)
                         .accessibilityHidden(true)
                     Text(verbatim: check.name)
-                        .foregroundStyle(chrome.prViewerSecondary.swiftUIColor)
+                        .foregroundStyle(chrome.foreground.swiftUIColor)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(status.label)
-                        .font(.system(size: 11))
-                        .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                        .textStyle(.detail)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .fixedSize()
                 }
                 .frame(height: 24)
                 .accessibilityElement(children: .combine)
             }
         }
-        .font(.system(size: 12))
+        .textStyle(.body)
     }
 
     private func presentation(for state: PullRequestCheck.State) -> (label: LocalizedStringKey, symbol: String, color: ThemeColor) {
@@ -47,7 +47,7 @@ public struct PRChecksView: View {
         case .passed: ("passed", "checkmark.circle.fill", chrome.success)
         case .failed: ("failed", "xmark.circle.fill", chrome.danger)
         case .pending: ("running", "circle.lefthalf.filled", chrome.attention)
-        case .skipped: ("skipped", "minus.circle.fill", chrome.prViewerFaint)
+        case .skipped: ("skipped", "minus.circle.fill", chrome.faintForeground)
         }
     }
 }

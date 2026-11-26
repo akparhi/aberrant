@@ -34,12 +34,12 @@ public struct PRCodeView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 Text("Files")
-                    .font(.system(size: 11, weight: .semibold))
+                    .textStyle(.detailStrong)
                     .accessibilityAddTraits(.isHeader)
                 Text("\(files.filter(\.isViewed).count) / \(fileCount) viewed")
-                    .font(.system(size: 11))
+                    .textStyle(.detail)
             }
-            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            .foregroundStyle(chrome.faintForeground.swiftUIColor)
             .padding(.horizontal, 12)
             .frame(height: 26)
             .padding(.top, 8)
@@ -48,7 +48,7 @@ public struct PRCodeView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if files.isEmpty && !hasMore {
                         Text("No changed files")
-                            .font(.system(size: 12))
+                            .textStyle(.body)
                             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                             .padding(.horizontal, 12)
                             .frame(height: 28)
@@ -59,7 +59,7 @@ public struct PRCodeView: View {
                     if hasMore {
                         Button("Load more files", action: onLoadMore)
                             .buttonStyle(.plain)
-                            .font(.system(size: 12))
+                            .textStyle(.body)
                             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                             .padding(.horizontal, 12)
                             .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
@@ -86,12 +86,12 @@ public struct PRCodeView: View {
             } label: {
                 HStack(spacing: 8) {
                     Text(verbatim: file.path.directoryAndName.name)
-                        .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
-                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                        .textStyle(isSelected ? .bodyStrong : .body)
+                        .foregroundStyle((isSelected ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    PRLineCounts(additions: file.additions, deletions: file.deletions, size: 10.5)
+                    PRLineCounts(additions: file.additions, deletions: file.deletions, style: .monoCaption)
                 }
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
@@ -120,7 +120,7 @@ private struct ViewedTickStyle: ToggleStyle {
                 .scaledToFit()
                 .frame(width: 10, height: 10)
                 .frame(width: 13, height: 13)
-                .foregroundStyle((configuration.isOn ? chrome.success : chrome.mutedForeground).swiftUIColor)
+                .foregroundStyle((configuration.isOn ? chrome.success : chrome.faintForeground).swiftUIColor)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -132,7 +132,7 @@ private struct ViewedTickStyle: ToggleStyle {
 struct PRLineCounts: View {
     let additions: Int
     let deletions: Int
-    let size: CGFloat
+    let style: TextStyle
     @Environment(\.chromeTheme) private var chrome
 
     var body: some View {
@@ -140,7 +140,7 @@ struct PRLineCounts: View {
             Text(verbatim: "+\(additions)").foregroundStyle(chrome.success.swiftUIColor)
             Text(verbatim: "−\(deletions)").foregroundStyle(chrome.danger.swiftUIColor)
         }
-        .font(.system(size: size, design: .monospaced))
+        .textStyle(style)
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(additions) additions, \(deletions) deletions")

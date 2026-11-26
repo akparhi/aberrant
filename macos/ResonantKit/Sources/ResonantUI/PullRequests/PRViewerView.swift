@@ -120,8 +120,8 @@ public struct PRViewerView: View {
                         .accessibilityLabel("\(request.changes.fileCount) changed files")
                 }
             }
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle((selected ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
+            .textStyle(.control)
+            .foregroundStyle((selected ? chrome.strongForeground : chrome.mutedForeground).swiftUIColor)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
@@ -142,12 +142,12 @@ struct PRCountBadge: View {
 
     var body: some View {
         Text(count, format: .number)
-            .font(.system(size: 10, weight: .semibold))
+            .textStyle(.countBadge)
             .monospacedDigit()
-            .foregroundStyle((emphasized ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
+            .foregroundStyle((emphasized ? chrome.strongForeground : chrome.mutedForeground).swiftUIColor)
             .padding(.horizontal, 5)
             .frame(height: 15)
-            .background(chrome.prViewerSubtleFill.swiftUIColor, in: .rect(cornerRadius: 4))
+            .background(chrome.wash.swiftUIColor, in: .rect(cornerRadius: 4))
     }
 }
 
@@ -159,9 +159,9 @@ struct PRSectionHeading: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .textStyle(.detailStrong)
                 .frame(height: 13)
-                .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
             if let count {
                 PRCountBadge(count: count)
             }
@@ -169,11 +169,4 @@ struct PRSectionHeading: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
-}
-
-// yagni: closest existing tokens until MP-01 adds these; see .tmp/coord/parity/token-requests.tsv (MP-11).
-extension ChromeTheme {
-    var prViewerFaint: ThemeColor { mutedForeground }
-    var prViewerSecondary: ThemeColor { foreground }
-    var prViewerSubtleFill: ThemeColor { raised }
 }
