@@ -1,0 +1,2 @@
+{"type":"item.started","item":{"id":"item_2","type":"mcp_tool_call","server":"pb03","tool":"check_proof","arguments":{"nonce":"9866c33d-a9e6-41a2-acc9-889fc537ca58"},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_2","type":"mcp_tool_call","server":"pb03","tool":"check_proof","arguments":{"nonce":"9866c33d-a9e6-41a2-acc9-889fc537ca58"},"result":null,"error":{"message":"MCP tool call requires approval, but approval policy is never"},"status":"failed"}}

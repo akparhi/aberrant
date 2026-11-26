@@ -1,0 +1,4 @@
+{"mode":"mcp","pid":41388,"ppid":41355,"env":{"RESONANT_TAB_ID":null,"RESONANT_TAB_TOKEN":null,"RESONANT_SOCKET":null,"CODEX_THREAD_ID":null},"proof":"395d1185-5857-431e-8ea2-b368427bdb8d"}
+{"mode":"mcp","pid":41645,"ppid":41638,"env":{"RESONANT_TAB_ID":"pb03-tab-b","RESONANT_TAB_TOKEN":"pb03-fake-token","RESONANT_SOCKET":"/tmp/pb03-fake.sock","CODEX_THREAD_ID":null},"proof":"9866c33d-a9e6-41a2-acc9-889fc537ca58"}
+{"mode":"mcp","pid":41914,"ppid":41910,"env":{"RESONANT_TAB_ID":"pb03-tab-r","RESONANT_TAB_TOKEN":"pb03-fake-token","RESONANT_SOCKET":"/tmp/pb03-fake.sock","CODEX_THREAD_ID":null},"proof":"a8b62c4e-eb3c-4699-85e8-f7a285111870"}
+{"mode":"mcp","pid":41847,"ppid":41808,"env":{"RESONANT_TAB_ID":"pb03-tab-tui","RESONANT_TAB_TOKEN":"pb03-fake-token","RESONANT_SOCKET":"/tmp/pb03-fake.sock","CODEX_THREAD_ID":null},"proof":"341245e0-c13e-43b7-80c8-dccf2322382c"}
