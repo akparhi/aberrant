@@ -31,6 +31,12 @@ function ancestors(pid: number) {
   return chain;
 }
 
+/** The working directory of `pid`, as `lsof` reports it. */
+function cwdOf(pid: number) {
+  const out = Bun.spawnSync(["/usr/sbin/lsof", "-a", "-p", String(pid), "-d", "cwd", "-Fn"]).stdout.toString();
+  return realpathSync(out.split("\n").find(line => line.startsWith("n"))!.slice(1));
+}
+
 /** Every process on the tty of `pid`, as `ps` names them. */
 function ttyProcesses(pid: number) {
   const tty = Bun.spawnSync(["/bin/ps", "-o", "tty=", "-p", String(pid)]).stdout.toString().trim();
@@ -64,6 +70,9 @@ async function main() {
     const agents = { claude: mail("claude"), claudeCua: mail("claude-cua"), codex: mail("codex"), exec: mail("exec") };
     const execClaude = mail("exec-claude");
     const agentDir = join(instance.home, "state/agent");
+    const longLineRan = join(instance.home, "long-line-ran");
+    // Longer than the 1024-byte line a tty holds before the shell's line editor takes over.
+    const longLine = `: ${"x".repeat(1500)}; touch '${longLineRan}'`;
 
     await instance.withControl(async ({ call }) => {
       const ws = workspace(call, "p2-accept-launch");
@@ -75,13 +84,14 @@ async function main() {
           { name: "Fake Codex", run: agentRun(bin.dir, "codex", agents.codex.mailbox) },
           { name: "Exec Codex", run: agentRun(bin.dir, "codex", agents.exec.mailbox), mode: "exec" },
           { name: "Exec Claude", run: agentRun(bin.dir, "claude", execClaude.mailbox), mode: "exec", computerUse: false },
+          { name: "Long Line", run: longLine },
         ],
       }, ws, project);
       const tabs = {
         claude: await ws.newTab(project, "fake-claude"), claudeCua: await ws.newTab(project, "fake-claude-cua"),
         codex: await ws.newTab(project, "fake-codex"), exec: await ws.newTab(project, "exec-codex"),
         execClaude: await ws.newTab(project, "exec-claude"),
-        plain: await ws.newTab(project),
+        plain: await ws.newTab(project), longLine: await ws.newTab(project, "long-line"),
       };
       const ready: Record<keyof typeof agents, Ready> = {
         claude: await agents.claude.ready(), claudeCua: await agents.claudeCua.ready(),
@@ -127,7 +137,9 @@ async function main() {
       const shellDepth = (chain: string[]) => chain.findIndex(comm => comm.includes("Ghostty.app"));
       process.stdout.write(`typed launcher ancestry: ${typedChain.slice(0, shellDepth(typedChain) + 1).join(" < ")}\n`);
       process.stdout.write(`exec launcher ancestry: ${execChain.slice(0, shellDepth(execChain) + 1).join(" < ")}\n`);
-      const loginShells = (chain: string[]) => chain.slice(0, shellDepth(chain)).filter(comm => comm.startsWith("-")).length;
+      // An exec launcher runs under `/bin/sh -c`, which Ghostty starts as a login shell; only the user's shell is interactive.
+      const userShell = `-${process.env.SHELL ?? "/bin/zsh"}`;
+      const loginShells = (chain: string[]) => chain.slice(0, shellDepth(chain)).filter(comm => comm === userShell).length;
       assert.equal(loginShells(typedChain), 1, "a typed launcher runs inside the tab's interactive login shell");
       assert.equal(loginShells(execChain), 0, "an exec launcher runs as the surface's command with no interactive login shell");
       assert.deepEqual(codexLaunch(ready.exec.argv), codex, "an exec launcher gets the same expanded flags");
@@ -140,6 +152,35 @@ async function main() {
       const plain = ttyProcesses(plainPid);
       assert.ok(plain.every(isShell), `a plain tab runs only its shell: ${plain.join(", ")}`);
       pass("5 plain tab", `a tab with no launcher types nothing; its tty holds only ${[...new Set(plain)].join(", ")}`);
+
+      assert.equal(cwdOf(plainPid), realpathSync(projectDir), "a plain tab's shell starts in the project's directory");
+      await ws.selectTab(tabs.plain);
+      // The shown tab's surface takes focus a moment after the switch; split-right needs it.
+      for (let attempt = 0; ; attempt++) {
+        const split = await ws.perform("split-right").then(() => true, (error: Error) => {
+          if (attempt >= 50) throw error;
+          return false;
+        });
+        if (split) break;
+        await Bun.sleep(100);
+      }
+      const splitPid = await (async () => {
+        for (let attempt = 0; attempt < 100; attempt++) {
+          const surfaces = ((await ws.perform("state")) as { tabs: Record<string, { surfaces: { pid: number }[] }> })
+            .tabs[tabs.plain]!.surfaces;
+          if (surfaces.length === 2 && surfaces.every(surface => surface.pid > 0)) return surfaces[1]!.pid;
+          await Bun.sleep(100);
+        }
+        throw new Error("the split's surface never reported a pid");
+      })();
+      assert.equal(cwdOf(splitPid), realpathSync(projectDir), "a split of a project tab starts in the project's directory");
+      pass("10 shell cwd", "a plain tab's shell and a split of it start in the project's directory");
+
+      for (let attempt = 0; !existsSync(longLineRan); attempt++) {
+        assert.ok(attempt < 200, `a ${longLine.length}-byte launcher line runs`);
+        await Bun.sleep(50);
+      }
+      pass("11 long line", `a ${longLine.length}-byte launcher, past the tty's 1024-byte line, still runs`);
 
       const files = readdirSync(agentDir);
       const tokens = Object.values(ready).map(entry => entry.env.RESONANT_TAB_TOKEN!);
@@ -209,12 +250,13 @@ async function restoredLauncherTypesNothing() {
       await Bun.sleep(3_000);
       assert.ok(!existsSync(marker), "the restored launcher tab did not run its launcher");
       assert.ok(ttyProcesses(pid).every(isShell), "the restored tab's tty holds only its shell");
+      assert.equal(cwdOf(pid), realpathSync(projectDir), "the restored tab's shell starts in the project's directory");
       await ws.newTab(project, "marker");
       for (let attempt = 0; !existsSync(marker); attempt++) {
         assert.ok(attempt < 200, "a new tab with the same launcher runs it");
         await Bun.sleep(50);
       }
-      pass("8 restore", "a launcher tab restored from workspace.json types nothing in 3 s, while a new tab with the " +
+      pass("8 restore", "a launcher tab restored from workspace.json opens in its project and types nothing in 3 s, while a new tab with the " +
         "same launcher runs it");
       await ws.perform("quit");
     });
