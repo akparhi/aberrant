@@ -62,10 +62,9 @@ public struct PaletteCommand: Identifiable {
         case "arrow_down": "↓"
         case "arrow_left": "←"
         case "arrow_right": "→"
-        default:
-            if key.hasPrefix("digit_") { String(key.dropFirst("digit_".count)) }
-            else if key.count == 1 { key.uppercased() }
-            else { key.replacingOccurrences(of: "_", with: " ").capitalized }
+        case _ where key.hasPrefix("digit_"): String(key.dropFirst("digit_".count))
+        case _ where key.count == 1: key.uppercased()
+        default: key.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
 }
