@@ -1,5 +1,50 @@
+import AppKit
 import Foundation
 import ResonantUI
+
+private func hasVisiblePixels(_ png: Data) -> Bool {
+    guard let image = NSBitmapImageRep(data: png)?.cgImage else { return false }
+    let width = image.width
+    let height = image.height
+    let bytesPerPixel = 4
+    let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    guard let context = CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8,
+        bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: bitmapInfo
+    ), let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return false }
+    context.setBlendMode(.copy)
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    for row in 0..<height {
+        let rowOffset = row * context.bytesPerRow
+        for column in 0..<width where pixels[rowOffset + column * bytesPerPixel + 3] != 0 {
+            return true
+        }
+    }
+    return false
+}
+
+@MainActor
+private func checkAll(_ registry: GalleryRegistry) -> Int32 {
+    var status: Int32 = 0
+    for scene in registry.names.compactMap({ registry[$0] }) {
+        for theme in GalleryTheme.allCases {
+            let label = "\(scene.name) (\(theme.rawValue))"
+            let failure: String
+            do {
+                if hasVisiblePixels(try GalleryRenderer.png(for: scene, theme: theme)) {
+                    print("Rendered \(label)")
+                    continue
+                }
+                failure = "rendered no visible pixels"
+            } catch {
+                failure = error.localizedDescription
+            }
+            FileHandle.standardError.write(Data("resonant-gallery: \(label): \(failure)\n".utf8))
+            status = 1
+        }
+    }
+    return status
+}
 
 @MainActor
 private func run(_ arguments: [String]) throws -> Int32 {
@@ -8,8 +53,11 @@ private func run(_ arguments: [String]) throws -> Int32 {
         print(registry.names.joined(separator: "\n"))
         return 0
     }
+    if arguments == ["--check-all"] {
+        return checkAll(registry)
+    }
     guard (1...2).contains(arguments.count), let name = arguments.first, let scene = registry[name] else {
-        FileHandle.standardError.write(Data("Usage: resonant-gallery <scene> [output-directory] | --list\n".utf8))
+        FileHandle.standardError.write(Data("Usage: resonant-gallery <scene> [output-directory] | --list | --check-all\n".utf8))
         return 2
     }
     let directory = URL(fileURLWithPath: arguments.dropFirst().first ?? ".", isDirectory: true)

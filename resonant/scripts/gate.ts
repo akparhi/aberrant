@@ -7,13 +7,18 @@ type Step = { name: string; command: string[] };
 
 const bun = process.execPath;
 const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
+const kitPackageArgs = ["--package-path", "macos/ResonantKit", "--scratch-path", join(repoRoot, "macos/build/ResonantKit")];
 const kitSteps: Step[] = [
   { name: "Fork surface", command: [bun, "resonant/scripts/check-fork-surface.ts"] },
   { name: "Chrome rules", command: [bun, "resonant/scripts/check-chrome-rules.ts"] },
   { name: "Script tests", command: [bun, "test", "resonant/scripts"] },
   {
     name: "ResonantKit tests",
-    command: ["/usr/bin/swift", "test", "--package-path", "macos/ResonantKit", "--scratch-path", join(repoRoot, "macos/build/ResonantKit")],
+    command: ["/usr/bin/swift", "test", ...kitPackageArgs],
+  },
+  {
+    name: "Gallery renders",
+    command: ["/usr/bin/swift", "run", ...kitPackageArgs, "resonant-gallery", "--check-all"],
   },
 ];
 const appSteps: Step[] = [
