@@ -8,21 +8,10 @@ protocol SplitEnvironment {
     @MainActor func configuration(for tab: TabID, base: Ghostty.SurfaceConfiguration?) -> Ghostty.SurfaceConfiguration?
 }
 
-/// Shows a non-terminal tab's view in the area the terminal tree otherwise fills.
-protocol ContentSlot {
-    @MainActor func show(_ tab: TabID, in container: NSView)
-    @MainActor func hide(_ tab: TabID)
-}
-
 struct InheritedSplitEnvironment: SplitEnvironment {
     func configuration(for tab: TabID, base: Ghostty.SurfaceConfiguration?) -> Ghostty.SurfaceConfiguration? {
         base
     }
-}
-
-struct EmptyContentSlot: ContentSlot {
-    func show(_ tab: TabID, in container: NSView) {}
-    func hide(_ tab: TabID) {}
 }
 
 /// Variant A of the session host: every tab keeps its own split tree, and the active
