@@ -344,10 +344,17 @@ final class Composition: ObservableObject {
 
     private func installRootView() {
         guard let window = controller.window else { return }
-        window.contentView = NSHostingView(rootView: WorkspaceWindowView(
+        let hosting = NSHostingView(rootView: WorkspaceWindowView(
             controller: controller, store: store, theme: theme, composition: self
         ))
+        // The default `.minSize` re-measures the whole root twice per commit; a project switch paid ~60 ms for it.
+        hosting.sizingOptions = []
+        window.contentMinSize = Self.minimumContentSize
+        window.contentView = hosting
     }
+
+    /// The smallest size the expanded sidebar and title row lay out in, as `.minSize` reported it.
+    private static let minimumContentSize = NSSize(width: 402, height: 115)
 }
 
 private struct WorkspaceWindowView: View {
