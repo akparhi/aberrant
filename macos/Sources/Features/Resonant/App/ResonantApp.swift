@@ -39,6 +39,7 @@ final class ResonantApp {
         let paths = ResonantPaths()
         let configFile = paths.config.appendingPathComponent("resonant.json")
         let tokens = TokenStore(harnessToken: ProcessInfo.processInfo.environment["RESONANT_HARNESS_TOKEN"])
+        let documents = DocumentHost()
         // The palette reads the composition, which needs the controller the palette goes into.
         var composed: Composition?
         let palette = ResonantPaletteHost(
@@ -47,12 +48,13 @@ final class ResonantApp {
             perform: { composed?.perform($0) }
         )
         let controller = ResonantWindowController(
-            ghostty, environment: SurfaceEnvironment(socket: paths.socket, tokens: tokens), palette: palette
+            ghostty, environment: SurfaceEnvironment(socket: paths.socket, tokens: tokens), contentSlot: documents,
+            palette: palette
         )
         palette.window = controller.window
         let composition = Composition(
-            ghostty: ghostty, controller: controller, theme: ThemeObserver(ghostty.config), tokens: tokens,
-            configFile: configFile
+            ghostty: ghostty, controller: controller, documents: documents, theme: ThemeObserver(ghostty.config),
+            tokens: tokens, configFile: configFile
         )
         composed = composition
         self.controller = controller
@@ -69,6 +71,7 @@ final class ResonantApp {
             snapshot: { await composition.debugSnapshot() },
             perform: { action, target in
                 try await MainActor.run {
+                    if let reply = documents.debugPerform(action: action, target: target) { return reply }
                     if action == "toggle-palette" {
                         controller.toggleCommandPalette(nil)
                         return .object(["resonant": .bool(palette.isOpen), "upstream": .bool(controller.commandPaletteIsShowing)])
