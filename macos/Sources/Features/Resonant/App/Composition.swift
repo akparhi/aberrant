@@ -53,6 +53,8 @@ final class Composition: ObservableObject {
     @Published private(set) var icons: [ProjectID: Image] = [:]
     /// Pull request states for the tab strip; `wireP5` keeps them current.
     @Published var pullRequestStates: [PullRequestRef: PullRequestState] = [:]
+    /// Each project's linked pull requests that have loaded, for the sidebar's chips; `wireP5` keeps them current.
+    @Published var projectPullRequests: [ProjectID: [PullRequest]] = [:]
 
     /// Control handlers the features add before the control host starts; the host serves them all.
     var handlers: [ControlMethod: MethodRegistry.Handler] = [:]
@@ -390,7 +392,7 @@ private struct WorkspaceWindowView: View {
     var body: some View {
         WorkspaceRootView(
             state: store.state, config: store.config, pullRequestStates: composition.pullRequestStates,
-            projectIcons: composition.icons,
+            projectIcons: composition.icons, projectPullRequests: composition.projectPullRequests,
             dispatch: { store.send($0) }, onCommand: composition.perform,
             projectCandidates: composition.projectCandidates, onAddProject: composition.addProject(at:),
             content: { content },

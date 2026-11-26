@@ -15,6 +15,13 @@ extension Composition {
         documents.pullRequests = host
         host.$requests.map { $0.mapValues(\.summary.state) }.removeDuplicates().assign(to: &$pullRequestStates)
 
+        host.$requests.combineLatest(store.$state.map(\.tabs).removeDuplicates())
+            .map { requests, tabs in
+                tabs.mapValues { ResonantCore.projectPullRequests($0).compactMap { requests[$0] } }
+                    .filter { !$0.value.isEmpty }
+            }
+            .removeDuplicates()
+            .assign(to: &$projectPullRequests)
         let triggers = BranchLinkTriggers(
             store: store, controller: controller, sync: BranchLinkSync(git: GitClient(), pullRequests: service)
         )
@@ -301,7 +308,7 @@ private struct PullRequestsArea: View {
     }
 }
 
-/// Keeps a model live for every listed pull request, so each row shows its title and checks.
+/// Redraws the rows as their pull requests load.
 private struct PullRequestList: View {
     @ObservedObject var host: PullRequestHost
     let links: [PullRequestLink]
@@ -310,7 +317,6 @@ private struct PullRequestList: View {
     let onLink: () -> Void
 
     var body: some View {
-        for link in links { _ = host.model(for: link.ref) }
-        return PRListView(links: links, requests: host.requests, selected: selected, onSelect: onSelect, onLink: onLink)
+        PRListView(links: links, requests: host.requests, selected: selected, onSelect: onSelect, onLink: onLink)
     }
 }

@@ -5,9 +5,10 @@ import ResonantCore
 import ResonantUI
 import SwiftUI
 
-/// Owns one `PullRequestViewModel` per pull request that something shows: the PR selected in a project's panel, the
-/// rows of the visible PRs area, and every pull request tab. A model nothing shows is dropped on the next state
-/// change, which releases its comments, files and diffs. It also shows pull request tabs in the content slot.
+/// Owns one `PullRequestViewModel` per pull request a session links, a panel selects or a tab shows, so the sidebar
+/// chips, the PRs list and the Changes block have each one's title and checks. Only the panel's selected pull
+/// request and pull request tabs keep comments, files and diffs; the next state change releases them from the
+/// rest. It also shows pull request tabs in the content slot.
 @MainActor
 final class PullRequestHost: ObservableObject, ContentSlot {
     /// The loaded pull requests, which the list rows and the tab strip's state colors read.
@@ -24,7 +25,7 @@ final class PullRequestHost: ObservableObject, ContentSlot {
         self.service = service
         self.store = store
         self.theme = theme
-        subscription = store.$state.sink { [weak self] in self?.prune($0) }
+        subscription = store.$state.sink { [weak self] in self?.sync($0) }
     }
 
     /// The live model for `ref`, created and loaded on first use. A view can ask before `prune` sees the state
@@ -55,25 +56,22 @@ final class PullRequestHost: ObservableObject, ContentSlot {
     }
 
     private func prune(_ state: WorkspaceState) {
-        let shown = Self.shown(in: state)
-        models = models.filter { shown.contains($0.key) }
-        let requests = requests.filter { shown.contains($0.key) }
+        let detailed = Self.detailed(in: state)
+        let kept = detailed.union(state.projects.flatMap { projectPullRequests(state.tabs[$0.id] ?? []) })
+        models = models.filter { kept.contains($0.key) }
+        for (ref, model) in models where !detailed.contains(ref) { model.releaseDetails() }
+        let requests = requests.filter { kept.contains($0.key) }
         if requests.count != self.requests.count { self.requests = requests }
     }
 
-    private static func shown(in state: WorkspaceState) -> Set<PullRequestRef> {
+    /// The pull requests a viewer or a tab shows in full.
+    private static func detailed(in state: WorkspaceState) -> Set<PullRequestRef> {
         var refs: Set<PullRequestRef> = []
         for project in state.projects {
             for tab in state.tabs[project.id] ?? [] {
                 if case .pullRequest(let ref) = tab.content { refs.insert(ref) }
             }
             if let selected = state.panels[project.id]?.selectedPullRequest { refs.insert(selected) }
-        }
-        if let project = state.selectedProject, let panel = state.panels[project], panel.isOpen,
-           panel.upper == .pullRequests, availableUpperModes(state, project).contains(.pullRequests),
-           let session = activeSession(state, project),
-           case .terminal(let terminal) = state.tabs[project]?.first(where: { $0.id == session })?.content {
-            refs.formUnion(terminal.pullRequests.map(\.ref))
         }
         return refs
     }
@@ -139,12 +137,8 @@ final class PullRequestViewModel: ObservableObject {
     /// Loads the conversation and the first page of files for the pinned head, once per head.
     func loadDetails() {
         guard let head = pullRequest?.headSHA, detailsHead != head else { return }
+        releaseDetails()
         detailsHead = head
-        comments = []
-        files = []
-        nextPage = 1
-        patches = [:]
-        selectedFile = nil
         Task {
             do {
                 let comments = try await service.conversation(for: ref)
@@ -154,6 +148,17 @@ final class PullRequestViewModel: ObservableObject {
             }
         }
         loadMore()
+    }
+
+    /// Drops the conversation, files and diffs; the next viewer to show this pull request loads them again.
+    func releaseDetails() {
+        guard detailsHead != nil else { return }
+        detailsHead = nil
+        comments = []
+        files = []
+        nextPage = 1
+        patches = [:]
+        selectedFile = nil
     }
 
     func loadMore() {
