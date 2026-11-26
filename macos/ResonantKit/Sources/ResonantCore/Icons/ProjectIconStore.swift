@@ -53,7 +53,9 @@ public actor ProjectIconStore {
         let file: URL
         if let override, override.isFileURL {
             file = override
-        } else if case .file(let resolved) = FaviconResolver.resolve(projectRoot: root) {
+        } else if case .file(let resolved) = FaviconResolver.resolve(
+            projectRoot: root, declaredIconPath: declaredIcon(in: root)
+        ) {
             file = resolved
         } else {
             return .initialTile
@@ -64,5 +66,22 @@ public actor ProjectIconStore {
             return .initialTile
         }
         return .image(data)
+    }
+
+    /// The first icon a source file links that exists. The resolver still confines it to `root`.
+    private static func declaredIcon(in root: URL) -> String? {
+        for name in FaviconLinkParser.sourceFiles {
+            guard let handle = try? FileHandle(forReadingFrom: root.appending(path: name)) else { continue }
+            defer { try? handle.close() }
+            // A cut at the scan limit can split a UTF-8 character; Latin-1 still reads the ASCII tags.
+            guard let data = try? handle.read(upToCount: FaviconLinkParser.scanByteLimit),
+                  let source = String(bytes: data, encoding: .utf8) ?? String(bytes: data, encoding: .isoLatin1)
+            else { continue }
+            let declared = FaviconLinkParser.candidatePaths(in: source).first {
+                FileManager.default.fileExists(atPath: root.appending(path: $0).path)
+            }
+            if let declared { return declared }
+        }
+        return nil
     }
 }
