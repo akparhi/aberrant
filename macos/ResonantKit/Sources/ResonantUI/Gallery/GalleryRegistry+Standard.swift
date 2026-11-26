@@ -9,5 +9,6 @@ extension GalleryRegistry {
         + GalleryScene.rootScenes
         + GalleryScene.tabStripScenes
         + GalleryScene.sidebarScenes
+        + GalleryScene.sidebarRailScenes
     )
 }
