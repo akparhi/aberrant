@@ -50,6 +50,21 @@ struct McpTests {
         try bridge.finish()
     }
 
+    @Test(arguments: [false, true])
+    func answersInitializeAndRefusesToolsWhenResonantIsNotRunning(socketPathSet: Bool) throws {
+        let bridge = try BridgeProcess(path: socketPathSet ? "/tmp/rsn-mcp-\(UUID().uuidString).sock" : nil, token: "tab")
+        guard case .result = try bridge.initialize().outcome else {
+            Issue.record("Expected initialize to succeed without resonant")
+            return
+        }
+        let notRunning = JSONRPC.RPCError(code: .unavailable, data: .string("resonant is not running"))
+        try bridge.listTools()
+        #expect(try bridge.response().outcome == .error(notRunning))
+        try bridge.append()
+        #expect(try bridge.response().outcome == .error(notRunning))
+        try bridge.finish(stderr: "resonant mcp: resonant is not running; tool calls will fail\n")
+    }
+
     enum Reconnect: CaseIterable {
         case sameInstance, restarted, expired
     }
@@ -141,13 +156,14 @@ private final class BridgeProcess {
     private let errors = Pipe()
     private let exited = DispatchSemaphore(value: 0)
 
-    init(path: String, token: String?) throws {
+    init(path: String?, token: String?) throws {
         process.executableURL = Bundle(for: BridgeProcess.self).bundleURL.deletingLastPathComponent().appendingPathComponent("resonant")
         process.arguments = ["mcp"]
         process.standardInput = input
         process.standardOutput = output
         process.standardError = errors
-        var environment = ["RESONANT_SOCKET": path]
+        var environment: [String: String] = [:]
+        environment["RESONANT_SOCKET"] = path
         environment["RESONANT_TAB_TOKEN"] = token
         process.environment = environment
         // waitUntilExit() can wait forever once the test resumes from an await on a different thread than run().
@@ -180,13 +196,13 @@ private final class BridgeProcess {
         try #require(try readMcpFrame(JSONRPC.Response.self, from: output.fileHandleForReading))
     }
 
-    func finish() throws {
+    func finish(stderr expected: String = "") throws {
         try input.fileHandleForWriting.close()
         #expect(try readMcpFrame(JSONRPC.Response.self, from: output.fileHandleForReading) == nil)
         guard exited.wait(timeout: .now() + 5) == .success else { throw POSIXError(.ETIMEDOUT) }
         #expect(process.terminationStatus == 0)
         try waitForMcpInput(errors.fileHandleForReading)
-        #expect(try errors.fileHandleForReading.read(upToCount: 4096) ?? Data() == Data())
+        #expect(try errors.fileHandleForReading.read(upToCount: 4096) ?? Data() == Data(expected.utf8))
     }
 }
 
