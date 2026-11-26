@@ -78,6 +78,11 @@ public enum GalleryLayoutDump {
             let node = child as AnyObject
             if let screen = node.accessibilityFrame?() {
                 let local = view.convert(window.convertFromScreen(screen), from: nil)
+                // A zero-height ScrollView reports (inf, -inf, 0, 0), which JSONEncoder rejects.
+                guard [local.minX, local.minY, local.width, local.height].allSatisfy(\.isFinite) else {
+                    collect(node.accessibilityChildren?() ?? [], in: view, window: window, into: &elements)
+                    continue
+                }
                 let value = (node.accessibilityValue as (() -> Any?)?)?() as? String
                 let texts: [String?] = [node.accessibilityLabel?() ?? nil, node.accessibilityTitle?() ?? nil, value]
                 let role = node.accessibilityRole?()?.rawValue ?? ""
