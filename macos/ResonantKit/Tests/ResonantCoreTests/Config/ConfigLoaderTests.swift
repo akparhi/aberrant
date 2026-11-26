@@ -39,8 +39,22 @@ struct ConfigLoaderTests {
     @Test func missingFileUsesDefaultsWithoutCreatingIt() throws {
         try withConfig(nil) { url in
             let config = try ConfigLoader.load(from: url)
-            #expect(config == ResonantConfig())
+            #expect(config == ResonantConfig(themes: ThemeCatalog.defaults))
             #expect(!FileManager.default.fileExists(atPath: url.path))
+        }
+    }
+
+    @Test func missingThemesKeyCyclesTheCatalog() throws {
+        try withConfig("{projects: []}") { url in
+            let config = try ConfigLoader.load(from: url)
+            #expect(config.themes == ThemeCatalog.defaults)
+        }
+    }
+
+    @Test func emptyThemesListStaysEmpty() throws {
+        try withConfig("{themes: []}") { url in
+            let config = try ConfigLoader.load(from: url)
+            #expect(config.themes.isEmpty)
         }
     }
 

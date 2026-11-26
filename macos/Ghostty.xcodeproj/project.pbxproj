@@ -293,6 +293,7 @@
 				A5B3052E299BEAAA0047F10C /* Frameworks */,
 				A5B3052F299BEAAA0047F10C /* Resources */,
 				819324572F24E74E00A9ED8F /* Copy DockTilePlugin */,
+				B1051D000000000000000001 /* Copy Resonant Themes */,
 				B10500000000000000000004 /* Build Resonant CLI */,
 			);
 			buildRules = (
@@ -441,6 +442,16 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "export PATH=\"$PATH:/opt/homebrew/bin:$HOME/.bun/bin\"\nexec bun \"$SRCROOT/../resonant/scripts/build-cli.ts\"\n";
+			showEnvVarsInLog = 0;
+		};
+		B1051D000000000000000001 /* Copy Resonant Themes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			name = "Copy Resonant Themes";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "themes=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/ghostty/themes\"\nmkdir -p \"$themes\" && cp \"$SRCROOT\"/../resonant/themes/* \"$themes/\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
