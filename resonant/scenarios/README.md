@@ -44,7 +44,7 @@ A scenario without the line runs as `focus`. `withInstance` in
 `harness.ts` takes the lock and holds it until the process exits. A scenario
 that spawns the app another way calls `holdUiLock()` from
 `resonant/scripts/ui-lock.ts` first. A background scenario that spawns the
-app itself sets `GHOSTTY_MAC_LAUNCH_SOURCE` to `backgroundLaunchSource` so
+app itself inherits `GHOSTTY_MAC_LAUNCH_SOURCE=background` from that call, so
 the app does not activate.
 
 A scenario that must run against the Release app puts the line `// gate: release` in
