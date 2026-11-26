@@ -10,7 +10,7 @@ struct PrStateTests {
     func rendersIconInItsStateColor(theme: GalleryTheme, state: PullRequestState) throws {
         let expected: ThemeColor = switch state {
         case .open: theme.chrome.success
-        case .draft: theme.chrome.mutedForeground
+        case .draft: theme.chrome.faintForeground
         case .merged: theme.chrome.merged
         case .closed: theme.chrome.danger
         }
