@@ -310,7 +310,6 @@ async function main() {
   });
 }
 
-// The gate holds the UI lock around a `-ui` scenario; run it alone under `lockf -k /tmp/resonant-ui-$UID.lock`.
 try {
   await main();
 } catch (error) {
