@@ -120,8 +120,10 @@ final class NotesTextView: NSTextView {
         }
     }
 
-    private static let bodyFont = NSFont.systemFont(ofSize: 12)
-    private static let codeFont = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+    private static let bodyFont = TextStyle.body.nsFont
+    private static let codeFont = TextStyle.monoDetail.nsFont
+    private static let titleFont = TextStyle.noteTitle.nsFont
+    private static let headingFont = TextStyle(.inter, 13, .semibold).nsFont
 
     private static func paragraph(lineHeight: CGFloat) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
@@ -147,7 +149,7 @@ final class NotesTextView: NSTextView {
         for heading in source.matches(of: #/(?m)^(#{1,6})[ \t]+[^\r\n]*/#) {
             let isTitle = heading.output.1.count == 1
             storage.addAttributes([
-                .font: NSFont.systemFont(ofSize: isTitle ? 15 : 13, weight: isTitle ? .bold : .semibold),
+                .font: isTitle ? Self.titleFont : Self.headingFont,
                 .foregroundColor: palette.heading,
                 .paragraphStyle: Self.paragraph(lineHeight: isTitle ? 18 : 16),
             ], range: NSRange(heading.range, in: source))

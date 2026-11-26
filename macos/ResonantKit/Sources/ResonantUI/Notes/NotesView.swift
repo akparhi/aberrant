@@ -18,7 +18,7 @@ public struct NotesView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text("scratchpad.md")
-                    .font(.system(size: 11, design: .monospaced))
+                    .textStyle(.monoDetail)
                     .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 Spacer(minLength: 4)
                 // The mock's 11 pt icon box holds a 9 pt glyph; SF Symbols fill their point size.
@@ -27,7 +27,7 @@ public struct NotesView: View {
                     .frame(width: 11, height: 11)
                     .foregroundStyle(status.tint)
                 Text(status.title)
-                    .font(.system(size: 10.5))
+                    .textStyle(.caption)
                     .foregroundStyle(status.tint)
             }
             .frame(height: 15)
