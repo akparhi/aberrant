@@ -2,7 +2,8 @@
 // editor follows a rewrite on disk, shows the conflict bar for a rewrite under an unsaved draft, and the Changes list
 // counts the edits, gives the untracked file its line count and opens a diff tab. The project is a linked worktree, so
 // its index and HEAD live outside the project folder: a disk change updates the tree's badge in place, and `git add`
-// run from outside the project updates Changes.
+// run from outside the project updates Changes. Last, a file and a folder created and then deleted on disk show and leave
+// the open tree without collapsing it or closing a tab.
 // It takes the UI lock itself because it drives the window through accessibility and captures it.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -402,6 +403,30 @@ async function scenario(scratch: string) {
     await eventually("staging from outside the project lists CHANGELOG.md as staged", shown("Staged, 1 files"), seen => seen);
     probe("capture", join(shots, "staged.png"));
     pass("git-watch", `\`git add\` run from outside the linked worktree moved CHANGELOG.md to Staged; ${join(shots, "staged.png")}`);
+
+    probe("press", "Files");
+    await eventually("the panel shows Files", entry, next => next.panel.upper === "files");
+    await eventually("the tree lists Sources", shown("Sources"), seen => seen);
+    probe("press", "Sources");
+    await eventually("Sources expands", shown("ProjectRow.swift"), seen => seen);
+    const before = await entry();
+    writeFileSync(join(projectDir, "Sources/Added.swift"), "struct Added {}\n");
+    mkdirSync(join(projectDir, "Generated"));
+    for (let file = 0; file < 200; file++) writeFileSync(join(projectDir, `Generated/file-${file}.txt`), "");
+    await eventually("the expanded folder lists a file created on disk", shown("Added.swift"), seen => seen);
+    await eventually("the root lists a folder created on disk", shown("Generated"), seen => seen);
+    assert.ok(shown("ProjectRow.swift")(), "Sources stays expanded");
+    probe("capture", join(shots, "tree-created.png"));
+    rmSync(join(projectDir, "Sources/Added.swift"));
+    rmSync(join(projectDir, "Generated"), { recursive: true });
+    await eventually("the expanded folder drops a file deleted on disk", shown("Added.swift"), seen => !seen);
+    await eventually("the root drops a folder deleted on disk", shown("Generated"), seen => !seen);
+    assert.ok(shown("ProjectRow.swift")(), "Sources stays expanded");
+    const after = await entry();
+    assert.deepEqual([after.selectedTab, after.tabs.map(tab => tab.id)], [before.selectedTab, before.tabs.map(tab => tab.id)],
+      "the open tabs and the selection survive");
+    probe("capture", join(shots, "tree-deleted.png"));
+    pass("tree-relist", `a file and a 200-file folder created on disk, then deleted, showed and left the open tree with Sources expanded and every tab kept; ${join(shots, "tree-created.png")}, ${join(shots, "tree-deleted.png")}`);
   });
 }
 

@@ -13,6 +13,7 @@ public struct FileTreeView: View {
     struct Source {
         let children: @Sendable (RepoPath?) async throws -> [Entry]
         let search: @Sendable (String) async throws -> [Entry]
+        var stale: @Sendable () async -> AsyncStream<FileTreeModel.Stale> = { AsyncStream { $0.finish() } }
     }
 
     private enum Listing {
@@ -41,7 +42,8 @@ public struct FileTreeView: View {
     ) {
         self.init(source: Source(
             children: { try await model.children(of: $0).map(Entry.init) },
-            search: { try await model.search($0).map(Entry.init) }
+            search: { try await model.search($0).map(Entry.init) },
+            stale: { await model.staleListings() }
         ), status: status, modeControls: modeControls, selected: selected) { path, pin in
             send(.open(project, .file(path), pin: pin, origin: nil))
         }
@@ -116,6 +118,33 @@ public struct FileTreeView: View {
             guard !Task.isCancelled, term == searchTerm, let result else { return }
             listing = result
             listedQuery = term
+        }
+        .task {
+            for await stale in await source.stale() { await relist(stale) }
+        }
+    }
+
+    /// Reads the stale listings again, keeping expansion. A loaded folder that can no longer be listed is gone, so it
+    /// is forgotten rather than shown as an error.
+    private func relist(_ stale: FileTreeModel.Stale) async {
+        let term = searchTerm
+        if term == listedQuery, !term.isEmpty || stale.includes(nil) {
+            let result = await load {
+                if term.isEmpty { return try await source.children(nil) }
+                return try await source.search(term)
+            }
+            if let result, term == searchTerm { listing = result }
+        }
+        for directory in children.keys where stale.includes(directory) {
+            guard let result = await load({ try await source.children(directory) }), children[directory] != nil else {
+                continue
+            }
+            if case .rows = result {
+                children[directory] = result
+            } else {
+                children[directory] = nil
+                expanded.remove(directory)
+            }
         }
     }
 
