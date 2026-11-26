@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
-import type { Rect, RGBA } from "./compare";
+import { clipToRender, type Rect, type RGBA } from "./compare";
 
 export type Image = { width: number; height: number; data: Uint8Array };
 
@@ -85,11 +85,16 @@ export function opaqueOrigin(image: Image) {
   return { x: left, y: top };
 }
 
-/** Diffs `rect` of both images with pixelmatch, writes the diff PNG and returns the mismatched share in percent. */
+/**
+ * Diffs `rect` of both images with pixelmatch, writes the diff PNG and returns the mismatched share in percent.
+ * Returns undefined, and writes nothing, when `rect` lies outside the app render.
+ */
 export function diffRegion(
   mock: Image, mockOffset: { x: number; y: number }, app: Image, rect: Rect, scale: number, output: string,
 ) {
-  const appBounds = pixelBounds(app, rect, scale);
+  const visible = clipToRender(rect, { width: app.width / scale, height: app.height / scale });
+  if (!visible) return undefined;
+  const appBounds = pixelBounds(app, visible, scale);
   const width = appBounds.right - appBounds.left;
   const height = appBounds.bottom - appBounds.top;
   const crop = (image: Image, left: number, top: number) => {

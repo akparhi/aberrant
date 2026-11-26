@@ -112,6 +112,9 @@ Accessibility has two limits:
 
 - AppKit exposes a font only on static text, so text inside a button gets geometry and ink checks but no font check. The report lists these nodes. `_ViewDebug` is the upgrade path if button fonts matter.
 - A frame is the hit target, not the painted glyph. For example, an icon inside a 24 pt button reports the button's frame, so map the button, not the icon.
+- A text node mapped to a button is compared with the button as a tap area: the button must contain the text box, and only an overshoot is a finding.
+- A text node's mock box is a wrapping box. The app reports the laid-out text frame, so a frame narrower than the box and inside it passes; a frame wider than the box, or outside it, is a finding.
+- A `label` in a mapping selector is the accessibility label, which may differ from the visible text ("120 lines added" for "+120"). The text check runs only for selectors without a label.
 
 ### Colour
 

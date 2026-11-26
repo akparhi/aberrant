@@ -41,7 +41,7 @@ function table(rows: string[][]) {
   return rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column])).join("  ").trimEnd()).join("\n");
 }
 
-function format(report: Report, spec: Spec, regions: { name: string; percent: number; diff: string }[]) {
+function format(report: Report, spec: Spec, regions: { name: string; percent?: number; diff: string }[]) {
   const open = report.findings.filter((finding) => !finding.accepted);
   const lines = [
     `Frame ${spec.frame.id} (${spec.frame.name})`,
@@ -57,7 +57,7 @@ function format(report: Report, spec: Spec, regions: { name: string; percent: nu
     ]),
     "",
     "Pixel diff (pixelmatch, threshold 0.1)",
-    table([["region", "mismatch", "diff"], ...regions.map((region) => [region.name, `${region.percent.toFixed(2)}%`, region.diff])]),
+    table([["region", "mismatch", "diff"], ...regions.map((region) => [region.name, region.percent === undefined ? "outside render" : `${region.percent.toFixed(2)}%`, region.diff])]),
     "",
     `Unmapped painted nodes (${report.unmapped.length}), colour-checked by position only:`,
     ...report.unmapped.map((node) => `  ${node.name} [${node.id}] ${node.type}${node.text ? ` "${node.text.content}"` : ""}`),
@@ -107,13 +107,14 @@ async function check(frame: string, options: { scene?: string; theme?: string; r
     appInk: (rect) => ink(app, rect, scale, none),
   }, readAccepted());
 
-  const regionIds = options.region ? [options.region] : [mapping.origin ?? frame, ...mapping.regions];
+  const regionIds = options.region ? [options.region] : [...new Set([mapping.origin ?? frame, ...mapping.regions])];
   const regions = regionIds.map((id) => {
     const node = spec.nodes.find((candidate) => candidate.id === id);
     if (!node) throw new Error(`Region ${id} is not a node of frame ${frame}`);
     const rect = { x: node.x - origin.x, y: node.y - origin.y, width: node.width, height: node.height };
     const diff = join(out, `diff-${id.replaceAll("/", "_")}.png`);
-    return { name: `${node.name} [${id}]`, percent: diffRegion(mock, offset, app, rect, scale, diff), diff };
+    const percent = diffRegion(mock, offset, app, rect, scale, diff);
+    return { name: `${node.name} [${id}]`, percent, diff: percent === undefined ? "-" : diff };
   });
 
   const text = format(report, spec, regions);

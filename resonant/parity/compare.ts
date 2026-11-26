@@ -143,13 +143,8 @@ export function compare(spec: Spec, mapping: Mapping, layout: AppLayout, sampler
       if (!element) {
         add({ node: node.id, name: node.name, property: "x", mock: "present", app: `no element ${JSON.stringify(selector)}`, delta: Infinity });
       } else {
-        for (const property of ["x", "y", "width", "height"] as const) {
-          const delta = Math.abs(node[property] - element[property]);
-          if (delta > tolerance.geometry) {
-            add({ node: node.id, name: node.name, property, mock: fmt(node[property]), app: fmt(element[property]), delta });
-          }
-        }
-        if (node.text) compareText(node, element, add, report);
+        for (const finding of compareGeometry(node, element)) add(finding);
+        if (node.text) compareText(node, selector, element, add, report);
       }
     } else if (paints(node)) {
       report.unmapped.push(node);
@@ -180,9 +175,52 @@ export function compare(spec: Spec, mapping: Mapping, layout: AppLayout, sampler
   return report;
 }
 
-function compareText(node: SpecNode, element: AppElement, add: (finding: Finding | undefined) => void, report: Report) {
+/** Roles whose accessibility frame is the hit target around their content, not the content itself. */
+const tapAreaRoles = new Set(["AXButton", "AXLink", "AXCheckBox", "AXRadioButton", "AXMenuButton", "AXPopUpButton"]);
+
+const right = (box: Rect) => box.x + box.width;
+const bottom = (box: Rect) => box.y + box.height;
+
+function geometryFinding(node: SpecNode, element: AppElement, property: "x" | "y" | "width" | "height"): Finding | undefined {
+  const delta = Math.abs(node[property] - element[property]);
+  if (delta <= tolerance.geometry) return undefined;
+  return { node: node.id, name: node.name, property, mock: fmt(node[property]), app: fmt(element[property]), delta };
+}
+
+/**
+ * Compares a mock node's box with the app element's frame. For a text node the two boxes mean different things:
+ * the mock's is the text box (wider than the string when the text wraps or is left-aligned in a stretched box),
+ * and the app reports the laid-out text frame, or for text in a button the whole tap area. So the laid-out frame
+ * must sit inside the mock box, and the tap area must contain it.
+ */
+function compareGeometry(node: SpecNode, element: AppElement): Finding[] {
+  const find = (properties: ("x" | "y" | "width" | "height")[]) =>
+    properties.map((property) => geometryFinding(node, element, property)).filter((finding): finding is Finding => !!finding);
+  const all = ["x", "y", "width", "height"] as const;
+  if (!node.text) return find([...all]);
+
+  const slack = tolerance.geometry;
+  if (tapAreaRoles.has(element.role)) {
+    const overshoot = (property: "width" | "height", amount: number): Finding[] => amount > slack
+      ? [{ node: node.id, name: node.name, property, mock: fmt(node[property]), app: `tap area ${fmt(element[property])}`, delta: amount }]
+      : [];
+    return [
+      ...overshoot("width", Math.max(element.x - node.x, right(node) - right(element))),
+      ...overshoot("height", Math.max(element.y - node.y, bottom(node) - bottom(element))),
+    ];
+  }
+
+  const inside = element.x >= node.x - slack && right(element) <= right(node) + slack;
+  return find(inside && element.width < node.width ? ["y", "height"] : [...all]);
+}
+
+function compareText(
+  node: SpecNode, selector: Selector, element: AppElement, add: (finding: Finding | undefined) => void, report: Report,
+) {
   const text = node.text!;
-  if (element.role === "AXStaticText" && element.label !== undefined && element.label !== text.content) {
+  // A label the mapping pins is the author's name for the element ("120 lines added" for "+120"), not its visible text.
+  const pinnedAlias = selector.label !== undefined;
+  if (!pinnedAlias && element.role === "AXStaticText" && element.label !== undefined && element.label !== text.content) {
     add({ node: node.id, name: node.name, property: "text", mock: text.content, app: element.label, delta: 1 });
   }
   if (!element.font) {
@@ -216,4 +254,11 @@ function score(finding: Finding) {
 
 function fmt(value: number) {
   return String(Math.round(value * 100) / 100);
+}
+
+/** The part of `rect` inside a render of `render` size, or undefined when none of it is. */
+export function clipToRender(rect: Rect, render: { width: number; height: number }): Rect | undefined {
+  const x = Math.max(0, rect.x), y = Math.max(0, rect.y);
+  const width = Math.min(render.width, right(rect)) - x, height = Math.min(render.height, bottom(rect)) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : undefined;
 }
