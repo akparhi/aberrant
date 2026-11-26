@@ -7,26 +7,39 @@ extension Methods {
         private static let caller = TabID(rawValue: UUID())
         private static let project = ProjectID(rawValue: "project-1")
 
-        private static let accepted: [(ControlMethod, JSONRPC.Value, TabContent, Bool)] = [
-            (.fileOpen, .object(["path": .string("src/a.swift")]), .file(.init(rawValue: "src/a.swift")), false),
-            (.fileOpen, .object(["path": .string("a.md"), "pin": .bool(true)]), .file(.init(rawValue: "a.md")), true),
-            (.diffOpen, .object(["path": .string("src/a.swift")]), .diff(.init(rawValue: "src/a.swift"), staged: false), false),
-            (.diffOpen, .object(["path": .string("b"), "staged": .bool(true), "pin": .bool(true)]),
-             .diff(.init(rawValue: "b"), staged: true), true),
+        struct Case: Sendable {
+            let method: ControlMethod
+            let params: JSONRPC.Value
+            let content: TabContent
+            let pin: Bool
+        }
+
+        private static let accepted: [Case] = [
+            Case(
+                method: .fileOpen, params: .object(["path": .string("src/a.swift")]),
+                content: .file(.init(rawValue: "src/a.swift")), pin: false),
+            Case(
+                method: .fileOpen, params: .object(["path": .string("a.md"), "pin": .bool(true)]),
+                content: .file(.init(rawValue: "a.md")), pin: true),
+            Case(
+                method: .diffOpen, params: .object(["path": .string("src/a.swift")]),
+                content: .diff(.init(rawValue: "src/a.swift"), staged: false), pin: false),
+            Case(method: .diffOpen, params: .object(["path": .string("b"), "staged": .bool(true), "pin": .bool(true)]),
+                 content: .diff(.init(rawValue: "b"), staged: true), pin: true),
         ]
 
         @Test(arguments: accepted)
-        func opensTwiceWithOneCommandEach(method: ControlMethod, params: JSONRPC.Value, content: TabContent, pin: Bool) async throws {
+        func opensTwiceWithOneCommandEach(_ opened: Case) async throws {
             let recorder = Recorder()
             let router = Self.router(recorder: recorder)
             let connection = try await Self.connect(router)
             for id in [Int64(1), 2] {
                 let reply = await connection.route(.init(
-                    id: .integer(id), method: method.rawValue, params: params,
+                    id: .integer(id), method: opened.method.rawValue, params: opened.params,
                     op: .init(client: "tests", key: "key-\(id)")))
                 #expect(reply.outcome == .result(.null))
             }
-            let expected = Opened(project: Self.project, content: content, pin: pin, origin: Self.caller)
+            let expected = Opened(project: Self.project, content: opened.content, pin: opened.pin, origin: Self.caller)
             #expect(await recorder.values == [expected, expected])
         }
 
