@@ -3,27 +3,22 @@ import SwiftUI
 
 extension GalleryScene {
     static let lowerPanelScenes: [GalleryScene] = [
-        GalleryScene("lower-stubs", size: CGSize(width: 344, height: 408)) { _ in
+        GalleryScene("lower-panel", size: CGSize(width: 320, height: 443)) { _ in
             LowerPanelGallery()
         },
     ]
 }
 
+/// The lower area of mock sfJc7: the Todos | Notes bar over the active tab's todos.
 private struct LowerPanelGallery: View {
     @Environment(\.chromeTheme) private var chrome
-    @State private var notes = NotesFixtures.scratchpad
 
     var body: some View {
-        VStack(spacing: 1) {
-            TodosView(sessionTitle: "Claude · plan", state: .available(TodoFixtures.claude), agentCalls: [
-                TodosView.AgentCall(id: "toolu_018dQeg9QNHGRDy75gZD7rxq", name: "pb04-check", todos: [
-                    TodoItem(id: "1", text: "Fold paper", status: .completed),
-                ]),
-            ])
-            .frame(height: 190)
-            NotesView(content: $notes, saveState: .saved)
-            ComputerUsePermissionsView(accessibilityGranted: true, screenRecordingGranted: false)
+        VStack(spacing: 0) {
+            AreaModeBar(selection: .todos, todos: .available(TodosGallery.todoList)) { _ in }
+            TodosView(sessionTitle: "Claude · plan", state: .available(TodosGallery.todoList),
+                      agentCalls: TodosGallery.agentCalls)
         }
-        .background(chrome.border.swiftUIColor)
+        .background(chrome.surface.swiftUIColor)
     }
 }

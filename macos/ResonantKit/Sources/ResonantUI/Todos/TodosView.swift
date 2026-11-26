@@ -5,11 +5,14 @@ public struct TodosView: View {
     public struct AgentCall: Identifiable {
         public let id: String
         public let name: String
+        /// The parent todo the agent ran under; its row sits below that todo, or after the list when nil.
+        public let todoID: String?
         public let todos: [TodoItem]
 
-        public init(id: String, name: String, todos: [TodoItem]) {
+        public init(id: String, name: String, todoID: String? = nil, todos: [TodoItem]) {
             self.id = id
             self.name = name
+            self.todoID = todoID
             self.todos = todos
         }
     }
@@ -27,52 +30,95 @@ public struct TodosView: View {
 
     public var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 0) {
                 switch state {
                 case .available(let list) where !list.items.isEmpty:
                     let done = list.items.count { $0.status == .completed }
                     let active = list.items.count { $0.status == .inProgress }
                     caption(source: list.source, count: "\(done + active) / \(list.items.count)")
                     progress(done: done, active: active, total: list.items.count)
-                        .padding(.vertical, 5)
-                    ForEach(list.items) { todo in
-                        TodoRow(todo: todo)
-                    }
-                case .available, .empty:
-                    emptyState("No todos for this session.")
+                        .padding(.top, 12)
+                    todoList(list.items)
+                        .padding(.top, 12)
+                case .available(let list):
+                    caption(source: list.source, count: nil)
+                    emptyMessage("No todos for this session.")
+                case .empty:
+                    caption(source: nil, count: nil)
+                    emptyMessage("No todos for this session.")
                 case .loading:
-                    emptyState("Loading todos…")
+                    caption(source: nil, count: nil)
+                    emptyMessage("Loading todos…")
                 case .unsupported:
-                    emptyState("Todos aren’t supported for this agent version.")
+                    caption(source: nil, count: nil)
+                    emptyMessage("Todos aren’t supported for this agent version.")
                 case .unavailable:
-                    emptyState("Todos are unavailable for this session.")
+                    caption(source: nil, count: nil)
+                    emptyMessage("Todos are unavailable for this session.")
                 case .ambiguous:
-                    emptyState("Could not identify this session’s todo list.")
-                }
-                ForEach(agentCalls) { call in
-                    AgentTodoGroup(call: call)
+                    caption(source: nil, count: nil)
+                    emptyMessage("Could not identify this session’s todo list.")
                 }
             }
-            .padding(12)
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.surface.swiftUIColor)
     }
 
-    private func caption(source: TodoList.Source, count: String) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(sessionTitle).accessibilityAddTraits(.isHeader)
-                Text(source.label)
+    private func todoList(_ items: [TodoItem]) -> some View {
+        let itemIDs = Set(items.map(\.id))
+        let orphans = agentCalls.filter { $0.todoID.map { !itemIDs.contains($0) } ?? true }
+        return VStack(alignment: .leading, spacing: 1) {
+            ForEach(items) { todo in
+                TodoRow(todo: todo)
+                let calls = agentCalls.filter { $0.todoID == todo.id }
+                if !calls.isEmpty { SubagentsRow(calls: calls) }
             }
-            Spacer(minLength: 8)
-            Text(count)
-                .monospacedDigit()
-                .accessibilityHidden(true)
+            if !orphans.isEmpty { SubagentsRow(calls: orphans) }
         }
-        .font(.caption)
+    }
+
+    private func caption(source: TodoList.Source?, count: String?) -> some View {
+        HStack(spacing: 6) {
+            sourceDot(source)
+            Text(sessionTitle)
+                .font(.system(size: 11, weight: .medium))
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            if source == .published {
+                Text(TodoList.Source.published.label)
+                    .font(.system(size: 11))
+                    .lineLimit(1)
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            }
+            Spacer(minLength: 6)
+            if let count {
+                Text(count)
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(height: 13)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+    }
+
+    @ViewBuilder
+    private func sourceDot(_ source: TodoList.Source?) -> some View {
+        switch source {
+        case .claude:
+            Circle().fill(ThemeColor(hex: 0xD97757).swiftUIColor).frame(width: 7, height: 7)
+        case .codex:
+            Circle().fill(LinearGradient(
+                colors: [0xB1A7FF, 0x7A9DFF, 0x3941FF].map { ThemeColor(hex: $0).swiftUIColor },
+                startPoint: .top, endPoint: .bottom
+            )).frame(width: 7, height: 7)
+        case .published, nil:
+            Circle().fill(chrome.mutedForeground.swiftUIColor).frame(width: 7, height: 7)
+        }
     }
 
     private func progress(done: Int, active: Int, total: Int) -> some View {
@@ -96,37 +142,62 @@ public struct TodosView: View {
         return chrome.raised
     }
 
-    private func emptyState(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(sessionTitle).accessibilityAddTraits(.isHeader)
-            Text(message).foregroundStyle(chrome.mutedForeground.swiftUIColor)
-        }
-        .font(.caption)
+    private func emptyMessage(_ message: String) -> some View {
+        Text(message)
+            .font(.system(size: 12))
+            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            .padding(.top, 12)
     }
 }
 
-private struct AgentTodoGroup: View {
-    let call: TodosView.AgentCall
+private struct SubagentsRow: View {
+    let calls: [TodosView.AgentCall]
     @Environment(\.chromeTheme) private var chrome
-    @State private var expanded = true
+    @State private var expanded = false
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            VStack(alignment: .leading, spacing: 5) {
-                ForEach(call.todos) { todo in
-                    TodoRow(todo: todo)
+        VStack(alignment: .leading, spacing: 1) {
+            Button {
+                expanded.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Caret()
+                        .fill(chrome.mutedForeground.swiftUIColor)
+                        .frame(width: 3.5, height: 7)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .frame(width: 10, height: 10)
+                    Text(calls.count == 1 ? "1 subagent" : "\(calls.count) subagents")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    Text(calls.map(\.name).joined(separator: " · "))
+                        .font(.system(size: 11))
+                        .lineLimit(1)
+                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                }
+                .frame(height: 13)
+                .padding(.top, 2)
+                .padding(.bottom, 3)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+            if expanded {
+                ForEach(calls) { call in
+                    Text(call.name)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .frame(height: 13)
+                        .padding(.top, 2)
+                        .padding(.leading, 16)
+                    ForEach(call.todos) { todo in
+                        TodoRow(todo: todo)
+                    }
+                    .padding(.leading, 16)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 5)
-        } label: {
-            Text("Agent · \(call.name)")
-                .font(.caption.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
         }
-        .tint(chrome.mutedForeground.swiftUIColor)
-        .padding(.leading, 16)
-        .padding(.top, 4)
+        .padding(.leading, 22)
     }
 }
 
@@ -135,48 +206,67 @@ private struct TodoRow: View {
     @Environment(\.chromeTheme) private var chrome
 
     var body: some View {
-        HStack(alignment: .top, spacing: 7) {
+        HStack(alignment: .top, spacing: 8) {
             statusIcon
-                .frame(width: 12, height: 14)
                 .accessibilityHidden(true)
-            Text("#\(todo.id)")
-                .font(.caption2.monospacedDigit())
-                .lineLimit(1)
-                .frame(maxWidth: 52, alignment: .leading)
-                .fixedSize(horizontal: true, vertical: false)
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
-                Text(todo.status == .inProgress ? todo.activeText ?? todo.text : todo.text)
-                    .font(.caption.weight(todo.status == .inProgress ? .semibold : .regular))
-                    .foregroundStyle((todo.status == .completed ? chrome.mutedForeground : chrome.foreground).swiftUIColor)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("#\(todo.id)")
+                        .font(.system(size: 10.5, design: .monospaced))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    Text(todo.status == .inProgress ? todo.activeText ?? todo.text : todo.text)
+                        .font(.system(size: 12, weight: todo.status == .inProgress ? .semibold : .regular))
+                        .foregroundStyle(titleColor.swiftUIColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(minHeight: 15)
                 if !todo.blockedBy.isEmpty {
                     let blockers = todo.blockedBy.map { "#\($0)" }.joined(separator: ", ")
-                    Label {
-                        Text("Blocked by \(blockers)")
-                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                    } icon: {
+                    HStack(spacing: 4) {
                         Image(systemName: "lock.fill")
+                            .resizable()
+                            .frame(width: 7, height: 7.5)
+                            .padding(.top, 0.5)
+                            .frame(width: 10, height: 10, alignment: .top)
                             .foregroundStyle(chrome.attention.swiftUIColor)
+                        Text("blocked by \(blockers)")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     }
-                    .font(.caption2)
+                    .frame(height: 13)
                 }
             }
         }
+        .padding(.vertical, 3)
         .accessibilityElement(children: .combine)
         .accessibilityValue(statusLabel)
+    }
+
+    private var titleColor: ThemeColor {
+        switch todo.status {
+        case .completed: chrome.mutedForeground
+        case .inProgress, .pending: chrome.foreground
+        }
     }
 
     @ViewBuilder
     private var statusIcon: some View {
         switch todo.status {
         case .pending:
-            Image(systemName: "circle").foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            Circle()
+                .fill(chrome.background.swiftUIColor)
+                .overlay(Circle().stroke(chrome.mutedForeground.swiftUIColor, lineWidth: 1.5))
+                .frame(width: 13, height: 13)
         case .inProgress:
             StatusIndicatorView(status: .working, size: 12)
         case .completed:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(chrome.success.swiftUIColor)
+            Image(systemName: "checkmark.circle.fill")
+                .resizable()
+                .frame(width: 12, height: 12)
+                .frame(width: 14, height: 14)
+                .foregroundStyle(chrome.success.swiftUIColor)
         }
     }
 
@@ -185,6 +275,18 @@ private struct TodoRow: View {
         case .pending: Text(todo.blockedBy.isEmpty ? "Pending" : "Blocked")
         case .inProgress: Text("In progress")
         case .completed: Text("Done")
+        }
+    }
+}
+
+/// Right-pointing disclosure triangle, narrower than SF Symbols' `arrowtriangle.right.fill` to match the mock.
+private struct Caret: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
         }
     }
 }
