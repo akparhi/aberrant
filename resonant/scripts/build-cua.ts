@@ -7,6 +7,8 @@ import { toolEnv } from "./env";
 const appName = "Resonant Computer Use";
 const bundleId = "dev.resonant.app.cua";
 const executable = "cua-driver";
+const themeTool = "cua-cursor-theme";
+const themeFile = "resonant.cua-theme";
 const repository = "https://github.com/trycua/cua.git";
 const usage = "Usage: bun resonant/scripts/build-cua.ts [--source <upstream checkout>]";
 
@@ -41,7 +43,7 @@ async function build() {
   if (source) requireRevision(source, commit);
 
   const cacheRoot = join(homedir(), "Library/Caches/resonant/cua");
-  const key = `v1-${commit}-${target}`;
+  const key = `v2-${commit}-${target}`;
   const entry = join(cacheRoot, key);
   const bundle = join(entry, `${appName}.app`);
   if (existsSync(bundle)) {
@@ -64,7 +66,8 @@ async function build() {
     const workspace = join(checkout, "libs/cua-driver/rust");
     const artifacts = join(staging, "target");
     run(["cargo", "build", "--locked", "--release", "--target", target, "--target-dir", artifacts,
-      "--package", executable, "--bin", executable], workspace);
+      "--package", executable, "--bin", executable,
+      "--package", "cursor-theme-cli", "--bin", themeTool], workspace);
 
     const stagedEntry = join(staging, "entry");
     const stagedBundle = join(stagedEntry, `${appName}.app`);
@@ -72,6 +75,10 @@ async function build() {
     await mkdir(join(contents, "MacOS"), { recursive: true });
     await mkdir(join(contents, "Resources"));
     await copyFile(join(artifacts, target, "release", executable), join(contents, "MacOS", executable));
+    await copyFile(join(artifacts, target, "release", themeTool), join(contents, "MacOS", themeTool));
+    const themeSource = join(staging, "resonant.lottie");
+    run([process.execPath, join(import.meta.dir, "../cua/cursor-theme/build-theme.ts"), "--output", themeSource]);
+    run([join(contents, "MacOS", themeTool), "build", themeSource, "--output", join(contents, "Resources", themeFile)]);
     await copyFile(join(checkout, "LICENSE.md"), join(contents, "Resources", "LICENSE.txt"));
     await writeFile(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
