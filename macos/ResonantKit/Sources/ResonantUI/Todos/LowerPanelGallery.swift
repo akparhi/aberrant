@@ -16,6 +16,7 @@ private struct LowerPanelGallery: View {
     var body: some View {
         VStack(spacing: 0) {
             AreaModeBar(selection: .todos, todos: .available(TodosGallery.todoList)) { _ in }
+                .panelHeaderRow()
             TodosView(sessionTitle: "Claude · plan", state: .available(TodosGallery.todoList),
                       agentCalls: TodosGallery.agentCalls)
         }

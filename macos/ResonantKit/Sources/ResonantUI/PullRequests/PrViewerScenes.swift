@@ -10,7 +10,7 @@ extension GalleryScene {
         GalleryScene("pr-viewer-upper", size: CGSize(width: 320, height: 855)) { theme in
             VStack(spacing: 0) {
                 AreaModeBar(options: [(UpperMode.files, "Files", nil), (.changes, "Changes", "6"), (.pullRequests, "PRs", "2")], selection: .pullRequests)
-                    .frame(height: 38)
+                    .panelHeaderRow()
                 PrViewerScene(section: .summary)
             }
             .background(theme.chrome.surface.swiftUIColor)
