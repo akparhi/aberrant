@@ -179,7 +179,8 @@ async function main() {
         "resonant-shortcut = showChanges=",
         "resonant-shortcut = nextTab=alt+super+n",
         "resonant-shortcut = noSuchCommand=shift+super+q",
-        "keybind = alt+super+k=toggle_command_palette",
+        // An action with no Ghostty menu item: AX credits a shared key equivalent to only one menu item.
+        "keybind = alt+super+k=text:cycle-marker",
         "",
       ].join("\n"));
       for (const { file, line } of userConfigMarkers) {

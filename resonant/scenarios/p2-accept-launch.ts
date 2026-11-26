@@ -31,10 +31,17 @@ function ancestors(pid: number) {
   return chain;
 }
 
-/** The working directory of `pid`, as `lsof` reports it. */
-function cwdOf(pid: number) {
+/** The working directory of `pid`, as `lsof` reports it; undefined for a process it cannot read, like root's login. */
+function readableCwd(pid: number) {
   const out = Bun.spawnSync(["/usr/sbin/lsof", "-a", "-p", String(pid), "-d", "cwd", "-Fn"]).stdout.toString();
-  return realpathSync(out.split("\n").find(line => line.startsWith("n"))!.slice(1));
+  const path = out.split("\n").find(line => line.startsWith("n"))?.slice(1);
+  return path && realpathSync(path);
+}
+
+function cwdOf(pid: number) {
+  const cwd = readableCwd(pid);
+  assert.ok(cwd, `lsof reads the working directory of pid ${pid}`);
+  return cwd;
 }
 
 /** Every process on the tty of `pid`, as `ps` names them. */
@@ -168,7 +175,7 @@ async function main() {
         for (let attempt = 0; attempt < 100; attempt++) {
           const surfaces = ((await ws.perform("state")) as { tabs: Record<string, { surfaces: { pid: number }[] }> })
             .tabs[tabs.plain]!.surfaces;
-          if (surfaces.length === 2 && surfaces.every(surface => surface.pid > 0)) return surfaces[1]!.pid;
+          if (surfaces.length === 2 && surfaces.every(surface => surface.pid > 0) && readableCwd(surfaces[1]!.pid)) return surfaces[1]!.pid;
           await Bun.sleep(100);
         }
         throw new Error("the split's surface never reported a pid");
