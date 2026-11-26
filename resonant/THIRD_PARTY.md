@@ -1,6 +1,6 @@
 # Resonant third-party licenses
 
-This table covers the remote Swift packages added for the Resonant editor. It does not replace Ghostty's existing notices. Each link points to the license at the resolved source revision. Include the full copyright and license notices in source and binary distributions as required by each license. The links alone are not distribution notices.
+This table covers the remote Swift packages added for the Resonant editor and the markdown renderer. It does not replace Ghostty's existing notices. Each link points to the license at the resolved source revision. Include the full copyright and license notices in source and binary distributions as required by each license. The links alone are not distribution notices.
 
 | SwiftPM identity | Pin | License at the resolved revision |
 | --- | --- | --- |
@@ -17,5 +17,10 @@ This table covers the remote Swift packages added for the Resonant editor. It do
 | `tree-sitter-typescript` | 0.23.2 | [MIT](https://github.com/tree-sitter/tree-sitter-typescript/blob/f975a621f4e7f532fe322e13c4f79495e0a7b2e7/LICENSE) for both the TypeScript and TSX modules |
 | `tree-sitter-yaml` | 0.7.0 | [MIT](https://github.com/tree-sitter-grammars/tree-sitter-yaml/blob/b733d3f5f5005890f324333dd57e1f0badec5c87/LICENSE) |
 | `tree-sitter-zig` | 1.1.2 | [MIT](https://github.com/tree-sitter-grammars/tree-sitter-zig/blob/b670c8df85a1568f498aa5c8cae42f51a90473c0/LICENSE) |
+| `swift-markdown-ui` | 2.4.1 | [MIT](https://github.com/gonzalezreal/swift-markdown-ui/blob/5f613358148239d0292c0cef674a3c2314737f9e/LICENSE) |
+| `networkimage` | 6.0.1 | [MIT](https://github.com/gonzalezreal/NetworkImage/blob/2849f5323265386e200484b0d0f896e73c3411b9/LICENSE) |
+| `swift-cmark` | 0.9.0 | [BSD-2-Clause with bundled MIT and other notices](https://github.com/swiftlang/swift-cmark/blob/08ddb528923cc1a6527e02b7a1aee9e516ca749a/COPYING) for cmark-gfm |
 
 TextKit 2 is an AppKit API. It adds no Swift package. The manifest pins the Tree-sitter C runtime directly so the binding's version range cannot silently change the reviewed runtime version.
+
+`swift-markdown-ui` is the markdown renderer chosen in D29. It is MIT licensed and the README marks it as in maintenance mode, with Textual as its successor. The last release is 2.4.1 (13 Oct 2024) and the last push is 28 Dec 2025. The runner-up, Apple's `swift-markdown` (Apache-2.0, release 0.9.0 on 21 Sep 2026, pushed daily), needs a hand-written attributed-string renderer. Its `swift-snapshot-testing` dependency is test-only and does not resolve for dependents. Only `ResonantMarkdown` imports the vendor, so a swap stays inside that target.
