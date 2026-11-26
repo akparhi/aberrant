@@ -54,7 +54,14 @@ private struct PullRequestGallery: View {
                     PRHeadBanner(hasNewCommits: true, onReload: {})
                 }
                 card("PR tab") {
-                    PRTabView(request: draftRequest, onOpenOnGitHub: {})
+                    PRTabView {
+                        PRFileDiffHeader(file: PRCodeMockFixture.files[0], fileNumber: 1, fileCount: PRCodeMockFixture.files.count, viewedCount: 3)
+                    } files: {
+                        PRCodeView(files: PRCodeMockFixture.files, hasMore: false, onSelect: { _ in }, onSetViewed: { _, _ in }, onLoadMore: {})
+                    } diff: {
+                        PRFileDiffView(file: PRCodeMockFixture.files[0], patch: .text(PRCodeMockFixture.projectRowPatch))
+                    }
+                    .frame(height: 200)
                 }
             }
             GridRow {
