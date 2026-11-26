@@ -1,13 +1,13 @@
-import { existsSync, lstatSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { existsSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { repoRoot, toolEnv, zigCommand } from "./env";
+import { launchDebugApp } from "./launch";
 import { prepareWorktreeBuild, sharedXcodeArgs } from "./worktree";
 
-async function run(command: string[], cwd: string, env = toolEnv) {
-  const child = Bun.spawn(command, { cwd, env, stdout: "inherit", stderr: "inherit" });
+async function run(command: string[], cwd: string, signal?: AbortSignal) {
+  const child = Bun.spawn(command, { cwd, env: toolEnv, signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit" });
   const code = await child.exited;
-  if (code !== 0) throw new Error(`${command.join(" ")} exited with ${code}`);
+  if (!signal?.aborted && code !== 0) throw new Error(`${command.join(" ")} exited with ${code}`);
 }
 
 async function build(root: string, app: string) {
@@ -34,14 +34,35 @@ async function build(root: string, app: string) {
 }
 
 const findWindow = String.raw`
+import AppKit
 import CoreGraphics
 import Foundation
 
-guard let pid = Int(CommandLine.arguments[1]) else { exit(1) }
+guard let pid = Int32(CommandLine.arguments[1]) else { exit(1) }
+let previousPid = Int32(CommandLine.arguments[2])
+
+func restoreFocus() -> Bool {
+    guard let previousPid, let previous = NSRunningApplication(processIdentifier: previousPid) else { return true }
+    let workspace = NSWorkspace.shared
+    guard workspace.frontmostApplication?.processIdentifier == pid else { return true }
+    let start = ProcessInfo.processInfo.systemUptime
+    _ = previous.activate(options: [])
+    let deadline = start + 1
+    while ProcessInfo.processInfo.systemUptime < deadline {
+        if workspace.frontmostApplication?.processIdentifier == previousPid {
+            let elapsed = ProcessInfo.processInfo.systemUptime - start
+            fputs("Restored focus to PID \(previousPid) in \(Int(elapsed * 1000)) ms after detecting the test window.\n", stderr)
+            return true
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+    }
+    fputs("Could not restore focus to PID \(previousPid) within one second.\n", stderr)
+    return false
+}
 var lastWindow: Int?
 for _ in 0..<100 {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-    let owned = (windows as? [[String: Any]] ?? []).filter { $0[kCGWindowOwnerPID as String] as? Int == pid }
+    let owned = (windows as? [[String: Any]] ?? []).filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid }
     if owned.contains(where: { $0[kCGWindowName as String] as? String == "Configuration Errors" }) {
         fputs("Ghostty opened a Configuration Errors window.\n", stderr)
         exit(2)
@@ -53,6 +74,7 @@ for _ in 0..<100 {
     }
     let id = terminal?[kCGWindowNumber as String] as? Int
     if let id, id == lastWindow {
+        guard restoreFocus() else { exit(3) }
         print(id)
         exit(0)
     }
@@ -62,68 +84,21 @@ for _ in 0..<100 {
 exit(1)
 `;
 
-async function launch(root: string, app: string, action: "run" | "smoke") {
-  const plist = join(app, "Contents/Info.plist");
-  if (!existsSync(plist)) throw new Error(`Build the app first. Missing ${plist}`);
-  const result = Bun.spawnSync(["/usr/bin/plutil", "-extract", "CFBundleExecutable", "raw", plist]);
-  const name = result.stdout.toString().trim();
-  if (!result.success || !name) throw new Error(`Cannot read CFBundleExecutable from ${plist}`);
-  const executable = join(app, "Contents/MacOS", name);
-
-  const scratch = join(root, ".tmp");
-  await mkdir(scratch, { recursive: true });
-  const ignore = join(scratch, ".gitignore");
-  if (!existsSync(ignore)) await writeFile(ignore, "*\n");
-  const configHome = await mkdtemp(join(scratch, "ghostty-config-"));
-  try {
-    const configDir = join(configHome, "ghostty");
-    await mkdir(configDir);
-    const config = join(configDir, "config");
-    await writeFile(config, [
-      "window-save-state = never",
-      "confirm-close-surface = false",
-      "quit-after-last-window-closed = true",
-    ].join("\n") + "\n");
-    const env = { ...toolEnv, XDG_CONFIG_HOME: configHome, LLVM_PROFILE_FILE: join(configHome, "%p.profraw") };
-    await run([executable, "+validate-config", `--config-file=${config}`], root, env);
-    const child = Bun.spawn([executable, "--config-default-files=false", `--config-file=${config}`], {
-      cwd: root,
-      env,
-      stdout: "inherit",
-      stderr: "inherit",
-    });
-    const stop = () => child.kill();
-    process.on("SIGINT", stop);
-    process.on("SIGTERM", stop);
-    try {
-      if (action === "run") {
-        const code = await child.exited;
-        if (!child.signalCode && code !== 0) throw new Error(`Ghostty exited with ${code}`);
-        return;
-      }
-
-      const lookup = Bun.spawn(["/usr/bin/swift", "-e", findWindow, String(child.pid)], {
-        cwd: root, env: toolEnv, stderr: "inherit", timeout: 30_000,
-      });
-      const window = (await new Response(lookup.stdout).text()).trim();
-      if (await lookup.exited !== 0 || !/^[1-9]\d*$/.test(window)) {
-        throw new Error(`No visible Ghostty window for PID ${child.pid}. Run smoke in a logged-in macOS desktop session.`);
-      }
-      const screenshot = join(scratch, `smoke-${child.pid}.png`);
-      await run(["/usr/sbin/screencapture", "-x", `-l${window}`, screenshot], root);
-      if (!await Bun.file(screenshot).exists()) throw new Error(`screencapture did not write ${screenshot}`);
-      process.stdout.write(`Window ${window} (PID ${child.pid}): ${screenshot}\n`);
-    } finally {
-      stop();
-      const forceStop = setTimeout(() => child.kill("SIGKILL"), 3000);
-      await child.exited;
-      clearTimeout(forceStop);
-      process.off("SIGINT", stop);
-      process.off("SIGTERM", stop);
-    }
-  } finally {
-    await rm(configHome, { recursive: true, force: true });
+async function captureWindow(root: string, scratch: string, pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal) {
+  const lookup = Bun.spawn(["/usr/bin/swift", "-e", findWindow, String(pid), previousFrontmostPid ?? ""], {
+    cwd: root, env: toolEnv, signal, killSignal: "SIGKILL", stderr: "inherit", timeout: 30_000,
+  });
+  const [output, code] = await Promise.all([new Response(lookup.stdout).text(), lookup.exited]);
+  if (signal.aborted) return;
+  const window = output.trim();
+  if (code !== 0 || !/^[1-9]\d*$/.test(window)) {
+    throw new Error(`No visible Ghostty window for PID ${pid}. Run smoke in a logged-in macOS desktop session.`);
   }
+  const screenshot = join(scratch, `smoke-${pid}.png`);
+  await run(["/usr/sbin/screencapture", "-x", `-l${window}`, screenshot], root, signal);
+  if (signal.aborted) return;
+  if (!await Bun.file(screenshot).exists()) throw new Error(`screencapture did not write ${screenshot}`);
+  process.stdout.write(`Window ${window} (PID ${pid}): ${screenshot}\n`);
 }
 
 function worktreeRoot(id: string) {
@@ -139,12 +114,25 @@ try {
   const [action, flag, id, ...rest] = Bun.argv.slice(2);
   if ((action !== "build" && action !== "run" && action !== "smoke") ||
       (flag !== undefined && (flag !== "--worktree" || !id || rest.length > 0))) {
-    throw new Error("Usage: bun resonant/scripts/dev.ts <build|run|smoke> [--worktree ID]");
+    throw new Error(
+      "Usage: bun resonant/scripts/dev.ts <build|run|smoke> [--worktree ID]\n" +
+      "Use dev.ts run instead of zig build run. Zig's target build does not resolve the ResonantKit package.",
+    );
   }
   const root = id ? worktreeRoot(id) : repoRoot;
   const app = join(root, "macos/build/Debug/Ghostty.app");
-  if (action === "build") await build(root, app);
-  else await launch(root, app, action);
+  if (action === "build") {
+    await build(root, app);
+  } else {
+    const scratch = join(root, ".tmp");
+    mkdirSync(scratch, { recursive: true });
+    const ignore = join(scratch, ".gitignore");
+    if (!existsSync(ignore)) writeFileSync(ignore, "*\n");
+    await launchDebugApp({
+      root, app, homePrefix: join(scratch, "ghostty-config-"),
+      inspect: action === "smoke" ? (pid, previousPid, signal) => captureWindow(root, scratch, pid, previousPid, signal) : undefined,
+    });
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

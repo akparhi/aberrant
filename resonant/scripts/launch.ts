@@ -1,0 +1,97 @@
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import { toolEnv } from "./env";
+
+function frontmostPid() {
+  const front = Bun.spawnSync(["/usr/bin/lsappinfo", "front"]);
+  if (!front.success) return undefined;
+  const info = Bun.spawnSync(["/usr/bin/lsappinfo", "info", "-only", "pid", front.stdout.toString().trim()]);
+  return info.success ? info.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1] : undefined;
+}
+
+export async function launchDebugApp({ root, app, homePrefix, inspect }: {
+  root: string;
+  app: string;
+  homePrefix: string;
+  inspect?: (pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal) => Promise<void>;
+}) {
+  const plist = join(app, "Contents/Info.plist");
+  if (!existsSync(plist)) throw new Error(`Build the app first. Missing ${plist}`);
+  const bundle = Bun.spawnSync(["/usr/bin/plutil", "-extract", "CFBundleExecutable", "raw", plist]);
+  const name = bundle.stdout.toString().trim();
+  if (!bundle.success || !name) throw new Error(`Cannot read CFBundleExecutable from ${plist}`);
+  const executable = join(app, "Contents/MacOS", name);
+
+  const shutdown = new AbortController();
+  const onSignal = () => shutdown.abort();
+  process.on("SIGINT", onSignal);
+  process.on("SIGTERM", onSignal);
+  let home: string | undefined;
+  try {
+    home = mkdtempSync(homePrefix);
+    const configHome = join(home, "config");
+    const config = join(configHome, "ghostty/config.ghostty");
+    mkdirSync(join(configHome, "ghostty"), { recursive: true });
+    copyFileSync(join(root, "resonant/fixtures/base/ghostty/config.ghostty"), config);
+    const env = {
+      ...toolEnv,
+      RESONANT_HOME: home,
+      GHOSTTY_CONFIG_PATH: config,
+      XDG_CONFIG_HOME: configHome,
+      XDG_DATA_HOME: join(home, "data"),
+      XDG_STATE_HOME: join(home, "state"),
+      XDG_CACHE_HOME: join(home, "cache"),
+      LLVM_PROFILE_FILE: join(home, "%p.profraw"),
+    };
+    const configArg = `--config-file=${config}`;
+    const validation = Bun.spawn([executable, "+validate-config", configArg], {
+      cwd: root, env, signal: shutdown.signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit",
+    });
+    const validationCode = await validation.exited;
+    if (shutdown.signal.aborted) return;
+    if (validationCode !== 0) throw new Error(`Fixture config is invalid (${validation.signalCode ?? validationCode})`);
+
+    const previousFrontmostPid = inspect ? frontmostPid() : undefined;
+    const child = Bun.spawn([executable, "--config-default-files=false", configArg], {
+      cwd: root, env, stdout: "inherit", stderr: "inherit",
+    });
+    let escalation: ReturnType<typeof setTimeout> | undefined;
+    const inspection = new AbortController();
+    const stop = () => {
+      if (!escalation && child.exitCode === null && child.signalCode === null) {
+        escalation = setTimeout(() => child.kill("SIGKILL"), 3000);
+        child.kill("SIGTERM");
+      }
+      inspection.abort();
+    };
+    shutdown.signal.addEventListener("abort", stop, { once: true });
+    let checking: Promise<void> | undefined;
+    try {
+      process.stdout.write(`pid=${child.pid} home=${home}\n`);
+      const exited = child.exited.then(code => {
+        inspection.abort();
+        if (!escalation) throw new Error(`Ghostty exited unexpectedly (${child.signalCode ?? code})`);
+      });
+      if (inspect) {
+        checking = inspect(child.pid, previousFrontmostPid, inspection.signal);
+        await Promise.race([checking, exited]);
+        stop();
+      }
+      await exited;
+    } finally {
+      stop();
+      await child.exited;
+      clearTimeout(escalation);
+      await checking?.catch(() => {});
+      shutdown.signal.removeEventListener("abort", stop);
+    }
+  } finally {
+    try {
+      if (home) await rm(home, { recursive: true, force: true });
+    } finally {
+      process.off("SIGINT", onSignal);
+      process.off("SIGTERM", onSignal);
+    }
+  }
+}
