@@ -2,24 +2,99 @@ import ResonantCore
 import SwiftUI
 
 public struct FileTabView<Editor: View>: View {
-    private let document: DocumentSnapshot
-    private let editor: Editor
+    public enum Status {
+        case clean
+        case unsaved
+        case conflict(keepDraft: () -> Void, useDiskVersion: () -> Void)
+        case deletedOnDisk(keepDraft: () -> Void, discardDraft: () -> Void)
+    }
+
     @Environment(\.chromeTheme) private var chrome
+    private let document: DocumentSnapshot
+    private let status: Status
+    private let onOpenExternally: ((URL) -> Void)?
+    private let editor: Editor
 
     public init(document: DocumentSnapshot, @ViewBuilder editor: () -> Editor) {
+        self.init(document: document, status: .clean, onOpenExternally: nil, editor: editor)
+    }
+
+    public init(
+        document: DocumentSnapshot, status: Status, onOpenExternally: ((URL) -> Void)?,
+        @ViewBuilder editor: () -> Editor
+    ) {
         self.document = document
+        self.status = status
+        self.onOpenExternally = onOpenExternally
         self.editor = editor()
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(document.url.lastPathComponent, systemImage: SymbolAllowlist.file)
-                .font(.callout.weight(.semibold))
-            editor
+        VStack(spacing: 0) {
+            switch status {
+            case .conflict(let keepDraft, let useDiskVersion):
+                conflictBar("This file changed on disk.", "Use Disk Version", keepDraft, useDiskVersion)
+            case .deletedOnDisk(let keepDraft, let discardDraft):
+                conflictBar("This file was deleted on disk.", "Discard Draft", keepDraft, discardDraft)
+            case .clean, .unsaved:
+                EmptyView()
+            }
+
+            if showsUnsavedStatus || onOpenExternally != nil {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    if showsUnsavedStatus {
+                        Text("Unsaved changes")
+                            .font(.caption)
+                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    }
+                    if let onOpenExternally {
+                        Button {
+                            onOpenExternally(document.url)
+                        } label: {
+                            Image(systemName: "arrow.up.forward.app.fill")
+                                .font(.system(size: 12, weight: .semibold))
+                                .frame(width: 26, height: 24)
+                                .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 5))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Open in External Editor")
+                        .help("Open in External Editor")
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+            }
+
+            editor.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(12)
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.background.swiftUIColor)
+    }
+
+    private var showsUnsavedStatus: Bool {
+        if case .unsaved = status { return true }
+        return false
+    }
+
+    private func conflictBar(
+        _ message: LocalizedStringKey, _ discardLabel: LocalizedStringKey,
+        _ keepDraft: @escaping () -> Void, _ discardDraft: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(chrome.attention.swiftUIColor)
+                .accessibilityHidden(true)
+            Text(message)
+            Spacer(minLength: 4)
+            Button("Keep Draft", action: keepDraft)
+            Button(discardLabel, action: discardDraft)
+        }
+        .font(.callout)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(chrome.raised.swiftUIColor)
     }
 }
