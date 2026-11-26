@@ -28,7 +28,7 @@ private struct SyntaxSample: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(name).font(.callout.weight(.semibold))
+            Text(name).textStyle(.groupLabel)
             Text(highlightedSource())
                 .textStyle(.monoSecondary)
                 .textSelection(.enabled)

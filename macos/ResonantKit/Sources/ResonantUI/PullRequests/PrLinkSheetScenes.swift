@@ -25,7 +25,7 @@ private struct PrLinkSheetGallery: View {
     private func example(_ title: String, url: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.caption)
+                .textStyle(.caption)
                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             LinkPullRequestSheet(url: url, onURLChange: { _ in }, onLink: { _ in }, onCancel: {})
                 .clipShape(.rect(cornerRadius: 8))

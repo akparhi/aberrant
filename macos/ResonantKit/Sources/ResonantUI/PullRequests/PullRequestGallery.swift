@@ -104,9 +104,9 @@ private struct PullRequestGallery: View {
     private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.headline)
+                .textStyle(.groupLabel)
                 .foregroundStyle(chrome.accent.swiftUIColor)
-            content().font(.callout)
+            content().textStyle(.secondary)
         }
         .padding(10)
         .frame(width: 282, alignment: .topLeading)

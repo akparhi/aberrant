@@ -76,7 +76,7 @@ private struct PanelGallerySample: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label)
                 .frame(height: 16)
-                .font(.caption.weight(.semibold))
+                .textStyle(.countBadge)
                 .foregroundStyle(chrome.foreground.swiftUIColor)
             RightPanelView(
                 state: state,
@@ -114,7 +114,7 @@ private struct PanelGallerySample: View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(labels, id: \.self) { Text($0) }
         }
-        .font(.callout)
+        .textStyle(.secondary)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)

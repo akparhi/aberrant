@@ -28,7 +28,7 @@ private struct ProjectIconsGallery: View {
                               cwd: URL(fileURLWithPath: "/workspace/\(name)"), color: .named("purple"))
         return HStack(spacing: 10) {
             ProjectIconView(project: project, image: image)
-            Text(source).font(.callout)
+            Text(source).textStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

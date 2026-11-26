@@ -59,7 +59,7 @@ private struct PanelStubsGallery: View {
                     .panelHeaderRow()
                 PanelLoader(isCollapsed: isCollapsed) {
                     Text("No session selected")
-                        .font(.callout)
+                        .textStyle(.secondary)
                         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                         .padding(10)
                 }

@@ -38,7 +38,7 @@ private struct EditorFindExample: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .textStyle(.countBadge)
                 .foregroundStyle(theme.chrome.mutedForeground.swiftUIColor)
             VStack(alignment: .leading, spacing: 0) {
                 if showingFind {

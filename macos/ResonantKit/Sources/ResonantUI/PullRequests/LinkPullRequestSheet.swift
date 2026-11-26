@@ -29,7 +29,7 @@ public struct LinkPullRequestSheet: View {
         }
         return VStack(alignment: .leading, spacing: 12) {
             Text("Link pull request")
-                .font(.headline)
+                .textStyle(.bodyStrong)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 6) {
                 TextField(
@@ -41,7 +41,7 @@ public struct LinkPullRequestSheet: View {
                 .onSubmit(submit)
                 if case .invalid = input {
                     Text("Enter a pull request URL, not an issue or repository URL.")
-                        .font(.callout)
+                        .textStyle(.caption)
                         .foregroundStyle(chrome.danger.swiftUIColor)
                 }
             }

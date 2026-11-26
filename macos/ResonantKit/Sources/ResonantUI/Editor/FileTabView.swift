@@ -49,7 +49,7 @@ public struct FileTabView<Editor: View>: View {
                     HStack(spacing: 8) {
                         if showsUnsavedStatus {
                             Text("Unsaved changes")
-                                .font(.caption)
+                                .textStyle(.caption)
                                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                         }
                         if let onOpenExternally {
@@ -95,7 +95,7 @@ public struct FileTabView<Editor: View>: View {
             Button("Keep Draft", action: keepDraft)
             Button(discardLabel, action: discardDraft)
         }
-        .font(.callout)
+        .textStyle(.secondary)
         .buttonStyle(.bordered)
         .controlSize(.small)
         .padding(.horizontal, 8)

@@ -13,7 +13,7 @@ extension GalleryScene {
                                 .swiftUIColor)
                             .frame(width: cell.width, height: cell.height - captionHeight)
                         Text(token.name)
-                            .font(.caption2)
+                            .textStyle(.caption)
                             .lineLimit(1)
                             .foregroundStyle(theme.chrome.foreground.swiftUIColor)
                             .frame(width: cell.width, height: captionHeight)

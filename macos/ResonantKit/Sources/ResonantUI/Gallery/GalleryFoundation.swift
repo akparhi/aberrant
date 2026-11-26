@@ -18,7 +18,7 @@ private struct GalleryFoundation: View {
                     .foregroundStyle(chrome.accent.swiftUIColor)
                     .accessibilityHidden(true)
                 Text(theme.name)
-                    .font(.headline)
+                    .textStyle(.groupLabel)
             }
             HStack(spacing: 12) {
                 IconLoader.image(named: "FoundationMark")?
@@ -27,8 +27,8 @@ private struct GalleryFoundation: View {
                     .foregroundStyle(chrome.accent.swiftUIColor)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("context-engineering").font(.callout.weight(.semibold))
-                    Text("Working · 3 tabs").font(.caption)
+                    Text("context-engineering").textStyle(.groupLabel)
+                    Text("Working · 3 tabs").textStyle(.caption)
                         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 }
                 Spacer(minLength: 0)

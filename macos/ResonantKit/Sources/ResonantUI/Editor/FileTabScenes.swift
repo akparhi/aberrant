@@ -92,7 +92,7 @@ private struct FileTabGallery: View {
         -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .textStyle(.countBadge)
                 .foregroundStyle(theme.chrome.mutedForeground.swiftUIColor)
             FileTabView(document: document, status: status, onOpenExternally: { _ in }, editor: {
                 FileTabFixtureEditor(text: .constant(text), theme: theme.syntax, viewState: .constant(.init()))
