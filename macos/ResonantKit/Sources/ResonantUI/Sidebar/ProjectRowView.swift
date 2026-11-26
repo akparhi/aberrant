@@ -46,8 +46,8 @@ public struct ProjectRowView: View {
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(project.name)
-                        .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                        .textStyle(isSelected ? .projectNameSelected : .projectName)
+                        .foregroundStyle(nameInk.swiftUIColor)
                         .lineLimit(1)
                         .frame(height: 16)
                     if let details {
@@ -96,21 +96,27 @@ public struct ProjectRowView: View {
         }
     }
 
+    /// lL43O brightens a project that waits on the user, as the tab strip brightens a needs-input tab.
+    private var nameInk: ThemeColor {
+        let needsInput = details.map { $0.tabCount > 0 && $0.status == .needsInput } ?? false
+        return isSelected || needsInput ? chrome.strongForeground : chrome.foreground
+    }
+
     private func activity(_ details: Details) -> some View {
-        let muted = chrome.mutedForeground.swiftUIColor
-        return HStack(spacing: 5) {
+        HStack(spacing: 5) {
             StatusIndicatorView(status: details.tabCount == 0 ? .idle : details.status, size: 12)
                 .accessibilityHidden(true)
             if details.tabCount == 0 {
                 Text("No tabs")
             } else {
                 Text(statusLabel(details.status)).layoutPriority(1)
-                Text("·")
+                    .foregroundStyle(statusInk(details.status).swiftUIColor)
+                Text("·").foregroundStyle(chrome.faintForeground.swiftUIColor)
                 Text(details.tabCount == 1 ? "1 tab" : "\(details.tabCount) tabs")
             }
         }
-        .font(.system(size: 11.5))
-        .foregroundStyle(muted)
+        .textStyle(.secondary)
+        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
         .lineLimit(1)
         .frame(height: 14)
     }
@@ -119,6 +125,14 @@ public struct ProjectRowView: View {
         if details.tabCount > 0, !details.pullRequests.isEmpty {
             PRChipView(requests: details.pullRequests, onSelect: onSelectPullRequest)
                 .frame(height: 16)
+        }
+    }
+
+    private func statusInk(_ status: AgentStatus) -> ThemeColor {
+        switch status {
+        case .idle: chrome.mutedForeground
+        case .working: chrome.accent
+        case .needsInput: chrome.attention
         }
     }
 

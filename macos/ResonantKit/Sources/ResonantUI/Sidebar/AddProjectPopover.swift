@@ -39,7 +39,7 @@ public struct AddProjectPopover: View {
     }
 
     public var body: some View {
-        let faint = chrome.mutedForeground.swiftUIColor
+        let faint = chrome.faintForeground.swiftUIColor
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
@@ -49,7 +49,7 @@ public struct AddProjectPopover: View {
                     .accessibilityHidden(true)
                 TextField("Open project…", text: $query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 13))
+                    .textStyle(.input)
                     .tint(chrome.accent.swiftUIColor)
                     .accessibilityLabel("Search projects")
                     .focused($searchFocused)
@@ -62,7 +62,7 @@ public struct AddProjectPopover: View {
             .frame(height: 42)
             .overlay(alignment: .bottom) { hairline }
             Text("Configured projects")
-                .font(.system(size: 11.5))
+                .textStyle(.secondary)
                 .foregroundStyle(faint)
                 .padding(.horizontal, 14)
                 .frame(height: 24)
@@ -70,7 +70,7 @@ public struct AddProjectPopover: View {
                 .padding(.bottom, 1)
             if matches.isEmpty {
                 Text(projects.isEmpty ? "No configured projects" : "No matching projects")
-                    .font(.system(size: 13))
+                    .textStyle(.input)
                     .foregroundStyle(faint)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
@@ -95,7 +95,7 @@ public struct AddProjectPopover: View {
                     .frame(width: 13, height: 13)
                     .accessibilityHidden(true)
                 Text("Edit list in ~/.config/resonant/resonant.json")
-                    .font(.system(size: 11.5))
+                    .textStyle(.secondary)
             }
             .foregroundStyle(faint)
             .padding(.horizontal, 14)
@@ -138,12 +138,12 @@ public struct AddProjectPopover: View {
                 ProjectIconView(project: project, image: icons[project.id])
                 VStack(alignment: .leading, spacing: 2) {
                     Text(project.name)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                        .textStyle(.projectName)
+                        .foregroundStyle((isHighlighted ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                         .frame(height: 16)
                     Text((project.cwd.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .textStyle(.secondary)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .truncationMode(.middle)
                         .frame(height: 14)
                 }
@@ -151,8 +151,8 @@ public struct AddProjectPopover: View {
                 Spacer(minLength: 4)
                 if openProjects.contains(project.id) {
                     Text("open")
-                        .font(.system(size: 11))
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .textStyle(.detail)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .frame(maxHeight: .infinity)
                 }
             }

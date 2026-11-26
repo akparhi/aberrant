@@ -36,7 +36,7 @@ public struct SidebarRailView: View {
                 Button(action: onAddProject) {
                     Image(systemName: "plus")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .frame(width: 40, height: 40)
                         .contentShape(Rectangle())
                 }
@@ -58,8 +58,7 @@ public struct SidebarRailView: View {
         let status = detail.flatMap { $0.tabCount > 0 ? $0.status : nil }
         let activity = activityLabel(count: detail?.tabCount, status: status)
         let badge = selected ? chrome.selection : chrome.surface
-        // yagni: hover borrows background (mock #221D19) until the theme has a hover token.
-        let fill = selected ? chrome.selection : hovered == project.id ? chrome.background : nil
+        let fill = selected ? chrome.selection : hovered == project.id ? chrome.hover : nil
         return Button {
             onSelect(project.id)
         } label: {
@@ -79,6 +78,10 @@ public struct SidebarRailView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(project.name)
+        .accessibilityValue(activity ?? "")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .help(activity.map { "\(project.name)\n\($0)" } ?? project.name)
         .onHover { inside in
             // Entering the next item can arrive before leaving this one.
             if inside { hovered = project.id } else if hovered == project.id { hovered = nil }
@@ -96,10 +99,6 @@ public struct SidebarRailView: View {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityLabel(project.name)
-        .accessibilityValue(activity ?? "")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .help(activity.map { "\(project.name)\n\($0)" } ?? project.name)
     }
 
     private func activityLabel(count: Int?, status: AgentStatus?) -> String? {
