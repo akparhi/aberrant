@@ -11,7 +11,7 @@ extension UpperMode: PanelMode {
         switch self {
         case .files: Image(systemName: "list.bullet.indent")
         case .changes: Image(systemName: "plusminus")
-        case .pullRequests: Image("PullRequest/git-pull-request", bundle: .module)
+        case .pullRequests: IconLoader.image(named: "PullRequest/git-pull-request") ?? Image(systemName: "arrow.triangle.branch")
         }
     }
 }

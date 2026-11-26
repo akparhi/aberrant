@@ -23,7 +23,7 @@ public struct TextStyle: Hashable, Sendable {
     public let weight: Weight
     /// Extra points between glyphs (pen.dev `letterSpacing`).
     public let tracking: CGFloat
-    /// Line height as a multiple of `size` (pen.dev `lineHeight`); nil keeps the font's own.
+    /// Line height as a multiple of `size` (pen.dev `lineHeight`); nil uses the font's natural line height.
     public let lineHeight: CGFloat?
 
     init(_ family: Family, _ size: CGFloat, _ weight: Weight, tracking: CGFloat = 0, lineHeight: CGFloat? = nil) {
@@ -46,17 +46,39 @@ public struct TextStyle: Hashable, Sendable {
         return NSFont(name: postScriptName, size: size) ?? .systemFont(ofSize: size)
     }
 
-    /// SwiftUI line spacing that turns the font's natural line height into `lineHeight`; SwiftUI cannot tighten below natural.
-    public var lineSpacing: CGFloat {
-        guard let lineHeight else { return 0 }
+    /// The height of one line as pen.dev lays it out: `lineHeight × size`, or the font's natural line height,
+    /// rounded to whole points. Every text node in `resonant/parity/specs` is a whole number of these tall.
+    /// AppKit's line is often a point off, because it rounds ascender and descender separately
+    /// (`NSLayoutManager.defaultLineHeight(for:)`): JetBrains Mono 11 is 15 pt in the mock and 14 pt in AppKit.
+    var lineBox: CGFloat {
         let font = nsFont
-        return max(0, size * lineHeight - (font.ascender - font.descender + font.leading))
+        return (lineHeight.map { size * $0 } ?? font.ascender - font.descender + font.leading).rounded()
+    }
+
+    /// Spacing that grows AppKit's line to `lineBox` before macOS 26; it cannot tighten one.
+    var lineSpacing: CGFloat {
+        let font = nsFont
+        return max(0, lineBox - (font.ascender.rounded() - font.descender.rounded() + font.leading.rounded()))
     }
 }
 
 public extension View {
+    /// Sets the font and gives each line pen.dev's `lineBox`.
     func textStyle(_ style: TextStyle) -> some View {
-        font(style.font).tracking(style.tracking).lineSpacing(style.lineSpacing)
+        modifier(TextStyleModifier(style: style))
+    }
+}
+
+private struct TextStyleModifier: ViewModifier {
+    let style: TextStyle
+
+    func body(content: Content) -> some View {
+        let styled = content.font(style.font).tracking(style.tracking)
+        if #available(macOS 26, *) {
+            styled.lineHeight(.exact(points: style.lineBox))
+        } else {
+            styled.lineSpacing(style.lineSpacing).padding(.vertical, style.lineSpacing / 2)
+        }
     }
 }
 

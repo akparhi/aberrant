@@ -1,5 +1,6 @@
 import AppKit
 import ResonantUI
+import SwiftUI
 import Testing
 
 struct TypographyTests {
@@ -16,9 +17,18 @@ struct TypographyTests {
         #expect(style.nsFont.pointSize == style.size)
     }
 
-    @Test func lineHeightBecomesExtraSpacingOnlyAboveTheNaturalHeight() {
-        #expect(TextStyle.prose.lineSpacing > 0)
-        #expect(TextStyle.projectInitial.lineSpacing == 0)
-        #expect(TextStyle.body.lineSpacing == 0)
+    /// Heights of the matching text nodes in `resonant/parity/specs` (vSBsl, UogPC). AppKit's own lines are
+    /// 14, 14, 15 and 15 pt tall for these four.
+    @available(macOS 26, *)
+    @MainActor
+    @Test(arguments: [
+        (TextStyle.monoDetail, "scratchpad.md", CGFloat(15)),
+        (TextStyle.detail, "New commits pushed", 13),
+        (TextStyle.comment, "Fixing swift-test, then merging.", 17),
+        (TextStyle.comment, "First line\nSecond line", 34),
+    ])
+    func textIsAsTallAsTheMockLines(style: TextStyle, text: String, mockHeight: CGFloat) {
+        let view = NSHostingView(rootView: Text(verbatim: text).textStyle(style).fixedSize())
+        #expect(view.fittingSize.height == mockHeight)
     }
 }

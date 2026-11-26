@@ -5,6 +5,7 @@ extension GalleryScene {
     /// Opens with the PR description from frame UogPC, so its first blocks line up with the mock.
     static let markdownScenes = [GalleryScene("markdown", size: CGSize(width: 320, height: 590)) { theme in
         MarkdownView(markdown: markdownSample, chrome: theme.chrome)
+            .textStyle(.body)
             .padding(.horizontal, 12)
             .padding(.top, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
