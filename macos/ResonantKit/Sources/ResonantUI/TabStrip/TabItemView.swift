@@ -48,14 +48,12 @@ public struct TabItemView: View {
         Button(action: onSelect) {
             HStack(spacing: 8) {
                 icon.accessibilityHidden(true)
-                Text(tab.tabStripTitle)
-                    .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
-                    .italic(tab.isPreview)
-                    .lineLimit(1)
-                if !showsClose { indicator }
+                title
+                Color.clear
+                    .frame(width: Self.trailingSlotWidth, height: Self.trailingSlotWidth)
+                    .overlay { indicator.opacity(showsClose ? 0 : 1) }
             }
-            .padding(.leading, 12)
-            .padding(.trailing, showsClose ? 8 + Self.closeWidth : 12)
+            .padding(.horizontal, 12)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }
@@ -80,11 +78,21 @@ public struct TabItemView: View {
         .onHover { isHovered = $0 }
     }
 
-    /// The 13 pt close glyph and the 12 pt of tab padding after it.
-    private static let closeWidth: CGFloat = 25
+    /// The close glyph or status indicator; reserved on every tab so selection and hover never move the strip.
+    private static let trailingSlotWidth: CGFloat = 13
+    /// The trailing slot and the 12 pt of tab padding after it.
+    private static let closeWidth: CGFloat = trailingSlotWidth + 12
 
-    /// The mock (fbqYM) shows the close button on the active and the hovered tab only, and gives it no room otherwise.
-    /// It stays in the hierarchy at zero width so keyboard focus can still reach it.
+    /// The label sized to the wider, selected weight so selecting a tab does not widen it.
+    private var title: some View {
+        let label = { (style: TextStyle) in
+            Text(tab.tabStripTitle).textStyle(style).italic(tab.isPreview).lineLimit(1)
+        }
+        return label(.tabActive).hidden()
+            .overlay(alignment: .leading) { label(isSelected ? .tabActive : .tab) }
+    }
+
+    /// The mock (fbqYM) shows the close button on the active and the hovered tab only; it shares the status slot.
     private var showsClose: Bool {
         isHovered || closeIsFocused || (isSelected && !tab.hasUnsavedEdits)
     }
@@ -99,7 +107,7 @@ public struct TabItemView: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
-        .frame(width: showsClose ? Self.closeWidth : 0, alignment: .leading)
+        .frame(width: Self.closeWidth, alignment: .leading)
         .opacity(showsClose ? 1 : 0)
         .focused($closeIsFocused)
         .accessibilityLabel("Close \(tab.tabStripTitle)")
