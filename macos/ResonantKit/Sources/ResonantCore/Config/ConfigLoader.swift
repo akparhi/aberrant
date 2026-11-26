@@ -51,7 +51,10 @@ public enum ConfigLoader {
         let launchers = try (config.launchers ?? []).map { entry in
             let id = LauncherID(rawValue: try slug(entry.name))
             guard launcherIDs.insert(id).inserted else { throw ValidationError.duplicateLauncherName(entry.name) }
-            return Launcher(id: id, name: entry.name, run: entry.run, mode: entry.mode ?? .initialInput)
+            return Launcher(
+                id: id, name: entry.name, run: entry.run, mode: entry.mode ?? .initialInput,
+                computerUse: entry.computerUse ?? true
+            )
         }
         return ResonantConfig(
             projects: projects,
@@ -98,6 +101,7 @@ public enum ConfigLoader {
             let name: String
             let run: String
             let mode: LauncherMode?
+            let computerUse: Bool?
         }
 
         let projects: [ProjectEntry]?
