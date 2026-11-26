@@ -64,6 +64,8 @@ extension Ghostty {
                 return nil
             }
 
+            ResonantConfigFiles.loadDefaults(into: cfg)
+
             // Load our configuration from files, CLI args, and then any referenced files.
             if let path {
                 ghostty_config_load_file(cfg, path)
@@ -78,6 +80,7 @@ extension Ghostty {
             }
 
             ghostty_config_load_recursive_files(cfg)
+            ResonantConfigFiles.loadTheme(into: cfg)
 
             // TODO: we'd probably do some config loading here... for now we'd
             // have to do this synchronously. When we support config updating we can do

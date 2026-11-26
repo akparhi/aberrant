@@ -1,0 +1,24 @@
+# Resonant's defaults. Resonant loads this file before your Ghostty config,
+# so any line you add there wins. Stock Ghostty never reads it.
+
+# Cmd+1 to Cmd+9 select projects, so upstream's tab bindings go.
+keybind = super+digit_1=unbind
+keybind = super+digit_2=unbind
+keybind = super+digit_3=unbind
+keybind = super+digit_4=unbind
+keybind = super+digit_5=unbind
+keybind = super+digit_6=unbind
+keybind = super+digit_7=unbind
+keybind = super+digit_8=unbind
+keybind = super+1=unbind
+keybind = super+2=unbind
+keybind = super+3=unbind
+keybind = super+4=unbind
+keybind = super+5=unbind
+keybind = super+6=unbind
+keybind = super+7=unbind
+keybind = super+8=unbind
+keybind = super+9=unbind
+
+# Shift+Cmd+D opens Changes, so upstream's split-down binding goes.
+keybind = super+shift+d=unbind
