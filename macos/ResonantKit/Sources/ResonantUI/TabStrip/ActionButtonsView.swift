@@ -5,40 +5,58 @@ public struct ActionButtonsView: View {
     private let launchers: [Launcher]
     private let theme: ThemePair
     private let iconsOnly: Bool
+    private let panelOpen: Bool
     private let onCommand: (ResonantCommand) -> Void
+    @Environment(\.chromeTheme) private var chrome
     @Environment(\.resonantMenuItems) private var menuItems
 
     public init(
-        launchers: [Launcher], theme: ThemePair, iconsOnly: Bool,
+        launchers: [Launcher], theme: ThemePair, iconsOnly: Bool, panelOpen: Bool = false,
         onCommand: @escaping (ResonantCommand) -> Void
     ) {
         self.launchers = launchers
         self.theme = theme
         self.iconsOnly = iconsOnly
+        self.panelOpen = panelOpen
         self.onCommand = onCommand
     }
 
     public var body: some View {
         HStack(spacing: 6) {
             ForEach(launchers, id: \.id) { launcher in
-                button(launcher.name, command: .launch(launcher.id)) { SessionIcon(launcher: launcher.id) }
+                button(launcher.name, command: .launch(launcher.id)) {
+                    SessionIcon(launcher: launcher.id).frame(width: Optional(launcher.id).glyphWidth)
+                }
             }
-            button(theme.ghostty, command: .cycleTheme, actionName: "Cycle theme") { ChromeIcon(.theme) }
-                .accessibilityIdentifier(AccessibilityID.themeButton)
+            button(theme.ghostty, command: .cycleTheme, actionName: "Cycle theme") {
+                ChromeIcon(.theme)
+                    .font(.system(size: 12))
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    .frame(width: 14)
+            }
+            .accessibilityIdentifier(AccessibilityID.themeButton)
+            button(nil, command: .togglePanel, actionName: "Toggle panel") {
+                Image(systemName: SymbolAllowlist.panel)
+                    .font(.system(size: 12))
+                    .foregroundStyle((panelOpen ? chrome.accent : chrome.mutedForeground).swiftUIColor)
+                    .frame(width: 16)
+            }
+            .buttonStyle(ActionButtonStyle(iconsOnly: true, isOn: panelOpen))
+            .accessibilityAddTraits(panelOpen ? [.isSelected] : [])
         }
-        .buttonStyle(ActionButtonStyle(iconsOnly: iconsOnly))
+        .buttonStyle(ActionButtonStyle(iconsOnly: iconsOnly, isOn: false))
     }
 
     @ViewBuilder private func button<Icon: View>(
-        _ title: String, command: ResonantCommand, actionName: String? = nil, @ViewBuilder icon: () -> Icon
+        _ title: String?, command: ResonantCommand, actionName: String? = nil, @ViewBuilder icon: () -> Icon
     ) -> some View {
-        let name = actionName ?? title
+        let name = actionName ?? title ?? ""
         let button = Button {
             onCommand(command)
         } label: {
             HStack(spacing: 6) {
-                icon().frame(width: 14)
-                if !iconsOnly { Text(title).lineLimit(1) }
+                icon()
+                if let title, !iconsOnly { Text(title).lineLimit(1) }
             }
         }
         .accessibilityLabel(name)
@@ -53,18 +71,19 @@ public struct ActionButtonsView: View {
 
 private struct ActionButtonStyle: ButtonStyle {
     let iconsOnly: Bool
+    let isOn: Bool
     @Environment(\.chromeTheme) private var chrome
     @State private var hovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12))
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(chrome.foreground.swiftUIColor)
             .padding(.horizontal, iconsOnly ? 6 : 10)
             .frame(height: 28)
-            .background((hovered || configuration.isPressed ? chrome.selection : chrome.raised).swiftUIColor)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
-            .contentShape(RoundedRectangle(cornerRadius: 5))
+            .background((isOn || hovered || configuration.isPressed ? chrome.selection : chrome.raised).swiftUIColor)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .contentShape(RoundedRectangle(cornerRadius: 6))
             .onHover { hovered = $0 }
     }
 }

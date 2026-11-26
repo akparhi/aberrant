@@ -12,6 +12,8 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let panel: Panel
     @Environment(\.chromeTheme) private var chrome
     private let titleRowHeight: CGFloat = 38
+    /// The collapsed rail ends at the zoom light; the mock (Ix2xk) starts the tabs 8 pt past it.
+    private let trafficLightGap: CGFloat = 8
 
     public init(
         state: WorkspaceState, config: ResonantConfig,
@@ -70,12 +72,13 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private func titleRow(iconsOnly: Bool) -> some View {
         HStack(spacing: 8) {
             tabStrip
+                .padding(.leading, state.sidebarCollapsed ? trafficLightGap : 0)
             Spacer(minLength: 0)
             ActionButtonsView(launchers: config.launchers, theme: state.theme, iconsOnly: iconsOnly,
-                              onCommand: onCommand)
+                              panelOpen: panelOpen, onCommand: onCommand)
                 .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.trailing, 8)
+        .padding(.trailing, 10)
     }
 
     private var verticalBorder: some View {

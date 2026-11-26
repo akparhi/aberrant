@@ -3,6 +3,10 @@ import SwiftUI
 
 public struct TabStripView: View {
     static let rowHeight: CGFloat = 38
+    /// The mock leaves 1 pt of strip between tabs and before the new-tab button.
+    private static let gap: CGFloat = 1
+    /// The PR tab in xsBUs truncates its title at this width.
+    private static let maxTabWidth: CGFloat = 257
     /// `ResonantCommand.selectTab` covers positions 1 to 9.
     private static let numberedTabCount = 9
 
@@ -31,13 +35,14 @@ public struct TabStripView: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Self.gap) {
             ViewThatFits(in: .horizontal) {
                 tabItems.fixedSize(horizontal: true, vertical: false)
                 overflowingTabs
             }
             Button(action: onNewTab) {
                 Image(systemName: "plus")
+                    .font(.system(size: 12, weight: .bold))
                     .frame(width: 34, height: Self.rowHeight)
                     .contentShape(Rectangle())
             }
@@ -46,19 +51,19 @@ public struct TabStripView: View {
             .help(TabStripTooltip.text("New tab", command: .newTerminal, menuItems: menuItems))
         }
         .frame(height: Self.rowHeight)
-        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
         .background(chrome.surface.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.tabStrip)
     }
 
     private var tabItems: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Self.gap) {
             ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
                 TabItemView(
                     tab: tab, isSelected: tab.id == selectedTab, decoration: decoration(of: tab, at: index),
                     onSelect: { onSelect(tab.id) }, onClose: { onClose(tab.id) }
                 )
-                .frame(maxWidth: 220)
+                .frame(maxWidth: Self.maxTabWidth)
                 .id(tab.id)
             }
         }
