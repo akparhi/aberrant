@@ -4,6 +4,7 @@ import SwiftUI
 public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let state: WorkspaceState
     private let config: ResonantConfig
+    private let pullRequestStates: [PullRequestRef: PullRequestState]
     private let dispatch: (WorkspaceCommand) -> Void
     private let onCommand: (ResonantCommand) -> Void
     private let onAddProject: () -> Void
@@ -14,12 +15,14 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
 
     public init(
         state: WorkspaceState, config: ResonantConfig,
+        pullRequestStates: [PullRequestRef: PullRequestState] = [:],
         dispatch: @escaping (WorkspaceCommand) -> Void, onCommand: @escaping (ResonantCommand) -> Void,
         onAddProject: @escaping () -> Void = {},
         @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
     ) {
         self.state = state
         self.config = config
+        self.pullRequestStates = pullRequestStates
         self.dispatch = dispatch
         self.onCommand = onCommand
         self.onAddProject = onAddProject
@@ -99,6 +102,8 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         TabStripView(
             tabs: state.selectedProject.flatMap { state.tabs[$0] } ?? [],
             selectedTab: state.selectedProject.flatMap { state.selectedTab[$0] },
+            projectColors: Dictionary(state.projects.map { ($0.id, $0.color) }, uniquingKeysWith: { first, _ in first }),
+            pullRequestStates: pullRequestStates,
             onSelect: { dispatch(.selectTab($0)) },
             onClose: { dispatch(.closeTab($0, discardEdits: false)) },
             onNewTab: { onCommand(.newTerminal) }

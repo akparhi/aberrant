@@ -4,20 +4,41 @@ import SwiftUI
 public struct TabItemView: View {
     private let tab: ResonantCore.Tab
     private let isSelected: Bool
+    private let decoration: Decoration
     private let onSelect: () -> Void
     private let onClose: () -> Void
     @Environment(\.chromeTheme) private var chrome
+    @Environment(\.resonantMenuItems) private var menuItems
     @State private var isHovered: Bool
     @FocusState private var closeIsFocused: Bool
 
-    public init(tab: ResonantCore.Tab, isSelected: Bool, onSelect: @escaping () -> Void, onClose: @escaping () -> Void) {
-        self.init(tab: tab, isSelected: isSelected, isHovered: false, onSelect: onSelect, onClose: onClose)
+    /// What the tab shows beyond its own model. The defaults draw the theme accent, no PR icon and plain tooltips.
+    public struct Decoration {
+        public var projectColor: ProjectColor?
+        public var pullRequestState: PullRequestState?
+        /// One-based place in the strip, which names the `selectTab` shortcut in the tooltip.
+        public var position: Int?
+
+        public init(projectColor: ProjectColor? = nil, pullRequestState: PullRequestState? = nil, position: Int? = nil) {
+            self.projectColor = projectColor
+            self.pullRequestState = pullRequestState
+            self.position = position
+        }
     }
 
-    init(tab: ResonantCore.Tab, isSelected: Bool, isHovered: Bool, onSelect: @escaping () -> Void,
-         onClose: @escaping () -> Void) {
+    public init(
+        tab: ResonantCore.Tab, isSelected: Bool, decoration: Decoration = Decoration(),
+        onSelect: @escaping () -> Void, onClose: @escaping () -> Void
+    ) {
+        self.init(tab: tab, isSelected: isSelected, decoration: decoration, isHovered: false,
+                  onSelect: onSelect, onClose: onClose)
+    }
+
+    init(tab: ResonantCore.Tab, isSelected: Bool, decoration: Decoration = Decoration(), isHovered: Bool,
+         onSelect: @escaping () -> Void, onClose: @escaping () -> Void) {
         self.tab = tab
         self.isSelected = isSelected
+        self.decoration = decoration
         self.onSelect = onSelect
         self.onClose = onClose
         self._isHovered = State(initialValue: isHovered)
@@ -40,7 +61,8 @@ public struct TabItemView: View {
             .foregroundStyle((isSelected ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             .accessibilityValue(accessibilityState)
-            .help(tab.tabStripTitle)
+            .help(TabStripTooltip.text(tab.tabStripTitle, command: decoration.position.map(ResonantCommand.selectTab),
+                                       menuItems: menuItems))
 
             closeButton
         }
@@ -50,7 +72,7 @@ public struct TabItemView: View {
         .background((isSelected ? chrome.background : isHovered ? chrome.raised : chrome.surface).swiftUIColor)
         .overlay(alignment: .top) {
             if isSelected {
-                Rectangle().fill(chrome.accent.swiftUIColor)
+                Rectangle().fill(indicatorColor.swiftUIColor)
                     .frame(height: 2)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -77,7 +99,11 @@ public struct TabItemView: View {
         }
         .focused($closeIsFocused)
         .accessibilityLabel("Close \(tab.tabStripTitle)")
-        .help("Close tab")
+        .help(TabStripTooltip.text("Close tab", command: isSelected ? .closeTab : nil, menuItems: menuItems))
+    }
+
+    private var indicatorColor: ThemeColor {
+        decoration.projectColor?.themeColor ?? chrome.accent
     }
 
     private var accessibilityState: String {
@@ -89,7 +115,7 @@ public struct TabItemView: View {
         switch tab.content {
         case .terminal(let session): SessionIcon(launcher: session.launcher)
         case .file, .diff: ChromeIcon(.file)
-        case .pullRequest: EmptyView()
+        case .pullRequest: decoration.pullRequestState.map(PRStateIcon.init)
         }
     }
 }
