@@ -24,7 +24,7 @@ private struct RootGallery: View {
             state: workspace, config: WorkspaceFixtures.config, dispatch: { _ in }, onCommand: { _ in },
             content: {
                 Text("Tab content")
-                    .font(.system(.body, design: .monospaced))
+                    .textStyle(.monoDetail)
                     .padding(16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }, panel: {

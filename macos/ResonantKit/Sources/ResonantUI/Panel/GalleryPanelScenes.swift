@@ -79,7 +79,7 @@ private struct FixtureEditor: EditorInterface {
 
     var body: some View {
         Text(text)
-            .font(.system(.caption, design: .monospaced))
+            .textStyle(.monoCaption)
             .foregroundStyle(theme.foreground.swiftUIColor)
     }
 }

@@ -112,7 +112,7 @@ private struct FileTabFixtureEditor: EditorInterface {
 
     var body: some View {
         Text(text)
-            .font(.system(.caption, design: .monospaced))
+            .textStyle(.monoCaption)
             .foregroundStyle(theme.foreground.swiftUIColor)
             .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
