@@ -8,6 +8,7 @@ const steps: Step[] = [
   { name: "SwiftLint", command: ["swiftlint", "lint", "--strict", "--quiet"] },
   { name: "Fork surface", command: [bun, "resonant/scripts/check-fork-surface.ts"] },
   { name: "Chrome rules", command: [bun, "resonant/scripts/check-chrome-rules.ts"] },
+  { name: "Script tests", command: [bun, "test", "resonant/scripts"] },
   {
     name: "ResonantKit tests",
     command: ["/usr/bin/swift", "test", "--package-path", "macos/ResonantKit", "--scratch-path", join(repoRoot, "macos/build/ResonantKit")],
