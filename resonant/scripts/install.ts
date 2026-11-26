@@ -5,12 +5,26 @@ import { repoRoot } from "./env";
 import { builtApp } from "./launch";
 
 const appName = "Resonant";
-const usage = "Usage: bun resonant/scripts/install.ts [--dest <dir, default /Applications>] [--configuration Debug|Release] [--source <built app>]";
+const cuaAppName = "Resonant Computer Use";
+const usage = "Usage: bun resonant/scripts/install.ts [--dest <dir, default /Applications>] [--configuration Debug|Release] [--source <built app>] [--cua <built helper app>]";
 
 function run(command: string[]) {
   const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "pipe" });
   if (!result.success) throw new Error(`${command.join(" ")} failed (${result.exitCode}): ${result.stderr.toString().trim()}`);
   return result.stdout.toString().trim();
+}
+
+function buildCua() {
+  const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "build-cua.ts")], { stdout: "pipe", stderr: "inherit" });
+  if (!result.success) throw new Error(`build-cua.ts failed (${result.exitCode})`);
+  return result.stdout.toString().trim();
+}
+
+/** Replaces `target` with `staged` unless the two are byte-identical, so a repeat install touches nothing. */
+function swapIfChanged(staged: string, target: string) {
+  if (existsSync(target) && Bun.spawnSync(["/usr/bin/diff", "-rq", staged, target]).success) return;
+  rmSync(target, { recursive: true, force: true });
+  renameSync(staged, target);
 }
 
 function install() {
@@ -19,6 +33,7 @@ function install() {
     dest: { type: "string", default: "/Applications" },
     configuration: { type: "string", default: "Release" },
     source: { type: "string" },
+    cua: { type: "string" },
   }, allowPositionals: false });
   const { configuration } = values;
   if (configuration !== "Debug" && configuration !== "Release") throw new Error(usage);
@@ -26,6 +41,9 @@ function install() {
   const dest = resolve(values.dest);
   const sourcePlist = join(source, "Contents/Info.plist");
   if (!existsSync(sourcePlist)) throw new Error(`Build the app first. Missing ${sourcePlist}`);
+
+  const cuaSource = resolve(values.cua ?? buildCua());
+  if (!existsSync(join(cuaSource, "Contents/Info.plist"))) throw new Error(`Missing computer-use helper at ${cuaSource}`);
 
   mkdirSync(dest, { recursive: true });
   const target = join(dest, `${appName}.app`);
@@ -42,12 +60,17 @@ function install() {
     // yagni: ad hoc signature, so TCC grants reset per build. A stable identity would keep them (PLAN open question 3).
     run(["/usr/bin/codesign", "--force", "--deep", "--sign", "-", "--preserve-metadata=entitlements", staged]);
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", staged]);
-    rmSync(target, { recursive: true, force: true });
-    renameSync(staged, target);
+    swapIfChanged(staged, target);
+
+    // The helper is already signed with its own identity; copy it beside the host so its TCC grants survive host rebuilds (D19).
+    const stagedCua = join(staging, `${cuaAppName}.app`);
+    run(["/usr/bin/ditto", cuaSource, stagedCua]);
+    run(["/usr/bin/codesign", "--verify", "--strict", stagedCua]);
+    swapIfChanged(stagedCua, join(dest, `${cuaAppName}.app`));
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
-  process.stdout.write(`${target}\n`);
+  process.stdout.write(`${target}\n${join(dest, `${cuaAppName}.app`)}\n`);
 }
 
 try {
