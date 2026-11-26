@@ -10,7 +10,7 @@ protocol SplitEnvironment {
 
 /// Shows a non-terminal tab's view in the area the terminal tree otherwise fills.
 protocol ContentSlot {
-    @MainActor func show(_ tab: TabID)
+    @MainActor func show(_ tab: TabID, in container: NSView)
     @MainActor func hide(_ tab: TabID)
 }
 
@@ -21,7 +21,7 @@ struct InheritedSplitEnvironment: SplitEnvironment {
 }
 
 struct EmptyContentSlot: ContentSlot {
-    func show(_ tab: TabID) {}
+    func show(_ tab: TabID, in container: NSView) {}
     func hide(_ tab: TabID) {}
 }
 
@@ -106,7 +106,7 @@ final class SessionHost: TabContentHost {
             for view in controller.surfaceTree { setVisible(visible, view) }
             focus(terminal.focus ?? controller.surfaceTree.first { _ in true }, generation: focusGeneration)
         case .content:
-            contentSlot.show(tab)
+            contentSlot.show(tab, in: controller.contentContainer)
         }
     }
 
@@ -134,9 +134,11 @@ final class SessionHost: TabContentHost {
     }
 
     func discard(_ tab: TabID) {
+        let wasShowingTerminal = active == tab && surfaces(of: tab).isEmpty == false
         hide(tab)
         // Dropping the manager releases its undo closures; `removeAllActions()` hit a Swift exclusivity trap in P0-09a.
         bodies.removeValue(forKey: tab)
+        if wasShowingTerminal { controller.remountTerminalView() }
     }
 
     func surfaces(of tab: TabID) -> [Ghostty.SurfaceView] {
@@ -283,6 +285,7 @@ extension SessionHost {
             "firstResponder": id(window?.firstResponder as? Ghostty.SurfaceView),
             "focusedSurface": id(controller.focusedSurface),
             "windowVisible": .bool(isWindowVisible),
+            "windowNumber": .integer(Int64(window?.windowNumber ?? 0)),
             "canUndo": .bool(window?.undoManager?.canUndo ?? false),
             "canRedo": .bool(window?.undoManager?.canRedo ?? false),
             "undoTimeoutMs": .integer(Int64(controller.undoExpiration.timeInterval * 1000)),

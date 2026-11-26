@@ -32,6 +32,9 @@ final class ResonantWindowController: BaseTerminalController {
     private let closeGate: any WindowCloseGate
     // yagni: one manager shared by all content tabs, per-tab once P1-09d hosts editable content.
     private let contentUndo = UndoManager()
+    /// Holds the terminal view, with content-tab views stacked above it by the content slot.
+    let contentContainer = NSView()
+    private var terminalView: NSView?
     private(set) lazy var host = SessionHost(controller: self, environment: environment, contentSlot: contentSlot)
 
     init(
@@ -57,13 +60,25 @@ final class ResonantWindowController: BaseTerminalController {
         window.isRestorable = false
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentView = NSHostingView(rootView: TerminalView(ghostty: ghostty, viewModel: self, delegate: self))
+        window.contentView = contentContainer
+        remountTerminalView()
         window.center()
         self.window = window
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    /// Rebuilds the SwiftUI terminal view. Its focus state keeps the last focused surface, and with it
+    /// that surface's PTY, alive until another surface takes focus.
+    func remountTerminalView() {
+        terminalView?.removeFromSuperview()
+        let view = NSHostingView(rootView: TerminalView(ghostty: ghostty, viewModel: self, delegate: self))
+        view.frame = contentContainer.bounds
+        view.autoresizingMask = [.width, .height]
+        contentContainer.addSubview(view, positioned: .below, relativeTo: nil)
+        terminalView = view
     }
 
     override var undoManager: ExpiringUndoManager? {
@@ -140,6 +155,10 @@ final class ResonantWindowController: BaseTerminalController {
             window?.undoManager?.undo()
         case ("redo", _):
             window?.undoManager?.redo()
+        case ("order-front", _):
+            window?.orderFrontRegardless()
+        case ("order-back", _):
+            window?.orderBack(nil)
         case ("state", _):
             break
         default:
