@@ -20,8 +20,7 @@ final class ResonantApp {
     }
 
     static func shouldTerminate() -> NSApplication.TerminateReply? {
-        // The stub owns no surfaces or documents; let Ghostty decide for any stock windows.
-        nil
+        app?.composition.close.shouldTerminate()
     }
 
     static func reopen() -> Bool {
@@ -31,6 +30,7 @@ final class ResonantApp {
     }
 
     static func stop() {
+        app?.composition.saveWorkspace()
         app?.control?.stop()
         app = nil
     }
@@ -39,11 +39,22 @@ final class ResonantApp {
         let paths = ResonantPaths()
         let configFile = paths.config.appendingPathComponent("resonant.json")
         let tokens = TokenStore(harnessToken: ProcessInfo.processInfo.environment["RESONANT_HARNESS_TOKEN"])
-        let controller = ResonantWindowController(ghostty)
+        // The palette reads the composition, which needs the controller the palette goes into.
+        var composed: Composition?
+        let palette = ResonantPaletteHost(
+            config: { composed?.store.config ?? ResonantConfig() },
+            chrome: { composed?.theme.tokens.chrome ?? deriveChrome(from: .oldestHouse) },
+            perform: { composed?.perform($0) }
+        )
+        let controller = ResonantWindowController(
+            ghostty, environment: SurfaceEnvironment(socket: paths.socket, tokens: tokens), palette: palette
+        )
+        palette.window = controller.window
         let composition = Composition(
             ghostty: ghostty, controller: controller, theme: ThemeObserver(ghostty.config), tokens: tokens,
             configFile: configFile
         )
+        composed = composition
         self.controller = controller
         self.composition = composition
         controller.showWindow(nil)
@@ -56,7 +67,15 @@ final class ResonantApp {
 
         let debug = DebugMethods(
             snapshot: { await composition.debugSnapshot() },
-            perform: { action, target in try await controller.debugPerform(action: action, target: target) },
+            perform: { action, target in
+                try await MainActor.run {
+                    if action == "toggle-palette" {
+                        controller.toggleCommandPalette(nil)
+                        return .object(["resonant": .bool(palette.isOpen), "upstream": .bool(controller.commandPaletteIsShowing)])
+                    }
+                    return try composition.debugPerform(action: action, target: target)
+                }
+            },
             capture: { throw JSONRPC.RPCError(code: .unavailable) },
             counters: { await controller.debugCounters() }
         )

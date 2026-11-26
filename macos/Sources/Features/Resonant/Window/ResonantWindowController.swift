@@ -1,5 +1,4 @@
 import AppKit
-import QuartzCore
 import ResonantCore
 import SwiftUI
 
@@ -23,9 +22,6 @@ struct StockWindowCloseGate: WindowCloseGate {
 
 @MainActor
 final class ResonantWindowController: BaseTerminalController {
-    private static let debugProject = ProjectID(rawValue: "debug")
-
-    private let workspace = WorkspaceState(theme: ThemePair(ghostty: "", claude: ""))
     private let environment: any SplitEnvironment
     private let contentSlot: any ContentSlot
     private let palette: any CommandPalette
@@ -123,22 +119,10 @@ final class ResonantWindowController: BaseTerminalController {
         closeGate.shouldClose(sender) { super.windowShouldClose(sender) }
     }
 
-    func debugSnapshot() -> DebugSnapshot {
-        DebugSnapshot(workspace: workspace, materializedTabs: host.materializedTabs)
-    }
-
+    /// Host-level harness actions. The composition takes the ones that change the workspace (create, show).
     func debugPerform(action: String, target: String) throws -> JSONRPC.Value {
         let tab = UUID(uuidString: target).map(TabID.init(rawValue:))
-        var showMs: Double?
         switch (action, tab) {
-        case ("create-terminal", let tab?):
-            host.create(Tab(id: tab, project: Self.debugProject, content: .terminal(TerminalSession())))
-        case ("create-content", let tab?):
-            host.create(Tab(id: tab, project: Self.debugProject, content: .file(RepoPath(rawValue: "README.md"))))
-        case ("show", let tab?):
-            let start = CACurrentMediaTime()
-            host.show(tab)
-            showMs = (CACurrentMediaTime() - start) * 1000
         case ("hide", let tab?):
             host.hide(tab)
         case ("discard", let tab?):
@@ -165,6 +149,10 @@ final class ResonantWindowController: BaseTerminalController {
             }
             return routed
         }
+        return debugState()
+    }
+
+    func debugState(showMs: Double? = nil) -> JSONRPC.Value {
         var state = host.debugState()
         state["showMs"] = showMs.map(JSONRPC.Value.number) ?? .null
         return .object(state)

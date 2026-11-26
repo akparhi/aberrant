@@ -12,7 +12,9 @@ enum ResonantConfigFiles {
     }
 
     static func loadTheme(into config: ghostty_config_t) {
-        load(ResonantPaths().state.appendingPathComponent("theme.ghostty"), into: config)
+        let file = ResonantPaths().state.appendingPathComponent("theme.ghostty")
+        if enabled { FirstLaunchTheme.create(at: file) }
+        load(file, into: config)
     }
 
     private static func load(_ file: URL?, into config: ghostty_config_t) {

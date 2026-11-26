@@ -1,6 +1,5 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
-import { createConnection, createServer, type Socket } from "node:net";
+import { randomBytes } from "node:crypto";
+import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "./env";
@@ -169,46 +168,6 @@ export async function withInstance({ configuration = "Debug", token = randomByte
   });
 }
 
-async function checkHello(instance: HarnessInstance, token: string) {
-  const serverId = randomUUID();
-  const sockets = new Set<Socket>();
-  const server = createServer(socket => {
-    sockets.add(socket);
-    socket.on("close", () => sockets.delete(socket));
-    socket.on("error", () => socket.destroy());
-    const lines = createInterface({ input: socket, crlfDelay: Infinity });
-    lines.once("line", line => {
-      let request: unknown;
-      try { request = JSON.parse(line); } catch { socket.destroy(); return; }
-      if (!request || typeof request !== "object" || !("jsonrpc" in request) || request.jsonrpc !== "2.0" ||
-          !("method" in request) || request.method !== "hello" || !("id" in request) || typeof request.id !== "number" ||
-          !("params" in request) || !request.params || typeof request.params !== "object" ||
-          !("protocol" in request.params) || request.params.protocol !== 1 ||
-          !("client" in request.params) || request.params.client !== "resonant-harness" ||
-          !("token" in request.params) || request.params.token !== token) {
-        socket.destroy();
-        return;
-      }
-      socket.write(JSON.stringify({ jsonrpc: "2.0", id: request.id,
-        result: { protocol: 1, instance: serverId, capabilities: ["harness"] } }));
-      socket.write("\n");
-    });
-  });
-  await mkdir(join(instance.home, "state"), { recursive: true, mode: 0o700 });
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(instance.socketPath, resolve);
-  });
-  try {
-    await instance.withControl(async ({ hello }) => {
-      if (hello.instance !== serverId) throw new Error("Wrong server instance in hello");
-    });
-  } finally {
-    for (const socket of sockets) socket.destroy();
-    await new Promise<void>(resolve => server.close(() => resolve()));
-  }
-}
-
 async function selfTest(configuration: BuildConfiguration) {
   const pids: number[] = [];
   const firstToken = randomBytes(32).toString("hex");
@@ -216,20 +175,27 @@ async function selfTest(configuration: BuildConfiguration) {
   await withInstance({ configuration, token: firstToken }, async first => {
     await withInstance({ configuration, token: secondToken }, async second => {
       if (first.pid === second.pid || first.home === second.home) throw new Error("App instances are not isolated");
-      for (const { instance, token } of [{ instance: first, token: firstToken }, { instance: second, token: secondToken }]) {
+      const instances = [
+        { instance: first, token: firstToken, other: secondToken },
+        { instance: second, token: secondToken, other: firstToken },
+      ];
+      const servers = new Set<string>();
+      for (const { instance, token, other } of instances) {
         pids.push(instance.pid);
         const count = await instance.windowCount();
         if (count !== 1) throw new Error(`PID ${instance.pid}: expected one window, found ${count}`);
-        const psArgs = ["-ww", "-p", String(instance.pid), "-o", "command="];
-        const argv = Bun.spawnSync(["/bin/ps", ...psArgs]);
-        const environment = Bun.spawnSync(["/bin/ps", "-E", ...psArgs]);
-        if (!argv.success || !environment.success || argv.stdout.toString().includes(token) ||
-            !environment.stdout.toString().includes(`RESONANT_HARNESS_TOKEN=${token}`)) {
-          throw new Error(`PID ${instance.pid}: harness token was not passed exclusively through the environment`);
+        const argv = Bun.spawnSync(["/bin/ps", "-ww", "-p", String(instance.pid), "-o", "command="]);
+        if (!argv.success || argv.stdout.toString().includes(token)) {
+          throw new Error(`PID ${instance.pid}: harness token is in argv`);
         }
-        await checkHello(instance, token);
-        process.stdout.write(`PID ${instance.pid}: 1 window, hello granted harness, token absent from argv\n`);
+        // macOS 27 hides another process's environment, even from `ps -E`. The app granting the token while argv
+        // lacks it shows the token arrived through the environment.
+        await instance.withControl(async ({ hello }) => { servers.add(hello.instance); });
+        const refused = await withControl(instance.socketPath, other, instance.signal, async () => {}).then(() => false, () => true);
+        if (!refused) throw new Error(`PID ${instance.pid}: the other instance's token was granted harness`);
+        process.stdout.write(`PID ${instance.pid}: 1 window, hello granted harness to its own token only, token absent from argv\n`);
       }
+      if (servers.size !== 2) throw new Error("Both instances answered hello as the same server");
     });
   });
   if (pids.length !== 2 || pids.some(pid => Bun.spawnSync(["/bin/ps", "-p", String(pid), "-o", "pid="]).success)) {
