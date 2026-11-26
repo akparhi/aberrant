@@ -7,6 +7,8 @@ struct FileTreeRow: View {
     static let indent: CGFloat = 14
 
     let entry: FileTreeView.Entry
+    let staged: GitChange.Kind?
+    let unstaged: GitChange.Kind?
     let depth: Int
     let searching: Bool
     let isExpanded: Bool
@@ -15,7 +17,7 @@ struct FileTreeRow: View {
     @State private var isHovered = false
 
     var body: some View {
-        let status = entry.unstaged ?? entry.staged
+        let status = unstaged ?? staged
         HStack(spacing: 5) {
             Image(systemName: "arrowtriangle.right.fill")
                 .resizable()
@@ -49,7 +51,7 @@ struct FileTreeRow: View {
     }
 
     private var name: some View {
-        let nameColor = if entry.unstaged == .deleted || entry.staged == .deleted {
+        let nameColor = if unstaged == .deleted || staged == .deleted {
             chrome.faintForeground
         } else {
             isSelected ? chrome.strongForeground : chrome.foreground
@@ -77,7 +79,7 @@ struct FileTreeRow: View {
     }
 
     private var statusDescription: String {
-        [("Staged", entry.staged), ("Unstaged", entry.unstaged)]
+        [("Staged", staged), ("Unstaged", unstaged)]
             .compactMap { side, kind in kind.map { "\(side): \(FileStatusBadge($0).label)" } }
             .joined(separator: ", ")
     }

@@ -39,7 +39,7 @@ struct FileWatcherTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let file = nested.appendingPathComponent("file.txt")
         try Data().write(to: file)
-        let changes = try FileWatcher.changes(in: root)
+        let changes = try FileWatcher.changes(in: [root])
         try mutate(file)
 
         let received = await withTaskGroup(of: Bool.self) { group in
