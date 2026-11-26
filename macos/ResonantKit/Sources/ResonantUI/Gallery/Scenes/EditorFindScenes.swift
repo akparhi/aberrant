@@ -52,7 +52,7 @@ private struct EditorFindExample: View {
                     )
                 }
                 Text(documentPreview)
-                    .font(.system(.caption, design: .monospaced))
+                    .textStyle(.monoCaption)
                     .foregroundStyle(theme.syntax.foreground.swiftUIColor)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)

@@ -16,7 +16,7 @@ final class PanelAreas: ObservableObject {
 }
 
 /// What an area's view gets from the panel. A collapsed area shows only its control row, so wrap the rest in
-/// `PanelLoader`. Place `controls` in the header row, with `panelHeaderRow()` or beside the mode's own buttons.
+/// `PanelLoader`. Every mode draws `panelHeaderRow()` alone in the header row; mode tools go in a row at the top of the content.
 struct PanelAreaContext {
     let project: ProjectID
     let isCollapsed: Bool

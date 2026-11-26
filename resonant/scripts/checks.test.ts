@@ -112,3 +112,22 @@ for (const prefix of ["", "/* outer /* inner */ .help( */"]) {
     check(cwd, "chrome-rules", { exitCode: 1, message: /Probe\.swift:2: modifier glyph in chrome/ });
   }));
 }
+
+const systemFontCases = [
+  { name: "symbol sizing", source: 'Image(systemName: "plus")\n    .font(.system(size: 12, weight: .bold))', exitCode: 0 },
+  { name: "chrome icon sizing", source: "ChromeIcon(.file)\n    .font(.system(size: 12))", exitCode: 0 },
+  { name: "text", source: 'Text("Hi")\n    .font(.system(size: 12))', exitCode: 1 },
+  { name: "monospaced text", source: 'Text("Hi").font(.system(.caption, design: .monospaced))', exitCode: 1 },
+  { name: "container of text", source: 'HStack { Text("a") }\n    .font(.system(.callout))', exitCode: 1 },
+];
+
+for (const { name, source, exitCode } of systemFontCases) {
+  test(`system font: ${name}`, () => fixture((cwd) => {
+    const directory = join(cwd, "macos/ResonantKit/Sources/ResonantUI");
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "Probe.swift"), `let view = ${source}\n`);
+    check(cwd, "chrome-rules", exitCode === 0
+      ? { exitCode, message: /Chrome shortcut check passed/ }
+      : { exitCode, message: /Probe\.swift:\d+: system font on text/ });
+  }));
+}

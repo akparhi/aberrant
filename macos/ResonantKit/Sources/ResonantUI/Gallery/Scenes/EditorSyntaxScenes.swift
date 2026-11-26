@@ -30,7 +30,7 @@ private struct SyntaxSample: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(name).font(.callout.weight(.semibold))
             Text(highlightedSource())
-                .font(.system(size: 14, design: .monospaced))
+                .textStyle(.monoSecondary)
                 .textSelection(.enabled)
         }
         .foregroundStyle(theme.chrome.foreground.swiftUIColor)

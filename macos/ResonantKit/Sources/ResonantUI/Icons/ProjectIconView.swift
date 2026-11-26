@@ -20,8 +20,7 @@ public struct ProjectIconView: View {
                 image.renderingMode(.original).resizable().scaledToFill()
             } else {
                 Text(project.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1).uppercased())
-                    // Mock: 10 pt at 16, 14 pt at 24.
-                    .font(.system(size: size / 2 + 2, weight: .bold))
+                    .textStyle(size > 16 ? .railInitial : .projectInitial)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(Self.initialInk)

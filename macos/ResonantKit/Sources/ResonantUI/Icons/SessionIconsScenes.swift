@@ -14,7 +14,7 @@ extension GalleryScene {
                         Label { Text("Codex") } icon: { SessionIcon(launcher: WorkspaceFixtures.codex.id) }
                         Label { Text("zsh") } icon: { SessionIcon(launcher: nil) }
                     }
-                    .font(.system(size: 13))
+                    .textStyle(.caption)
                     .padding(.horizontal, 16)
                     .frame(height: 32)
                     .foregroundStyle(chrome.foreground.swiftUIColor)

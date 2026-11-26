@@ -51,14 +51,32 @@ function checkSwift(source: string): number[] {
   return violations;
 }
 
+/// Lines of `.font(.system(` on text. Symbol sizing is allowed: the modifier chain it ends belongs to an
+/// `Image(systemName:)` or `ChromeIcon(`. Text uses `TextStyle` from ResonantUI/Theme/Typography.swift.
+function checkSystemFonts(source: string): number[] {
+  const lines = source.split("\n").map((line) => line.replace(/\/\/.*$/, ""));
+  const violations: number[] = [];
+  lines.forEach((line, index) => {
+    if (!/\.font\(\s*\.system\(/.test(line)) return;
+    let root = index;
+    while (root > 0 && lines[root].trimStart().startsWith(".")) root -= 1;
+    if (!/systemName:|ChromeIcon\(/.test(lines.slice(root, index + 1).join("\n"))) violations.push(index + 1);
+  });
+  return violations;
+}
+
 const paths = ["macos/ResonantKit", "macos/Sources/Features/Resonant"]
   .flatMap((directory) => [...new Bun.Glob(`${directory}/**/*.swift`).scanSync({ cwd: root })])
   .sort();
 const violations: string[] = [];
 for (const path of paths) {
   if (shortcutFiles.has(path.split("/").at(-1) ?? "")) continue;
-  for (const line of checkSwift(await Bun.file(resolve(root, path)).text())) {
+  const source = await Bun.file(resolve(root, path)).text();
+  for (const line of checkSwift(source)) {
     violations.push(`${path}:${line}: modifier glyph in chrome; show shortcuts in a tooltip or menu`);
+  }
+  for (const line of checkSystemFonts(source)) {
+    violations.push(`${path}:${line}: system font on text; use a TextStyle token (ResonantUI/Theme/Typography.swift)`);
   }
 }
 if (violations.length > 0) {

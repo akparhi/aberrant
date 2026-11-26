@@ -41,7 +41,7 @@ private struct GalleryFoundation: View {
                 Text("\"resonant\"").foregroundStyle(theme.syntax[.string].swiftUIColor)
                 Spacer(minLength: 0)
             }
-            .font(.system(.callout, design: .monospaced))
+            .textStyle(.monoDetail)
             .padding(12)
             .background(theme.terminal.background.swiftUIColor, in: RoundedRectangle(cornerRadius: 8))
         }
