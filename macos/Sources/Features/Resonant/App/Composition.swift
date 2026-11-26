@@ -90,7 +90,7 @@ final class Composition: ObservableObject {
 
         wirePanel()
         wireP2()
-        wireP3()
+        wireP3(documents: documents)
         wireP4()
         wireP5()
         wireP6()
