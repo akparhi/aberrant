@@ -54,8 +54,25 @@ struct NotesViewTests {
         }
         #expect(abs(start(of: "Done") - 21) < 0.5)
         #expect(abs(start(of: "Open") - 20) < 0.5)
-        #expect(abs(start(of: "Bullet") - 14) < 0.5)
+        // The mock sets "•" and two spaces of Inter 14.5 before the text.
+        #expect(abs(start(of: "Bullet") - 16.3) < 0.5)
         #expect(text.string == content)
+    }
+
+    @Test func blankLinesBetweenBlocksAddNoSpaceBeyondTheParagraphGap() throws {
+        func top(of word: String, in content: String) throws -> CGFloat {
+            let host = NSHostingView(rootView: NotesView(content: .constant(content), saveState: .saved))
+            host.frame.size = CGSize(width: 320, height: 300)
+            host.layoutSubtreeIfNeeded()
+            let text = try #require(findEditor(in: host))
+            let layout = try #require(text.layoutManager)
+            layout.ensureLayout(for: try #require(text.textContainer))
+            let glyph = layout.glyphIndexForCharacter(at: (text.string as NSString).range(of: word).location)
+            return layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
+        }
+        let tight = "# Title\nA paragraph.\n## Next\n- Bullet"
+        let spaced = "# Title\n\nA paragraph.\n\n## Next\n\n- Bullet"
+        #expect(try top(of: "Bullet", in: spaced) == top(of: "Bullet", in: tight))
     }
 
     private func findEditor(in view: NSView) -> NSTextView? {

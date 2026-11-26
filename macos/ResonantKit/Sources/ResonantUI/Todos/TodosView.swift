@@ -19,11 +19,14 @@ public struct TodosView: View {
 
     @Environment(\.chromeTheme) private var chrome
     private let sessionTitle: String
+    private let launcher: LauncherID?
     private let state: TodoSourceState
     private let agentCalls: [AgentCall]
 
-    public init(sessionTitle: String, state: TodoSourceState, agentCalls: [AgentCall] = []) {
+    /// `launcher` is the session's agent; the caption dot takes its brand colour whatever source published the list.
+    public init(sessionTitle: String, launcher: LauncherID? = nil, state: TodoSourceState, agentCalls: [AgentCall] = []) {
         self.sessionTitle = sessionTitle
+        self.launcher = launcher
         self.state = state
         self.agentCalls = agentCalls
     }
@@ -103,21 +106,21 @@ public struct TodosView: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(height: 13)
+        .frame(height: 16)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
     }
 
     @ViewBuilder
     private func sourceDot(_ source: TodoList.Source?) -> some View {
-        switch source {
-        case .claude:
+        switch launcher?.rawValue ?? source.flatMap(\.agent) {
+        case "claude":
             Circle().fill(ThemeColor(hex: 0xD97757).swiftUIColor).frame(width: 7, height: 7)
-        case .codex:
+        case "codex":
             Circle().fill(LinearGradient(
                 colors: [0xB1A7FF, 0x7A9DFF, 0x3941FF].map { ThemeColor(hex: $0).swiftUIColor },
                 startPoint: .top, endPoint: .bottom
             )).frame(width: 7, height: 7)
-        case .published, nil:
+        default:
             Circle().fill(chrome.mutedForeground.swiftUIColor).frame(width: 7, height: 7)
         }
     }
@@ -289,6 +292,17 @@ private struct Caret: Shape {
             path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
             path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
             path.closeSubpath()
+        }
+    }
+}
+
+private extension TodoList.Source {
+    /// The launcher whose brand a file adapter's list implies; a published list names no agent.
+    var agent: String? {
+        switch self {
+        case .claude: "claude"
+        case .codex: "codex"
+        case .published: nil
         }
     }
 }

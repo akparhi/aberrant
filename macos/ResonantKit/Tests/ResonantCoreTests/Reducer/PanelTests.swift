@@ -34,6 +34,18 @@ import Testing
         #expect(availableUpperModes(state, project) == [.files, .changes, .pullRequests])
     }
 
+    @Test func documentsOpenedFromThePanelKeepTheSessionThatWasActive() throws {
+        let linked = try linkedTerminal()
+        var state = workspace(tabs: [linked], selected: linked.id)
+
+        _ = reduce(&state, .open(project, .diff(path, staged: false), pin: false, origin: nil))
+        #expect(activeSession(state, project) == linked.id)
+
+        _ = reduce(&state, .open(project, .file(path), pin: true, origin: nil))
+        #expect(activeSession(state, project) == linked.id)
+        #expect(availableUpperModes(state, project) == [.files, .changes, .pullRequests])
+    }
+
     @Test func restoredFileWithoutOriginDoesNotUseAnotherTerminal() throws {
         let linked = try linkedTerminal()
         let file = Tab(id: TabID(rawValue: UUID()), project: project, content: .file(path))

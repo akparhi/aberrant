@@ -2,6 +2,7 @@ public enum WorkspaceCommand: Sendable {
     case configReloaded(ResonantConfig)
     case selectProject(ProjectID)
     case newTab(ProjectID, TabContent, id: TabID)
+    /// A nil `origin` makes the panel's active session at open time the new tab's origin (D36).
     case open(ProjectID, TabContent, pin: Bool, origin: TabID?)
     case pinTab(TabID)
     case setUnsavedEdits(TabID, Bool)
