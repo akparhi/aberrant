@@ -33,24 +33,47 @@ try {
   }
 
   const base = (await git("merge-base", "HEAD", upstream)).trim();
-  const [changes, deletions, untracked] = await Promise.all([
-    git("diff", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", base, "--"),
-    git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=D", base, "--"),
+  const snapshots = [
+    { name: "HEAD", args: [base, "HEAD"] },
+    { name: "index", args: ["--cached", base] },
+    { name: "working tree", args: [base] },
+  ];
+  const [diffs, untracked] = await Promise.all([
+    Promise.all(snapshots.map(async ({ name, args }) => ({
+      name,
+      diff: await git("diff", "--raw", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv",
+        "--ignore-submodules=none", "--ita-invisible-in-index", ...args, "--"),
+    }))),
     git("ls-files", "--others", "--exclude-standard", "-z"),
   ]);
-  const deleted = new Set(deletions.split("\0"));
   const violations: string[] = [];
-  for (const change of changes.split("\0").filter(Boolean)) {
-    const firstTab = change.indexOf("\t");
-    const secondTab = change.indexOf("\t", firstTab + 1);
-    const path = change.slice(secondTab + 1);
-    if (forkOwned(path)) continue;
-    const budget = budgets.get(path);
-    const lines = Number(change.slice(0, firstTab)) + Number(change.slice(firstTab + 1, secondTab));
-    if (budget === undefined) violations.push(`${path}: not listed in resonant/SEAMS.json`);
-    else if (deleted.has(path)) violations.push(`${path}: upstream files may not be deleted or renamed`);
-    else if (!Number.isFinite(lines)) violations.push(`${path}: binary changes cannot be checked against a line budget`);
-    else if (lines > budget) violations.push(`${path}: ${lines} changed lines exceed the budget of ${budget}`);
+  for (const { name, diff } of diffs) {
+    const lineBudgets = new Map<string, number>();
+    const records = diff.split("\0").values();
+    for (const record of records) {
+      if (!record) continue;
+      if (record.startsWith(":")) {
+        const [oldMode, newMode, , , status] = record.slice(1).split(" ");
+        const path = records.next().value;
+        if (!path) throw new Error(`Missing path in Git diff for ${name}`);
+        if (forkOwned(path)) continue;
+        const budget = budgets.get(path);
+        const context = `${path}: [${name}]`;
+        if (budget === undefined) violations.push(`${context} not listed in resonant/SEAMS.json`);
+        else if (status === "D") violations.push(`${context} upstream files may not be deleted or renamed`);
+        else if (oldMode !== newMode) violations.push(`${context} line-budget seam does not permit mode changes (${oldMode} -> ${newMode})`);
+        else lineBudgets.set(path, budget);
+      } else {
+        const firstTab = record.indexOf("\t");
+        const secondTab = record.indexOf("\t", firstTab + 1);
+        const path = record.slice(secondTab + 1);
+        const budget = lineBudgets.get(path);
+        if (budget === undefined) continue;
+        const lines = Number(record.slice(0, firstTab)) + Number(record.slice(firstTab + 1, secondTab));
+        if (!Number.isFinite(lines)) violations.push(`${path}: [${name}] binary changes cannot be checked against a line budget`);
+        else if (lines > budget) violations.push(`${path}: [${name}] ${lines} changed lines exceed the budget of ${budget}`);
+      }
+    }
   }
   for (const path of untracked.split("\0").filter(Boolean)) {
     if (!forkOwned(path)) violations.push(`${path}: new file outside fork-owned paths`);

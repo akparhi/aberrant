@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "../..");
 const shortcutFiles = new Set(["ResonantMenu.swift", "ShortcutTooltip.swift"]);
-const swiftTokens = /(?<comment>\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(?<literal>(?<hashes>#+)(?<quote>"""|")[\s\S]*?\k<quote>\k<hashes>|"""[\s\S]*?"""|"(?:\\[\s\S]|[^"\\\n])*")|[A-Za-z_][\w]*|[(){}\[\]]|\S/g;
+const swiftTokens = /(?<comment>\/\/[^\n]*|\/\*)|(?<literal>(?<hashes>#+)(?<quote>"""|")[\s\S]*?\k<quote>\k<hashes>|"""[\s\S]*?"""|"(?:\\[\s\S]|[^"\\\n])*")|[A-Za-z_][\w]*|[(){}\[\]]|\S/g;
 const modifierGlyph = /[⌘⇧⌥⌃]|\\#*u\{(?:2318|21e7|2325|2303)\}/i;
 
 function checkSwift(source: string): number[] {
@@ -12,9 +12,22 @@ function checkSwift(source: string): number[] {
   let previous = "";
   let afterMenuArguments = false;
 
-  for (const token of source.matchAll(swiftTokens)) {
-    if (token.groups?.comment) continue;
+  const tokens = new RegExp(swiftTokens);
+  const blockDelimiters = /\/\*|\*\//g;
+  for (let token = tokens.exec(source); token; token = tokens.exec(source)) {
     const text = token[0];
+    if (text === "/*") {
+      let depth = 1;
+      blockDelimiters.lastIndex = tokens.lastIndex;
+      while (depth > 0) {
+        const delimiter = blockDelimiters.exec(source);
+        if (!delimiter) break;
+        depth += delimiter[0] === "/*" ? 1 : -1;
+      }
+      tokens.lastIndex = depth === 0 ? blockDelimiters.lastIndex : source.length;
+      continue;
+    }
+    if (token.groups?.comment) continue;
     if (token.groups?.literal && shortcutDepth === 0 && modifierGlyph.test(text)) {
       violations.push(source.slice(0, token.index).split("\n").length);
     }
