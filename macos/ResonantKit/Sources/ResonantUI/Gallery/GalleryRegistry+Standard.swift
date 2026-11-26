@@ -19,5 +19,6 @@ extension GalleryRegistry {
         + GalleryScene.panelBarsScenes
         + GalleryScene.panelContainerScenes
         + GalleryScene.filesScenes
+        + GalleryScene.diffUnifiedScenes
     )
 }
