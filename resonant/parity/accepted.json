@@ -1,1 +1,344 @@
-[]
+[
+  {
+    "frame": "z7betm",
+    "node": "kbIME/DsUUM",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "z7betm",
+    "node": "KOG5z/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "z7betm",
+    "node": "ned0N/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "z7betm",
+    "node": "hK5Bs",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "z7betm",
+    "node": "PQ9hK",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "z7betm",
+    "node": "S38sxY",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "z7betm",
+    "node": "tVfKg",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "z7betm",
+    "node": "WpJMl",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "z7betm",
+    "node": "ned0N/N5qNnW",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: a needs-input project name is strong (lL43O); older frames draw it plain."
+  },
+  {
+    "frame": "z7betm",
+    "node": "NJqQg",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "z7betm",
+    "node": "WpJMl",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "ztMlo/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "L8QCdZ/DsUUM",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "uY0AQ/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "Fm5uC",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "s2i9JG",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "p1pfA",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "ztMlo/N5qNnW",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: a needs-input project name is strong (lL43O); older frames draw it plain."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "B2Xw9",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "BOjhE",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "d4s9X",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "c4F9HF",
+    "node": "BOjhE",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "lL43O",
+    "node": "s0JP2o/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "lL43O",
+    "node": "bxiyc",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "lL43O",
+    "node": "fETBJ",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "lL43O",
+    "node": "mUJU8",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "lL43O",
+    "node": "xVPrL",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "lL43O",
+    "node": "LfK1Y",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "lL43O",
+    "node": "dGIxR",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "lL43O",
+    "node": "LfK1Y",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "YIyGF/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "BNJJD",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "k9TCQD",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "sH6j9",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "LBK5H",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "Z6yp9k",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "YIyGF/N5qNnW",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: a needs-input project name is strong (lL43O); older frames draw it plain."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "ev1OC",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "g7sHfs",
+    "node": "Z6yp9k",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "GN719/DsUUM",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "pRxvf/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "g7mLjI",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "L9EDhc",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "SDV9X",
+    "property": "x",
+    "reason": "design-decisions.md Right-panel toggle: the action row keeps the panel toggle in every state; z7betm-family frames predate it."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "mYOiP",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "jV8gW",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "pRxvf/N5qNnW",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: a needs-input project name is strong (lL43O); older frames draw it plain."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "eJUix",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "yoMDo",
+    "node": "jV8gW",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "N1O6uN/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "ykFyK/DsUUM",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "I1Db6m/JsBaR",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: the sidebar status word takes the state colour; frames drawn before that decision still show it muted."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "N1O6uN/N5qNnW",
+    "property": "ink",
+    "reason": "design-decisions.md Status word colour: a needs-input project name is strong (lL43O); older frames draw it plain."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "pCYQp",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "iboIN",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "TjJPm",
+    "property": "width",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  },
+  {
+    "frame": "y2fUl",
+    "node": "iboIN",
+    "property": "x",
+    "reason": "design-decisions.md Tab width is stable: the trailing slot is always reserved, so tabs are wider than in older mocks."
+  }
+]
