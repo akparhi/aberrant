@@ -43,5 +43,6 @@ extension GalleryRegistry {
         + GalleryScene.changesPrRowScenes
         + GalleryScene.prChipScenes
         + GalleryScene.prBannerScenes
+        + GalleryScene.mergeButtonScenes
     )
 }
