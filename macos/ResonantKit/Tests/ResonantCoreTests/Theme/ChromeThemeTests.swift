@@ -2,7 +2,7 @@ import ResonantCore
 import Testing
 
 struct ChromeThemeTests {
-    @Test(arguments: shippedPalettes)
+    @Test(arguments: shippedPalettes.filter { !designedThemes.contains($0.description) })
     func shippedPaletteKeepsChromeTextReadable(_ fixture: PaletteFixture) throws {
         let palette = try fixture.palette()
         let chrome = deriveChrome(from: palette)
@@ -10,6 +10,38 @@ struct ChromeThemeTests {
         #expect(chrome.background == palette.background)
         #expect(chrome.mutedForeground != chrome.background)
         #expect(chrome.mutedForeground != chrome.foreground)
+        expectReadable(chrome)
+    }
+
+    @Test(arguments: shippedPalettes.filter { designedThemes.contains($0.description) })
+    func designedThemeUsesItsMockTokensAsGhosttyReportsIt(_ fixture: PaletteFixture) throws {
+        let shipped = try fixture.palette()
+        let design: ChromeTheme = fixture.description == "Noctis" ? .noctis : .oldestHouse
+        let bright = ThemeColor(hex: 0x123456)
+        let blue = try #require(shipped[ansi: 4])
+        let brightBlack = try #require(shipped[ansi: 8])
+        // As PaletteBridge reports it: ANSI stand-ins for cursor and selection, user-retuned bright ANSI.
+        let reported = try #require(TerminalPalette(
+            background: shipped.background, foreground: shipped.foreground,
+            cursor: blue, cursorText: shipped.background,
+            selectionBackground: brightBlack, selectionForeground: shipped.foreground,
+            ansi: (0..<8).compactMap { shipped[ansi: $0] } + Array(repeating: bright, count: 8)
+        ))
+
+        #expect(deriveChrome(from: shipped) == design)
+        #expect(deriveChrome(from: reported) == design)
+    }
+
+    @Test func retunedBackgroundDerivesInsteadOfUsingMockTokens() throws {
+        let shipped = TerminalPalette.noctis
+        let darker = try #require(TerminalPalette(
+            background: .init(hex: 0x03191B), foreground: shipped.foreground, cursor: shipped.cursor,
+            cursorText: shipped.cursorText, selectionBackground: shipped.selectionBackground,
+            selectionForeground: shipped.selectionForeground, ansi: (0..<16).compactMap { shipped[ansi: $0] }
+        ))
+        let chrome = deriveChrome(from: darker)
+
+        #expect(chrome.background == darker.background)
         expectReadable(chrome)
     }
 
@@ -29,19 +61,19 @@ struct ChromeThemeTests {
 
     private func expectReadable(_ chrome: ChromeTheme) {
         let text: [(String, ThemeColor)] = [
-            ("foreground", chrome.foreground), ("muted", chrome.mutedForeground), ("accent", chrome.accent),
+            ("foreground", chrome.foreground), ("strong", chrome.strongForeground), ("muted", chrome.mutedForeground), ("accent", chrome.accent),
             ("attention", chrome.attention), ("success", chrome.success), ("danger", chrome.danger),
             ("merged", chrome.merged),
         ]
         let surfaces: [(String, ThemeColor)] = [
-            ("background", chrome.background), ("surface", chrome.surface),
+            ("background", chrome.background), ("surface", chrome.surface), ("hover", chrome.hover),
             ("raised", chrome.raised), ("selection", chrome.selection),
         ]
-        for (textName, ink) in text {
-            for (surfaceName, paper) in surfaces {
-                let ratio = ColorMath.contrastRatio(ink, paper)
-                #expect(ratio >= 4.5, "\(textName) on \(surfaceName)")
+        for (surfaceName, paper) in surfaces {
+            for (textName, ink) in text {
+                #expect(ColorMath.contrastRatio(ink, paper) >= 4.5, "\(textName) on \(surfaceName)")
             }
+            #expect(ColorMath.contrastRatio(chrome.faintForeground, paper) >= 3, "faint on \(surfaceName)")
         }
     }
 
@@ -57,6 +89,8 @@ struct ChromeThemeTests {
             ))
         }
     }
+
+    private static let designedThemes: Set<String> = ["Oldest House", "Noctis"]
 
     // Ghostty palette snapshots keep the package tests independent of a built app bundle.
     private static let shippedPalettes: [PaletteFixture] = [
