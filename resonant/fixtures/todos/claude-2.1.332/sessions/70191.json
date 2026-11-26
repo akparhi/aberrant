@@ -1,0 +1,22 @@
+{
+  "pid": 70191,
+  "sessionId": "6d69290c-2b22-4ab7-81e6-096e7ff4e396",
+  "startedAt": 1795700103595,
+  "procStart": "Thu Nov 26 13:35:02 2026",
+  "version": "2.1.332",
+  "peerProtocol": 1,
+  "peerFeatures": [
+    "notify_idle",
+    "reply_across_default_dirs",
+    "artifact_yield"
+  ],
+  "kind": "interactive",
+  "entrypoint": "cli",
+  "pidDomain": "darwin",
+  "asksForConvertedSkills": null,
+  "nameSource": "derived",
+  "nameSince": 1795700103595,
+  "cwd": "/fixture/workspace",
+  "name": "workspace",
+  "messagingSocketPath": "/tmp/cc-socks/70191.sock"
+}

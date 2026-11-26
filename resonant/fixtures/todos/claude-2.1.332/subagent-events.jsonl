@@ -1,0 +1,2 @@
+{"hook_event_name":"PostToolUse","session_id":"6d69290c-2b22-4ab7-81e6-096e7ff4e396","tool_name":"Agent","tool_use_id":"toolu_018dQeg9QNHGRDy75gZD7rxq","tool_response":{"agentId":"ae6830d91e9172dac"}}
+{"hook_event_name":"SubagentStop","session_id":"6d69290c-2b22-4ab7-81e6-096e7ff4e396","agent_id":"ae6830d91e9172dac","agent_type":"pb04-check","agent_transcript_path":"/fixture/config/projects/-fixture-workspace/6d69290c-2b22-4ab7-81e6-096e7ff4e396/subagents/agent-ae6830d91e9172dac.jsonl"}
