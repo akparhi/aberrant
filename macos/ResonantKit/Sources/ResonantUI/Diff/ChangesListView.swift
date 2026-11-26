@@ -1,33 +1,51 @@
 import ResonantCore
 import SwiftUI
 
-public struct ChangesListView: View {
+/// The panel's Changes list: branch, an optional pull request block, then staged and unstaged files.
+public struct ChangesListView<PullRequestRow: View>: View {
     private let worktree: GitWorktree
     private let status: GitStatus
     private let selection: ResonantCore.TabContent?
     private let onOpenDiff: ((RepoPath, Bool) -> Void)?
+    private let pullRequest: PullRequestRow
+    @State private var collapsedTitles: Set<String> = []
     @Environment(\.chromeTheme) private var chrome
 
-    public init(worktree: GitWorktree, status: GitStatus) {
+    public init(worktree: GitWorktree, status: GitStatus) where PullRequestRow == EmptyView {
         self.worktree = worktree
         self.status = status
         self.selection = nil
         self.onOpenDiff = nil
+        self.pullRequest = EmptyView()
     }
 
     public init(
         worktree: GitWorktree, status: GitStatus, selection: ResonantCore.TabContent? = nil,
         onOpenDiff: @escaping (RepoPath, Bool) -> Void
+    ) where PullRequestRow == EmptyView {
+        self.init(worktree: worktree, status: status, selection: selection, onOpenDiff: onOpenDiff) { EmptyView() }
+    }
+
+    public init(
+        worktree: GitWorktree, status: GitStatus, selection: ResonantCore.TabContent? = nil,
+        onOpenDiff: @escaping (RepoPath, Bool) -> Void, @ViewBuilder pullRequest: () -> PullRequestRow
     ) {
         self.worktree = worktree
         self.status = status
         self.selection = selection
         self.onOpenDiff = onOpenDiff
+        self.pullRequest = pullRequest()
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            branchHeader
+            VStack(alignment: .leading, spacing: 4) {
+                branchRow
+                pullRequest
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 8)
+            .padding(.bottom, 9)
             Rectangle()
                 .fill(chrome.border.swiftUIColor)
                 .frame(height: 1)
@@ -38,8 +56,7 @@ public struct ChangesListView: View {
                     section("Staged", changes: status.staged, staged: true)
                     section("Unstaged", changes: status.unstaged, staged: false)
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+                .padding(6)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,42 +64,62 @@ public struct ChangesListView: View {
         .background(chrome.surface.swiftUIColor)
     }
 
-    private var branchHeader: some View {
+    private var branchRow: some View {
         let branch = worktree.branch ?? "Detached HEAD"
         return HStack(spacing: 6) {
-            Image(systemName: "point.3.connected.trianglepath.dotted")
-                .accessibilityHidden(true)
-            Text(branch).truncationMode(.middle)
+            Image(systemName: "arrow.triangle.branch")
+                .font(.system(size: 11))
+                .frame(width: 13, height: 13)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
+            Text(branch)
+                .font(.system(size: 11.5, design: .monospaced))
+                .truncationMode(.middle)
             if let base = worktree.baseBranch {
-                Text("→").accessibilityHidden(true)
-                Text(base).truncationMode(.middle)
+                Text("→ \(base)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                    .truncationMode(.middle)
             }
         }
-        .font(.system(.caption, design: .monospaced))
-        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
         .lineLimit(1)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 30)
+        .padding(.leading, 8)
+        .frame(height: 19)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(worktree.baseBranch.map { "Branch \(branch), base \($0)" } ?? "Branch \(branch)")
     }
 
     private func section(_ title: String, changes: [GitChange], staged: Bool) -> some View {
-        Section {
-            ForEach(changes, id: \.path) { change in
-                row(change, staged: staged)
+        let isCollapsed = collapsedTitles.contains(title)
+        return Section {
+            if !isCollapsed {
+                ForEach(changes, id: \.path) { change in
+                    row(change, staged: staged)
+                }
             }
         } header: {
-            HStack(spacing: 6) {
-                Text(title).fontWeight(.medium)
-                Text(changes.count, format: .number).monospacedDigit()
+            Button {
+                if isCollapsed { collapsedTitles.remove(title) } else { collapsedTitles.insert(title) }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .font(.system(size: 10))
+                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                        .frame(width: 12, height: 12)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                    Text(title)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    Text(changes.count, format: .number)
+                        .font(.system(size: 11))
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                }
+                .padding(.leading, 6)
+                .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .font(.caption)
-            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-            .padding(.horizontal, 6)
-            .frame(minHeight: 24)
-            .accessibilityElement(children: .ignore)
+            .buttonStyle(.plain)
             .accessibilityLabel("\(title), \(changes.count) files")
+            .accessibilityValue(isCollapsed ? "Collapsed" : "Expanded")
             .accessibilityAddTraits(.isHeader)
         }
     }
@@ -94,7 +131,7 @@ public struct ChangesListView: View {
             Button {
                 onOpenDiff(change.path, staged)
             } label: {
-                rowLabel(change)
+                rowLabel(change, isSelected: isSelected)
                     .background(chrome.selection.swiftUIColor.opacity(isSelected ? 1 : 0),
                                 in: RoundedRectangle(cornerRadius: 5))
                     .contentShape(Rectangle())
@@ -104,44 +141,63 @@ public struct ChangesListView: View {
             .accessibilityHint(staged ? "Opens the staged diff" : "Opens the unstaged diff")
             .help(change.path.rawValue)
         } else {
-            rowLabel(change)
+            rowLabel(change, isSelected: false)
         }
     }
 
-    private func rowLabel(_ change: GitChange) -> some View {
+    private func rowLabel(_ change: GitChange, isSelected: Bool) -> some View {
         let path = change.path.rawValue
         let split = path.lastIndex(of: "/")
         let name = split.map { String(path[path.index(after: $0)...]) } ?? path
         let (badge, kind, color) = statusLabel(change.kind)
-        return HStack(spacing: 6) {
+        return HStack(spacing: 0) {
             Text(badge)
-                .font(.system(.caption, design: .monospaced).weight(.semibold))
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color.swiftUIColor)
-                .frame(width: 12)
-            Text(name).truncationMode(.middle).layoutPriority(1)
+                .frame(width: 14, alignment: .leading)
+            Text(name)
+                .font(.system(size: 12.5))
+                .foregroundStyle(nameColor(change, isSelected: isSelected).swiftUIColor)
+                .truncationMode(.middle)
+                .layoutPriority(1)
             if let split {
                 Text(path[..<split])
-                    .font(.caption)
-                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     .truncationMode(.head)
+                    .padding(.leading, 6)
             }
-            Spacer(minLength: 0)
-            if let counts = change.lineCounts {
-                HStack(spacing: 5) {
-                    Text("+\(counts.additions)").foregroundStyle(chrome.success.swiftUIColor)
-                    Text("−\(counts.deletions)").foregroundStyle(chrome.danger.swiftUIColor)
-                }
-                .font(.system(.caption, design: .monospaced))
+            Spacer(minLength: 6)
+            lineCounts(change.lineCounts)
+                .font(.system(size: 11, design: .monospaced))
                 .fixedSize()
-            }
         }
-        .font(.callout)
         .lineLimit(1)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 8)
         .frame(minHeight: 24)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(path), \(kind)")
-        .accessibilityValue(change.lineCounts.map { "\($0.additions) additions, \($0.deletions) deletions" } ?? "")
+        .accessibilityValue(change.lineCounts.map { "\($0.additions) additions, \($0.deletions) deletions" } ?? "Binary")
+    }
+
+    private func nameColor(_ change: GitChange, isSelected: Bool) -> ThemeColor {
+        if change.kind == .deleted { return chrome.faintForeground }
+        return isSelected ? chrome.strongForeground : chrome.foreground
+    }
+
+    /// Nil counts mean git could not count lines, which is almost always a binary file.
+    @ViewBuilder
+    private func lineCounts(_ counts: GitLineCounts?) -> some View {
+        if let counts {
+            HStack(spacing: 6) {
+                Text(verbatim: "+\(counts.additions)")
+                    .foregroundStyle((counts.additions > 0 ? chrome.success : chrome.faintForeground).swiftUIColor)
+                Text(verbatim: "−\(counts.deletions)")
+                    .foregroundStyle((counts.deletions > 0 ? chrome.danger : chrome.faintForeground).swiftUIColor)
+            }
+        } else {
+            Text("binary").foregroundStyle(chrome.faintForeground.swiftUIColor)
+        }
     }
 
     private func statusLabel(_ kind: GitChange.Kind) -> (String, String, ThemeColor) {
@@ -150,7 +206,7 @@ public struct ChangesListView: View {
         case .modified: ("M", "Modified", chrome.attention)
         case .deleted: ("D", "Deleted", chrome.danger)
         case .typeChanged: ("T", "Type changed", chrome.attention)
-        case .untracked: ("?", "Untracked", chrome.accent)
+        case .untracked: ("?", "Untracked", chrome.untracked)
         case .renamed: ("R", "Renamed", chrome.accent)
         case .copied: ("C", "Copied", chrome.accent)
         case .unmerged: ("U", "Unmerged", chrome.danger)

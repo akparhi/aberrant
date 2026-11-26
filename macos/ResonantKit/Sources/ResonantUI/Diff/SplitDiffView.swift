@@ -8,13 +8,17 @@ public struct SplitDiffView: View {
     }
 
     private let content: Content
+    private let oldTitle: String
+    private let newTitle: String
     @Environment(\.chromeTheme) private var chrome
 
-    public init(diff: GitDiff) {
+    public init(diff: GitDiff, oldTitle: String, newTitle: String) {
         switch diff.content {
         case .binary: content = .binary
         case .text(let hunks): content = .text(hunks.flatMap(SplitDiffRow.rows(in:)))
         }
+        self.oldTitle = oldTitle
+        self.newTitle = newTitle
     }
 
     public var body: some View {
@@ -25,28 +29,41 @@ public struct SplitDiffView: View {
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                     Section {
+                        Color.clear.frame(height: 4)
                         ForEach(rows.indices, id: \.self) { index in
                             row(rows[index])
                         }
                     } header: {
-                        columns(label("Before"), label("After"))
-                            .font(.caption)
-                            .background(chrome.surface.swiftUIColor)
+                        VStack(spacing: 0) {
+                            columns(side(oldTitle), side(newTitle)).frame(height: 25)
+                            divider.frame(height: 1)
+                        }
+                        .background(chrome.background.swiftUIColor)
                     }
                 }
             }
-            .font(.system(.caption, design: .monospaced))
             .background(chrome.background.swiftUIColor)
+            .overlay {
+                HStack(spacing: 0) {
+                    Color.clear.overlay(alignment: .trailing) { divider.frame(width: 1) }
+                    Color.clear
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
         }
+    }
+
+    private var divider: some View {
+        Rectangle().fill(chrome.border.swiftUIColor)
     }
 
     @ViewBuilder
     private func row(_ row: SplitDiffRow) -> some View {
         switch row {
-        case .hunk(let heading):
-            columns(label(heading), label(heading))
-                .background(chrome.raised.swiftUIColor)
-        case .lines(let before, let after):
+        case let .hunk(before, after):
+            columns(DiffLineView(kind: .hunk, text: before), DiffLineView(kind: .hunk, text: after))
+        case let .lines(before, after):
             columns(cell(before), cell(after))
         }
     }
@@ -54,44 +71,28 @@ public struct SplitDiffView: View {
     private func columns<Left: View, Right: View>(_ left: Left, _ right: Right) -> some View {
         HStack(spacing: 0) {
             left.frame(minWidth: 0, maxWidth: .infinity)
-            Rectangle().fill(chrome.border.swiftUIColor).frame(width: 1)
-                .accessibilityHidden(true)
             right.frame(minWidth: 0, maxWidth: .infinity)
         }
-        .frame(height: 20)
     }
 
-    private func label(_ text: String) -> some View {
-        Text(text)
-            .lineLimit(1)
+    private func side(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-            .padding(.horizontal, 8)
+            .lineLimit(1)
+            .padding(.leading, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 
-    private func cell(_ line: SplitDiffRow.Line?) -> some View {
-        let marker: String
-        let tint: Color
-        switch line?.kind {
-        case .addition: (marker, tint) = ("+", chrome.success.swiftUIColor)
-        case .deletion: (marker, tint) = ("−", chrome.danger.swiftUIColor)
-        default: (marker, tint) = (" ", chrome.mutedForeground.swiftUIColor)
+    private func cell(_ line: SplitDiffRow.Line?) -> DiffLineView {
+        guard let line else { return DiffLineView(kind: .filler) }
+        let kind: DiffLineView.Kind = switch line.kind {
+        case .context: .context
+        case .addition: .addition
+        case .deletion: .deletion
         }
-        return HStack(spacing: 5) {
-            if let line {
-                Text("\(line.number)").frame(minWidth: 37, alignment: .trailing)
-                Text(marker)
-                Text(verbatim: line.text)
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .lineLimit(1)
-        .foregroundStyle(tint)
-        .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(line.map { $0.kind == .context ? Color.clear : tint.opacity(0.13) }
-                    ?? chrome.raised.swiftUIColor)
+        return DiffLineView(kind: kind, number: line.number, text: line.text)
     }
 }
 
@@ -102,14 +103,16 @@ enum SplitDiffRow: Equatable {
         let text: String
     }
 
-    case hunk(String)
+    case hunk(before: String, after: String)
     case lines(before: Line?, after: Line?)
 
     static func rows(in hunk: GitDiffHunk) -> [Self] {
         let old = hunk.oldLines
         let new = hunk.newLines
         let suffix = hunk.heading.map { " \($0)" } ?? ""
-        var rows: [Self] = [.hunk("@@ -\(old.lowerBound),\(old.count) +\(new.lowerBound),\(new.count) @@\(suffix)")]
+        var rows: [Self] = [.hunk(
+            before: "@@ -\(old.lowerBound),\(old.count) @@\(suffix)", after: "@@ +\(new.lowerBound),\(new.count) @@\(suffix)"
+        )]
         var oldNumber = old.lowerBound
         var newNumber = new.lowerBound
         var deletions: [Line] = []
