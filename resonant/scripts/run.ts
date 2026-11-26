@@ -1,18 +1,24 @@
-import { join } from "node:path";
+import { randomBytes } from "node:crypto";
+import { parseArgs } from "node:util";
 import { repoRoot } from "./env";
-import { launchDebugApp } from "./launch";
+import { builtApp, launchDebugApp } from "./launch";
 
 try {
-  const [flag, fixture, ...rest] = Bun.argv.slice(2);
-  if (flag !== "--fixture" || fixture !== "base" || rest.length) {
-    throw new Error("Usage: bun resonant/scripts/run.ts --fixture base");
+  const { values } = parseArgs({ options: {
+    fixture: { type: "string" },
+    configuration: { type: "string", default: "Debug" },
+  }, allowPositionals: false });
+  const { configuration } = values;
+  if (values.fixture !== "base" || (configuration !== "Debug" && configuration !== "Release")) {
+    throw new Error("Usage: bun resonant/scripts/run.ts --fixture base [--configuration Debug|Release]");
   }
   await launchDebugApp({
     root: repoRoot,
-    app: join(repoRoot, "macos/build/Debug/Ghostty.app"),
+    app: builtApp(repoRoot, configuration),
     homePrefix: "/tmp/rsn-",
+    harnessToken: process.env.RESONANT_HARNESS_TOKEN || randomBytes(32).toString("hex"),
   });
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(error instanceof Error ? error.message : "Launch failed");
   process.exitCode = 1;
 }
