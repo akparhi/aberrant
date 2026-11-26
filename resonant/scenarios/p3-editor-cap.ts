@@ -159,7 +159,7 @@ async function until<T>(label: string, read: () => Promise<T>, done: (value: T) 
 }
 
 const snapshot = async (call: Call) => await call("debug.snapshot") as Snapshot;
-const documents = async (call: Call) => await call("debug.perform", { action: "documents", target: "" }) as Documents;
+const documents = async (call: Call) => await call("debug.perform", { action: "documents", target: "text" }) as Documents;
 const tabsOf = (state: Snapshot) => state.projects.find(entry => entry.id === project)?.tabs ?? [];
 
 /** Selects the tab and waits until its editor or diff has loaded, holds focus, and, for a file, shows `text`. */

@@ -174,7 +174,7 @@ type Tab = { id: string; kind: string; path?: string; staged?: boolean; isPrevie
 type Panel = { open: boolean; upper: string };
 type Entry = { id: string; selectedTab: string | null; tabs: Tab[]; panel: Panel };
 type Snapshot = { selectedProject: string | null; theme: { ghostty: string }; projects: Entry[] };
-type Mounted = { tab: string; kind: string; loaded: boolean; text: string };
+type Mounted = { tab: string; kind: string; loaded: boolean };
 type Colors = { buckets: number[]; sampled: number; width: number; height: number };
 type Call = (method: string, params?: unknown) => Promise<unknown>;
 type Probe = <T>(...args: string[]) => T;
