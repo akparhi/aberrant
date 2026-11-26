@@ -61,6 +61,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         }
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.background.swiftUIColor)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.workspace)
     }
 

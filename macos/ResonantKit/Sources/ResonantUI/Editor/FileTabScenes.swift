@@ -47,6 +47,13 @@ private enum FileTabFixture {
 
               // 3 pt capsule, inset 4 pt
               private var indicator: some View {
+                Capsule()
+                  .frame(width: 3)
+                  .padding(.vertical, 4)
+                  .opacity(isSelected ? 1 : 0)
+              }
+            }
+
             """,
         version: DocumentVersion("gallery")
     )
