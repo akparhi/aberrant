@@ -19,6 +19,9 @@ public struct TabStripView: View {
     private let onNewTab: () -> Void
     @Environment(\.chromeTheme) private var chrome
     @Environment(\.resonantMenuItems) private var menuItems
+    @State private var tabsWidth: CGFloat = 0
+    /// Measured with the menu included, so showing the menu cannot keep tabs that fit without it overflowing.
+    @State private var tabsAndMenuWidth: CGFloat = 0
 
     public init(
         tabs: [ResonantCore.Tab], selectedTab: TabID?,
@@ -36,10 +39,11 @@ public struct TabStripView: View {
 
     public var body: some View {
         HStack(spacing: Self.gap) {
-            ViewThatFits(in: .horizontal) {
-                tabItems.fixedSize(horizontal: true, vertical: false)
-                overflowingTabs
+            HStack(spacing: 0) {
+                scrollingTabs
+                if tabsWidth > tabsAndMenuWidth + 0.5 { allTabsMenu }
             }
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { tabsAndMenuWidth = $0 }
             Button(action: onNewTab) {
                 Image(systemName: "plus")
                     .font(.system(size: 12, weight: .bold))
@@ -81,11 +85,13 @@ public struct TabStripView: View {
         )
     }
 
-    private var overflowingTabs: some View {
-        HStack(spacing: 0) {
+    /// The only copy of the tabs: `ViewThatFits` builds every candidate, and a project switch rebuilds them all.
+    private var scrollingTabs: some View {
+        UpToIdealWidth {
             ScrollViewReader { scroll in
                 ScrollView(.horizontal) {
                     tabItems.fixedSize(horizontal: true, vertical: false)
+                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { tabsWidth = $0 }
                 }
                 .scrollIndicators(.hidden)
                 .onAppear {
@@ -95,20 +101,36 @@ public struct TabStripView: View {
                     if let selected { scroll.scrollTo(selected) }
                 }
             }
-            Menu {
-                ForEach(tabs, id: \.id) { tab in
-                    Button(tab.tabStripTitle) { onSelect(tab.id) }
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle.fill")
-                    .frame(width: 28, height: Self.rowHeight)
-                    .contentShape(Rectangle())
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel("All tabs")
-            .help("All tabs")
         }
+    }
+
+    private var allTabsMenu: some View {
+        Menu {
+            ForEach(tabs, id: \.id) { tab in
+                Button(tab.tabStripTitle) { onSelect(tab.id) }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle.fill")
+                .frame(width: 28, height: Self.rowHeight)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel("All tabs")
+        .help("All tabs")
+    }
+}
+
+/// Takes the proposed width up to the view's ideal width, so tabs that fit hug their content and the rest scroll.
+private struct UpToIdealWidth: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let view = subviews.first else { return .zero }
+        let ideal = view.sizeThatFits(.unspecified).width
+        return view.sizeThatFits(ProposedViewSize(width: min(ideal, proposal.width ?? ideal), height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
