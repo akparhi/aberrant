@@ -15,7 +15,7 @@ struct DiffSplitTests {
         ])
 
         #expect(SplitDiffRow.rows(in: hunk) == [
-            .hunk("@@ -10,5 +20,4 @@ example"),
+            .hunk(before: "@@ -10,5 @@ example", after: "@@ +20,4 @@ example"),
             .lines(before: .init(number: 10, kind: .deletion, text: "old"),
                    after: .init(number: 20, kind: .addition, text: "new")),
             .lines(before: nil, after: .init(number: 21, kind: .addition, text: "inserted")),

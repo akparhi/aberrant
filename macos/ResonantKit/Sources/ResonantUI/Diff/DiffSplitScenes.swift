@@ -5,7 +5,7 @@ import SwiftUI
 extension GalleryScene {
     static let diffSplitScenes: [GalleryScene] = [
         GalleryScene("diff-split", size: CGSize(width: 900, height: 420)) { _ in
-            SplitDiffView(diff: splitDiffFixture)
+            SplitDiffView(diff: splitDiffFixture, oldTitle: "HEAD", newTitle: "Working tree")
         },
         GalleryScene("diff-split-scrolled", size: CGSize(width: 900, height: 420)) { theme in
             ScrolledSplitDiff(diff: splitDiffFixture, theme: theme)
@@ -43,7 +43,7 @@ private struct ScrolledSplitDiff: NSViewRepresentable {
     let theme: GalleryTheme
 
     func makeNSView(context: Context) -> NSView {
-        let view = SplitDiffView(diff: diff)
+        let view = SplitDiffView(diff: diff, oldTitle: "HEAD", newTitle: "Working tree")
             .frame(width: 900, height: 540)
             .environment(\.chromeTheme, theme.chrome)
             .environment(\.colorScheme, .dark)
