@@ -105,7 +105,7 @@
    "parent": "G2T45",
    "x": 40,
    "y": 146,
-   "width": 260,
+   "width": 288,
    "height": 900,
    "fills": [
     {
@@ -128,7 +128,7 @@
    "parent": "so9GD",
    "x": 40,
    "y": 146,
-   "width": 260,
+   "width": 288,
    "height": 38
   },
   {
@@ -225,7 +225,7 @@
    "name": "Toggle sidebar",
    "type": "icon",
    "parent": "KWsPw",
-   "x": 270,
+   "x": 298,
    "y": 157,
    "width": 16,
    "height": 16,
@@ -246,7 +246,7 @@
    "parent": "so9GD",
    "x": 40,
    "y": 184,
-   "width": 260,
+   "width": 288,
    "height": 45
   },
   {
@@ -255,14 +255,14 @@
    "type": "text",
    "parent": "j4tas8",
    "x": 60,
-   "y": 202.5,
-   "width": 45,
-   "height": 14,
+   "y": 201,
+   "width": 55,
+   "height": 17,
    "text": {
     "content": "Projects",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "500"
    }
   },
@@ -271,7 +271,7 @@
    "name": "Add project",
    "type": "frame",
    "parent": "j4tas8",
-   "x": 263,
+   "x": 291,
    "y": 198,
    "width": 23,
    "height": 23,
@@ -282,7 +282,7 @@
    "name": "Plus",
    "type": "icon",
    "parent": "o2UPO",
-   "x": 267,
+   "x": 295,
    "y": 202,
    "width": 15,
    "height": 15,
@@ -303,7 +303,7 @@
    "parent": "so9GD",
    "x": 40,
    "y": 229,
-   "width": 260,
+   "width": 288,
    "height": 248
   },
   {
@@ -313,7 +313,7 @@
    "parent": "gENeo",
    "x": 52,
    "y": 229,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -332,9 +332,9 @@
    "type": "frame",
    "parent": "WVkVz",
    "x": 64,
-   "y": 235.5,
-   "width": 218,
-   "height": 35,
+   "y": 233.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "c6Kshw",
     "name": "Body"
@@ -346,7 +346,7 @@
    "type": "frame",
    "parent": "WVkVz/c6Kshw",
    "x": 64,
-   "y": 235.5,
+   "y": 233.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -360,7 +360,7 @@
    "type": "frame",
    "parent": "WVkVz/ERs0x",
    "x": 64,
-   "y": 236.5,
+   "y": 234.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -385,10 +385,10 @@
    "name": "Initial",
    "type": "text",
    "parent": "WVkVz/G2B9C",
-   "x": 68,
-   "y": 239.5,
-   "width": 8,
-   "height": 10,
+   "x": 67.5,
+   "y": 236.5,
+   "width": 9,
+   "height": 12,
    "component": {
     "id": "G2B9C/zb34i",
     "name": ""
@@ -397,7 +397,7 @@
     "content": "C",
     "color": "#16110d",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "700",
     "lineHeight": 1
    }
@@ -408,9 +408,9 @@
    "type": "frame",
    "parent": "WVkVz/c6Kshw",
    "x": 90,
-   "y": 235.5,
-   "width": 192,
-   "height": 35,
+   "y": 233.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "Tpv4m",
     "name": "Text"
@@ -422,9 +422,9 @@
    "type": "frame",
    "parent": "WVkVz/Tpv4m",
    "x": 90,
-   "y": 235.5,
-   "width": 192,
-   "height": 16,
+   "y": 233.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "jmioa",
     "name": "Title line"
@@ -436,9 +436,9 @@
    "type": "text",
    "parent": "WVkVz/jmioa",
    "x": 90,
-   "y": 235.5,
-   "width": 129,
-   "height": 16,
+   "y": 233.5,
+   "width": 159,
+   "height": 19,
    "component": {
     "id": "lqEz4",
     "name": "Name"
@@ -447,7 +447,7 @@
     "content": "context-engineering",
     "color": "#efe2cf",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "600"
    }
   },
@@ -457,9 +457,9 @@
    "type": "frame",
    "parent": "WVkVz/Tpv4m",
    "x": 90,
-   "y": 254.5,
-   "width": 192,
-   "height": 16,
+   "y": 255.5,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "tCvmx",
     "name": "Meta"
@@ -472,8 +472,8 @@
    "parent": "WVkVz/tCvmx",
    "x": 90,
    "y": 255.5,
-   "width": 111,
-   "height": 14,
+   "width": 129,
+   "height": 17,
    "component": {
     "id": "WXW1W",
     "name": "Status group"
@@ -485,7 +485,7 @@
    "type": "frame",
    "parent": "WVkVz/WXW1W",
    "x": 90,
-   "y": 256.5,
+   "y": 258,
    "width": 12,
    "height": 12,
    "component": {
@@ -499,7 +499,7 @@
    "type": "ellipse",
    "parent": "WVkVz/OS7yA",
    "x": 90,
-   "y": 256.5,
+   "y": 258,
    "width": 12,
    "height": 12,
    "component": {
@@ -523,7 +523,7 @@
    "type": "ellipse",
    "parent": "WVkVz/OS7yA",
    "x": 90,
-   "y": 256.5,
+   "y": 258,
    "width": 12,
    "height": 12,
    "component": {
@@ -548,8 +548,8 @@
    "parent": "WVkVz/WXW1W",
    "x": 107,
    "y": 255.5,
-   "width": 46,
-   "height": 14,
+   "width": 55,
+   "height": 17,
    "component": {
     "id": "DsUUM",
     "name": "State"
@@ -558,7 +558,7 @@
     "content": "Working",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -567,10 +567,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "WVkVz/WXW1W",
-   "x": 158,
+   "x": 167,
    "y": 255.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "t2iqT",
     "name": "Sep"
@@ -579,7 +579,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -588,10 +588,10 @@
    "name": "Count",
    "type": "text",
    "parent": "WVkVz/WXW1W",
-   "x": 167,
+   "x": 177,
    "y": 255.5,
-   "width": 34,
-   "height": 14,
+   "width": 42,
+   "height": 17,
    "component": {
     "id": "ITchF",
     "name": "Count"
@@ -600,7 +600,7 @@
     "content": "3 tabs",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -609,9 +609,9 @@
    "name": "PR",
    "type": "frame",
    "parent": "WVkVz/tCvmx",
-   "x": 231,
-   "y": 254.5,
-   "width": 51,
+   "x": 254,
+   "y": 256,
+   "width": 56,
    "height": 16,
    "component": {
     "id": "V3rwL",
@@ -623,8 +623,8 @@
    "name": "State icon",
    "type": "path",
    "parent": "WVkVz/V3rwL",
-   "x": 231,
-   "y": 256.5,
+   "x": 254,
+   "y": 258,
    "width": 12,
    "height": 12,
    "component": {
@@ -642,10 +642,10 @@
    "name": "Number",
    "type": "text",
    "parent": "WVkVz/V3rwL",
-   "x": 245,
+   "x": 268,
    "y": 256.5,
-   "width": 24,
-   "height": 12,
+   "width": 29,
+   "height": 15,
    "component": {
     "id": "V3rwL/MfVnp",
     "name": ""
@@ -654,7 +654,7 @@
     "content": "#418",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "600",
     "letterSpacing": 0.1
    }
@@ -664,8 +664,8 @@
    "name": "Checks",
    "type": "frame",
    "parent": "WVkVz/V3rwL",
-   "x": 271,
-   "y": 257.5,
+   "x": 299,
+   "y": 259,
    "width": 10,
    "height": 10,
    "component": {
@@ -678,8 +678,8 @@
    "name": "Glyph",
    "type": "icon",
    "parent": "WVkVz/V3rwL/P15lks",
-   "x": 271,
-   "y": 257.5,
+   "x": 299,
+   "y": 259,
    "width": 10,
    "height": 10,
    "component": {
@@ -723,7 +723,7 @@
    "parent": "gENeo",
    "x": 52,
    "y": 279,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -737,9 +737,9 @@
    "type": "frame",
    "parent": "sKEDc",
    "x": 64,
-   "y": 285.5,
-   "width": 218,
-   "height": 35,
+   "y": 283.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -751,7 +751,7 @@
    "type": "frame",
    "parent": "sKEDc/EzyjJ",
    "x": 64,
-   "y": 285.5,
+   "y": 283.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -765,7 +765,7 @@
    "type": "frame",
    "parent": "sKEDc/ENPzh",
    "x": 64,
-   "y": 286.5,
+   "y": 284.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -794,7 +794,7 @@
    "type": "path",
    "parent": "sKEDc/NtfpK",
    "x": 64,
-   "y": 286.5,
+   "y": 284.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -813,9 +813,9 @@
    "type": "frame",
    "parent": "sKEDc/EzyjJ",
    "x": 90,
-   "y": 285.5,
-   "width": 192,
-   "height": 35,
+   "y": 283.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -827,9 +827,9 @@
    "type": "frame",
    "parent": "sKEDc/G5LZD",
    "x": 90,
-   "y": 285.5,
-   "width": 192,
-   "height": 16,
+   "y": 283.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -841,9 +841,9 @@
    "type": "text",
    "parent": "sKEDc/XHhHD",
    "x": 90,
-   "y": 285.5,
-   "width": 75,
-   "height": 16,
+   "y": 283.5,
+   "width": 92,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -852,7 +852,7 @@
     "content": "athena-web",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -862,9 +862,9 @@
    "type": "frame",
    "parent": "sKEDc/G5LZD",
    "x": 90,
-   "y": 304.5,
-   "width": 192,
-   "height": 16,
+   "y": 305.5,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -877,8 +877,8 @@
    "parent": "sKEDc/w8rbw3",
    "x": 90,
    "y": 305.5,
-   "width": 131,
-   "height": 14,
+   "width": 153,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -890,7 +890,7 @@
    "type": "frame",
    "parent": "sKEDc/P0XWt6",
    "x": 90,
-   "y": 306.5,
+   "y": 308,
    "width": 12,
    "height": 12,
    "component": {
@@ -904,7 +904,7 @@
    "type": "ellipse",
    "parent": "sKEDc/EyYca",
    "x": 90,
-   "y": 306.5,
+   "y": 308,
    "width": 12,
    "height": 12,
    "component": {
@@ -924,7 +924,7 @@
    "type": "ellipse",
    "parent": "sKEDc/EyYca",
    "x": 93,
-   "y": 309.5,
+   "y": 311,
    "width": 6,
    "height": 6,
    "component": {
@@ -944,8 +944,8 @@
    "parent": "sKEDc/P0XWt6",
    "x": 107,
    "y": 305.5,
-   "width": 66,
-   "height": 14,
+   "width": 80,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -954,7 +954,7 @@
     "content": "Needs input",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -963,10 +963,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "sKEDc/P0XWt6",
-   "x": 178,
+   "x": 192,
    "y": 305.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -975,7 +975,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -984,10 +984,10 @@
    "name": "Count",
    "type": "text",
    "parent": "sKEDc/P0XWt6",
-   "x": 187,
+   "x": 202,
    "y": 305.5,
-   "width": 34,
-   "height": 14,
+   "width": 41,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -996,7 +996,7 @@
     "content": "2 tabs",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1005,9 +1005,9 @@
    "name": "PR",
    "type": "frame",
    "parent": "sKEDc/w8rbw3",
-   "x": 225,
-   "y": 304.5,
-   "width": 57,
+   "x": 247,
+   "y": 306,
+   "width": 63,
    "height": 16,
    "component": {
     "id": "DHkmD",
@@ -1019,8 +1019,8 @@
    "name": "State icon",
    "type": "path",
    "parent": "sKEDc/DHkmD",
-   "x": 225,
-   "y": 306.5,
+   "x": 247,
+   "y": 308,
    "width": 12,
    "height": 12,
    "component": {
@@ -1038,10 +1038,10 @@
    "name": "Number",
    "type": "text",
    "parent": "sKEDc/DHkmD",
-   "x": 239,
+   "x": 261,
    "y": 306.5,
-   "width": 30,
-   "height": 12,
+   "width": 36,
+   "height": 15,
    "component": {
     "id": "RIoj9",
     "name": "Number"
@@ -1050,7 +1050,7 @@
     "content": "#1287",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "600",
     "letterSpacing": 0.1
    }
@@ -1060,8 +1060,8 @@
    "name": "Checks",
    "type": "frame",
    "parent": "sKEDc/DHkmD",
-   "x": 271,
-   "y": 307.5,
+   "x": 299,
+   "y": 309,
    "width": 10,
    "height": 10,
    "component": {
@@ -1074,8 +1074,8 @@
    "name": "Glyph",
    "type": "icon",
    "parent": "sKEDc/DHkmD/t3HVD",
-   "x": 271,
-   "y": 307.5,
+   "x": 299,
+   "y": 309,
    "width": 10,
    "height": 10,
    "component": {
@@ -1099,7 +1099,7 @@
    "parent": "gENeo",
    "x": 52,
    "y": 329,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -1113,9 +1113,9 @@
    "type": "frame",
    "parent": "WOsGW",
    "x": 64,
-   "y": 335.5,
-   "width": 218,
-   "height": 35,
+   "y": 333.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -1127,7 +1127,7 @@
    "type": "frame",
    "parent": "WOsGW/EzyjJ",
    "x": 64,
-   "y": 335.5,
+   "y": 333.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -1141,7 +1141,7 @@
    "type": "frame",
    "parent": "WOsGW/ENPzh",
    "x": 64,
-   "y": 336.5,
+   "y": 334.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -1170,7 +1170,7 @@
    "type": "path",
    "parent": "WOsGW/NtfpK",
    "x": 64,
-   "y": 336.5,
+   "y": 334.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -1189,7 +1189,7 @@
    "type": "path",
    "parent": "WOsGW/NtfpK",
    "x": 64,
-   "y": 336.5,
+   "y": 334.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -1208,9 +1208,9 @@
    "type": "frame",
    "parent": "WOsGW/EzyjJ",
    "x": 90,
-   "y": 335.5,
-   "width": 192,
-   "height": 35,
+   "y": 333.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -1222,9 +1222,9 @@
    "type": "frame",
    "parent": "WOsGW/G5LZD",
    "x": 90,
-   "y": 335.5,
-   "width": 192,
-   "height": 16,
+   "y": 333.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -1236,9 +1236,9 @@
    "type": "text",
    "parent": "WOsGW/XHhHD",
    "x": 90,
-   "y": 335.5,
-   "width": 69,
-   "height": 16,
+   "y": 333.5,
+   "width": 85,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -1247,7 +1247,7 @@
     "content": "workspace",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -1257,9 +1257,9 @@
    "type": "frame",
    "parent": "WOsGW/G5LZD",
    "x": 90,
-   "y": 354.5,
-   "width": 192,
-   "height": 16,
+   "y": 355.5,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -1272,8 +1272,8 @@
    "parent": "WOsGW/w8rbw3",
    "x": 90,
    "y": 355.5,
-   "width": 77,
-   "height": 14,
+   "width": 87,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -1285,7 +1285,7 @@
    "type": "frame",
    "parent": "WOsGW/P0XWt6",
    "x": 90,
-   "y": 356.5,
+   "y": 358,
    "width": 12,
    "height": 12,
    "component": {
@@ -1299,7 +1299,7 @@
    "type": "ellipse",
    "parent": "WOsGW/EyYca",
    "x": 92,
-   "y": 358.5,
+   "y": 360,
    "width": 8,
    "height": 8,
    "component": {
@@ -1324,8 +1324,8 @@
    "parent": "WOsGW/P0XWt6",
    "x": 107,
    "y": 355.5,
-   "width": 20,
-   "height": 14,
+   "width": 24,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -1334,7 +1334,7 @@
     "content": "Idle",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1343,10 +1343,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "WOsGW/P0XWt6",
-   "x": 132,
+   "x": 136,
    "y": 355.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -1355,7 +1355,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1364,10 +1364,10 @@
    "name": "Count",
    "type": "text",
    "parent": "WOsGW/P0XWt6",
-   "x": 141,
+   "x": 146,
    "y": 355.5,
-   "width": 26,
-   "height": 14,
+   "width": 31,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -1376,7 +1376,7 @@
     "content": "1 tab",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1385,9 +1385,9 @@
    "name": "PR",
    "type": "frame",
    "parent": "WOsGW/w8rbw3",
-   "x": 247,
-   "y": 354.5,
-   "width": 35,
+   "x": 271,
+   "y": 356,
+   "width": 39,
    "height": 16,
    "component": {
     "id": "DHkmD",
@@ -1399,8 +1399,8 @@
    "name": "State icon",
    "type": "path",
    "parent": "WOsGW/DHkmD",
-   "x": 247,
-   "y": 356.5,
+   "x": 271,
+   "y": 358,
    "width": 12,
    "height": 12,
    "component": {
@@ -1418,10 +1418,10 @@
    "name": "Number",
    "type": "text",
    "parent": "WOsGW/DHkmD",
-   "x": 261,
+   "x": 285,
    "y": 356.5,
-   "width": 20,
-   "height": 12,
+   "width": 24,
+   "height": 15,
    "component": {
     "id": "eMp0q",
     "name": "Number"
@@ -1430,7 +1430,7 @@
     "content": "#96",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "600",
     "letterSpacing": 0.1
    }
@@ -1442,7 +1442,7 @@
    "parent": "gENeo",
    "x": 52,
    "y": 379,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -1456,9 +1456,9 @@
    "type": "frame",
    "parent": "G6maI",
    "x": 64,
-   "y": 386.5,
-   "width": 218,
-   "height": 33,
+   "y": 383.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -1470,7 +1470,7 @@
    "type": "frame",
    "parent": "G6maI/EzyjJ",
    "x": 64,
-   "y": 386.5,
+   "y": 383.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -1484,7 +1484,7 @@
    "type": "frame",
    "parent": "G6maI/ENPzh",
    "x": 64,
-   "y": 387.5,
+   "y": 384.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -1509,10 +1509,10 @@
    "name": "Initial",
    "type": "text",
    "parent": "G6maI/NtfpK",
-   "x": 69,
-   "y": 390.5,
-   "width": 6,
-   "height": 10,
+   "x": 68.5,
+   "y": 386.5,
+   "width": 7,
+   "height": 12,
    "component": {
     "id": "NtfpK/zb34i",
     "name": ""
@@ -1521,7 +1521,7 @@
     "content": "L",
     "color": "#16110d",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "700",
     "lineHeight": 1
    }
@@ -1532,9 +1532,9 @@
    "type": "frame",
    "parent": "G6maI/EzyjJ",
    "x": 90,
-   "y": 386.5,
-   "width": 192,
-   "height": 33,
+   "y": 383.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -1546,9 +1546,9 @@
    "type": "frame",
    "parent": "G6maI/G5LZD",
    "x": 90,
-   "y": 386.5,
-   "width": 192,
-   "height": 16,
+   "y": 383.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -1560,9 +1560,9 @@
    "type": "text",
    "parent": "G6maI/XHhHD",
    "x": 90,
-   "y": 386.5,
-   "width": 60,
-   "height": 16,
+   "y": 383.5,
+   "width": 74,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -1571,7 +1571,7 @@
     "content": "live-trade",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -1582,8 +1582,8 @@
    "parent": "G6maI/G5LZD",
    "x": 90,
    "y": 405.5,
-   "width": 192,
-   "height": 14,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -1596,8 +1596,8 @@
    "parent": "G6maI/w8rbw3",
    "x": 90,
    "y": 405.5,
-   "width": 111,
-   "height": 14,
+   "width": 128,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -1609,7 +1609,7 @@
    "type": "frame",
    "parent": "G6maI/P0XWt6",
    "x": 90,
-   "y": 406.5,
+   "y": 408,
    "width": 12,
    "height": 12,
    "component": {
@@ -1623,7 +1623,7 @@
    "type": "ellipse",
    "parent": "G6maI/EyYca",
    "x": 90,
-   "y": 406.5,
+   "y": 408,
    "width": 12,
    "height": 12,
    "component": {
@@ -1647,7 +1647,7 @@
    "type": "ellipse",
    "parent": "G6maI/EyYca",
    "x": 90,
-   "y": 406.5,
+   "y": 408,
    "width": 12,
    "height": 12,
    "component": {
@@ -1672,8 +1672,8 @@
    "parent": "G6maI/P0XWt6",
    "x": 107,
    "y": 405.5,
-   "width": 46,
-   "height": 14,
+   "width": 55,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -1682,7 +1682,7 @@
     "content": "Working",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1691,10 +1691,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "G6maI/P0XWt6",
-   "x": 158,
+   "x": 167,
    "y": 405.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -1703,7 +1703,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1712,10 +1712,10 @@
    "name": "Count",
    "type": "text",
    "parent": "G6maI/P0XWt6",
-   "x": 167,
+   "x": 177,
    "y": 405.5,
-   "width": 34,
-   "height": 14,
+   "width": 41,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -1724,7 +1724,7 @@
     "content": "2 tabs",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1735,7 +1735,7 @@
    "parent": "gENeo",
    "x": 52,
    "y": 429,
-   "width": 236,
+   "width": 264,
    "height": 48,
    "component": {
     "id": "avfmW",
@@ -1749,9 +1749,9 @@
    "type": "frame",
    "parent": "bbbeg",
    "x": 64,
-   "y": 436.5,
-   "width": 218,
-   "height": 33,
+   "y": 433.5,
+   "width": 246,
+   "height": 39,
    "component": {
     "id": "EzyjJ",
     "name": "Body"
@@ -1763,7 +1763,7 @@
    "type": "frame",
    "parent": "bbbeg/EzyjJ",
    "x": 64,
-   "y": 436.5,
+   "y": 433.5,
    "width": 16,
    "height": 17,
    "component": {
@@ -1777,7 +1777,7 @@
    "type": "frame",
    "parent": "bbbeg/ENPzh",
    "x": 64,
-   "y": 437.5,
+   "y": 434.5,
    "width": 16,
    "height": 16,
    "component": {
@@ -1802,10 +1802,10 @@
    "name": "Initial",
    "type": "text",
    "parent": "bbbeg/NtfpK",
-   "x": 68.5,
-   "y": 440.5,
-   "width": 7,
-   "height": 10,
+   "x": 68,
+   "y": 436.5,
+   "width": 8,
+   "height": 12,
    "component": {
     "id": "NtfpK/zb34i",
     "name": ""
@@ -1814,7 +1814,7 @@
     "content": "S",
     "color": "#16110d",
     "fontFamily": "Inter",
-    "fontSize": 10,
+    "fontSize": 12,
     "fontWeight": "700",
     "lineHeight": 1
    }
@@ -1825,9 +1825,9 @@
    "type": "frame",
    "parent": "bbbeg/EzyjJ",
    "x": 90,
-   "y": 436.5,
-   "width": 192,
-   "height": 33,
+   "y": 433.5,
+   "width": 220,
+   "height": 39,
    "component": {
     "id": "G5LZD",
     "name": "Text"
@@ -1839,9 +1839,9 @@
    "type": "frame",
    "parent": "bbbeg/G5LZD",
    "x": 90,
-   "y": 436.5,
-   "width": 192,
-   "height": 16,
+   "y": 433.5,
+   "width": 220,
+   "height": 19,
    "component": {
     "id": "XHhHD",
     "name": "Title line"
@@ -1853,9 +1853,9 @@
    "type": "text",
    "parent": "bbbeg/XHhHD",
    "x": 90,
-   "y": 436.5,
-   "width": 59,
-   "height": 16,
+   "y": 433.5,
+   "width": 72,
+   "height": 19,
    "component": {
     "id": "N5qNnW",
     "name": "Name"
@@ -1864,7 +1864,7 @@
     "content": "Samsung",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 13,
+    "fontSize": 16,
     "fontWeight": "500"
    }
   },
@@ -1875,8 +1875,8 @@
    "parent": "bbbeg/G5LZD",
    "x": 90,
    "y": 455.5,
-   "width": 192,
-   "height": 14,
+   "width": 220,
+   "height": 17,
    "component": {
     "id": "w8rbw3",
     "name": "Meta"
@@ -1889,8 +1889,8 @@
    "parent": "bbbeg/w8rbw3",
    "x": 90,
    "y": 455.5,
-   "width": 77,
-   "height": 14,
+   "width": 87,
+   "height": 17,
    "component": {
     "id": "P0XWt6",
     "name": "Status group"
@@ -1902,7 +1902,7 @@
    "type": "frame",
    "parent": "bbbeg/P0XWt6",
    "x": 90,
-   "y": 456.5,
+   "y": 458,
    "width": 12,
    "height": 12,
    "component": {
@@ -1916,7 +1916,7 @@
    "type": "ellipse",
    "parent": "bbbeg/EyYca",
    "x": 92,
-   "y": 458.5,
+   "y": 460,
    "width": 8,
    "height": 8,
    "component": {
@@ -1941,8 +1941,8 @@
    "parent": "bbbeg/P0XWt6",
    "x": 107,
    "y": 455.5,
-   "width": 20,
-   "height": 14,
+   "width": 24,
+   "height": 17,
    "component": {
     "id": "JsBaR",
     "name": "State"
@@ -1951,7 +1951,7 @@
     "content": "Idle",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1960,10 +1960,10 @@
    "name": "Sep",
    "type": "text",
    "parent": "bbbeg/P0XWt6",
-   "x": 132,
+   "x": 136,
    "y": 455.5,
-   "width": 4,
-   "height": 14,
+   "width": 5,
+   "height": 17,
    "component": {
     "id": "Z37xy",
     "name": "Sep"
@@ -1972,7 +1972,7 @@
     "content": "·",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -1981,10 +1981,10 @@
    "name": "Count",
    "type": "text",
    "parent": "bbbeg/P0XWt6",
-   "x": 141,
+   "x": 146,
    "y": 455.5,
-   "width": 26,
-   "height": 14,
+   "width": 31,
+   "height": 17,
    "component": {
     "id": "K3tAu",
     "name": "Count"
@@ -1993,7 +1993,7 @@
     "content": "1 tab",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -2002,9 +2002,9 @@
    "name": "Main",
    "type": "frame",
    "parent": "G2T45",
-   "x": 300,
+   "x": 328,
    "y": 146,
-   "width": 1180,
+   "width": 1152,
    "height": 900
   },
   {
@@ -2012,9 +2012,9 @@
    "name": "Chrome",
    "type": "frame",
    "parent": "JcaY7",
-   "x": 300,
+   "x": 328,
    "y": 146,
-   "width": 1180,
+   "width": 1152,
    "height": 38,
    "fills": [
     {
@@ -2027,9 +2027,9 @@
    "name": "Tab strip",
    "type": "frame",
    "parent": "jlswe",
-   "x": 300,
+   "x": 328,
    "y": 146,
-   "width": 1180,
+   "width": 1152,
    "height": 38
   },
   {
@@ -2037,9 +2037,9 @@
    "name": "Tab · Claude · plan",
    "type": "frame",
    "parent": "X8DrkC",
-   "x": 300,
+   "x": 328,
    "y": 146,
-   "width": 126,
+   "width": 141,
    "height": 38,
    "component": {
     "id": "IhZrC",
@@ -2051,7 +2051,7 @@
    "name": "Kind",
    "type": "path",
    "parent": "e4694a",
-   "x": 312,
+   "x": 340,
    "y": 160,
    "width": 16,
    "height": 10,
@@ -2070,10 +2070,10 @@
    "name": "Label",
    "type": "text",
    "parent": "e4694a",
-   "x": 336,
-   "y": 157.5,
-   "width": 78,
-   "height": 15,
+   "x": 364,
+   "y": 156,
+   "width": 93,
+   "height": 18,
    "component": {
     "id": "vB09i",
     "name": "Label"
@@ -2082,7 +2082,7 @@
     "content": "Claude · plan",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "normal"
    }
   },
@@ -2091,9 +2091,9 @@
    "name": "Tab · Codex · review",
    "type": "frame",
    "parent": "X8DrkC",
-   "x": 427,
+   "x": 470,
    "y": 146,
-   "width": 154,
+   "width": 172,
    "height": 38,
    "component": {
     "id": "IhZrC",
@@ -2105,7 +2105,7 @@
    "name": "Kind",
    "type": "path",
    "parent": "gahZI",
-   "x": 439,
+   "x": 482,
    "y": 158,
    "width": 14,
    "height": 14,
@@ -2124,10 +2124,10 @@
    "name": "Label",
    "type": "text",
    "parent": "gahZI",
-   "x": 461,
-   "y": 157.5,
-   "width": 88,
-   "height": 15,
+   "x": 504,
+   "y": 156,
+   "width": 106,
+   "height": 18,
    "component": {
     "id": "h3H3M",
     "name": "Label"
@@ -2136,7 +2136,7 @@
     "content": "Codex · review",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "normal"
    }
   },
@@ -2145,7 +2145,7 @@
    "name": "Status",
    "type": "frame",
    "parent": "gahZI",
-   "x": 557,
+   "x": 618,
    "y": 159,
    "width": 12,
    "height": 12,
@@ -2159,7 +2159,7 @@
    "name": "Track",
    "type": "ellipse",
    "parent": "gahZI/eu93f",
-   "x": 557,
+   "x": 618,
    "y": 159,
    "width": 12,
    "height": 12,
@@ -2183,7 +2183,7 @@
    "name": "Arc",
    "type": "ellipse",
    "parent": "gahZI/eu93f",
-   "x": 557,
+   "x": 618,
    "y": 159,
    "width": 12,
    "height": 12,
@@ -2207,9 +2207,9 @@
    "name": "Tab · zsh",
    "type": "frame",
    "parent": "X8DrkC",
-   "x": 582,
+   "x": 643,
    "y": 146,
-   "width": 67,
+   "width": 72,
    "height": 38,
    "component": {
     "id": "IhZrC",
@@ -2221,7 +2221,7 @@
    "name": "Kind",
    "type": "path",
    "parent": "wmjD5",
-   "x": 594,
+   "x": 655,
    "y": 158,
    "width": 14,
    "height": 14,
@@ -2236,10 +2236,10 @@
    "name": "Label",
    "type": "text",
    "parent": "wmjD5",
-   "x": 616,
-   "y": 157.5,
-   "width": 21,
-   "height": 15,
+   "x": 677,
+   "y": 156,
+   "width": 26,
+   "height": 18,
    "component": {
     "id": "vB09i",
     "name": "Label"
@@ -2248,7 +2248,7 @@
     "content": "zsh",
     "color": "#a39282",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "normal"
    }
   },
@@ -2257,9 +2257,9 @@
    "name": "Tab · PR #1287",
    "type": "frame",
    "parent": "X8DrkC",
-   "x": 650,
+   "x": 716,
    "y": 146,
-   "width": 257,
+   "width": 295,
    "height": 38,
    "component": {
     "id": "IhZrC",
@@ -2284,7 +2284,7 @@
    "name": "",
    "type": "path",
    "parent": "flR4C",
-   "x": 662,
+   "x": 728,
    "y": 158.5,
    "width": 13,
    "height": 13,
@@ -2299,10 +2299,10 @@
    "name": "Label",
    "type": "text",
    "parent": "flR4C",
-   "x": 683,
-   "y": 157.5,
-   "width": 191,
-   "height": 15,
+   "x": 749,
+   "y": 156,
+   "width": 229,
+   "height": 18,
    "component": {
     "id": "FSFJU",
     "name": "Label"
@@ -2311,7 +2311,7 @@
     "content": "#1287 · Right panel: PR viewer…",
     "color": "#efe2cf",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "500"
    }
   },
@@ -2320,7 +2320,7 @@
    "name": "Close",
    "type": "icon",
    "parent": "flR4C",
-   "x": 882,
+   "x": 986,
    "y": 158.5,
    "width": 13,
    "height": 13,
@@ -2343,7 +2343,7 @@
    "name": "New shell",
    "type": "frame",
    "parent": "X8DrkC",
-   "x": 908,
+   "x": 1012,
    "y": 146,
    "width": 34,
    "height": 38
@@ -2353,7 +2353,7 @@
    "name": "Plus",
    "type": "icon",
    "parent": "M4x8Z",
-   "x": 917.5,
+   "x": 1021.5,
    "y": 157.5,
    "width": 15,
    "height": 15,
@@ -2372,9 +2372,9 @@
    "name": "Spacer",
    "type": "frame",
    "parent": "X8DrkC",
-   "x": 943,
+   "x": 1047,
    "y": 146,
-   "width": 202,
+   "width": 66,
    "height": 38
   },
   {
@@ -2382,9 +2382,9 @@
    "name": "Actions",
    "type": "frame",
    "parent": "X8DrkC",
-   "x": 1146,
+   "x": 1114,
    "y": 146,
-   "width": 334,
+   "width": 366,
    "height": 38
   },
   {
@@ -2392,9 +2392,9 @@
    "name": "Action · Claude",
    "type": "frame",
    "parent": "HKoQK",
-   "x": 1146,
+   "x": 1114,
    "y": 151,
-   "width": 83,
+   "width": 91,
    "height": 28,
    "component": {
     "id": "mTU3r",
@@ -2412,7 +2412,7 @@
    "name": "Icon",
    "type": "path",
    "parent": "PHjlf",
-   "x": 1156,
+   "x": 1124,
    "y": 160,
    "width": 16,
    "height": 10,
@@ -2431,10 +2431,10 @@
    "name": "Label",
    "type": "text",
    "parent": "PHjlf",
-   "x": 1178,
-   "y": 157.5,
-   "width": 41,
-   "height": 15,
+   "x": 1146,
+   "y": 156,
+   "width": 49,
+   "height": 18,
    "component": {
     "id": "c2PHpR",
     "name": "Label"
@@ -2443,7 +2443,7 @@
     "content": "Claude",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "500"
    }
   },
@@ -2452,9 +2452,9 @@
    "name": "Action · Codex",
    "type": "frame",
    "parent": "HKoQK",
-   "x": 1235,
+   "x": 1211,
    "y": 151,
-   "width": 77,
+   "width": 85,
    "height": 28,
    "component": {
     "id": "mTU3r",
@@ -2472,7 +2472,7 @@
    "name": "Icon",
    "type": "path",
    "parent": "N0eNQi",
-   "x": 1245,
+   "x": 1221,
    "y": 158,
    "width": 14,
    "height": 14,
@@ -2491,10 +2491,10 @@
    "name": "Label",
    "type": "text",
    "parent": "N0eNQi",
-   "x": 1265,
-   "y": 157.5,
-   "width": 37,
-   "height": 15,
+   "x": 1241,
+   "y": 156,
+   "width": 45,
+   "height": 18,
    "component": {
     "id": "c2PHpR",
     "name": "Label"
@@ -2503,7 +2503,7 @@
     "content": "Codex",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "500"
    }
   },
@@ -2512,9 +2512,9 @@
    "name": "Action · Theme",
    "type": "frame",
    "parent": "HKoQK",
-   "x": 1318,
+   "x": 1302,
    "y": 151,
-   "width": 118,
+   "width": 134,
    "height": 28,
    "component": {
     "id": "mTU3r",
@@ -2532,7 +2532,7 @@
    "name": "Icon",
    "type": "icon",
    "parent": "U3PpF",
-   "x": 1328,
+   "x": 1312,
    "y": 158,
    "width": 14,
    "height": 14,
@@ -2551,10 +2551,10 @@
    "name": "Label",
    "type": "text",
    "parent": "U3PpF",
-   "x": 1348,
-   "y": 157.5,
-   "width": 78,
-   "height": 15,
+   "x": 1332,
+   "y": 156,
+   "width": 94,
+   "height": 18,
    "component": {
     "id": "c2PHpR",
     "name": "Label"
@@ -2563,7 +2563,7 @@
     "content": "Oldest House",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "500"
    }
   },
@@ -2615,9 +2615,9 @@
    "name": "Diff view",
    "type": "frame",
    "parent": "JcaY7",
-   "x": 300,
+   "x": 328,
    "y": 184,
-   "width": 1180,
+   "width": 1152,
    "height": 862,
    "fills": [
     {
@@ -2630,9 +2630,9 @@
    "name": "Diff header",
    "type": "frame",
    "parent": "SYAJy",
-   "x": 300,
+   "x": 328,
    "y": 184,
-   "width": 1180,
+   "width": 1152,
    "height": 40,
    "strokes": [
     {
@@ -2648,7 +2648,7 @@
    "name": "Icon",
    "type": "path",
    "parent": "vKbZo",
-   "x": 316,
+   "x": 344,
    "y": 197,
    "width": 14,
    "height": 14,
@@ -2663,15 +2663,15 @@
    "name": "Dir",
    "type": "text",
    "parent": "vKbZo",
-   "x": 338,
-   "y": 196.5,
-   "width": 103,
-   "height": 15,
+   "x": 366,
+   "y": 195,
+   "width": 124,
+   "height": 18,
    "text": {
     "content": "Sources/Sidebar/",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "normal"
    }
   },
@@ -2680,15 +2680,15 @@
    "name": "File",
    "type": "text",
    "parent": "vKbZo",
-   "x": 449,
-   "y": 196.5,
-   "width": 100,
-   "height": 15,
+   "x": 498,
+   "y": 195,
+   "width": 120,
+   "height": 18,
    "text": {
     "content": "ProjectRow.swift",
     "color": "#efe2cf",
     "fontFamily": "Inter",
-    "fontSize": 12.5,
+    "fontSize": 15,
     "fontWeight": "500"
    }
   },
@@ -2697,15 +2697,15 @@
    "name": "Added",
    "type": "text",
    "parent": "vKbZo",
-   "x": 557,
-   "y": 196.5,
-   "width": 21,
-   "height": 15,
+   "x": 626,
+   "y": 195,
+   "width": 26,
+   "height": 18,
    "text": {
     "content": "+10",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -2714,15 +2714,15 @@
    "name": "Removed",
    "type": "text",
    "parent": "vKbZo",
-   "x": 586,
-   "y": 196.5,
-   "width": 14,
-   "height": 15,
+   "x": 660,
+   "y": 195,
+   "width": 17,
+   "height": 18,
    "text": {
     "content": "−4",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -2731,15 +2731,15 @@
    "name": "Where",
    "type": "text",
    "parent": "vKbZo",
-   "x": 608,
-   "y": 197,
-   "width": 860,
-   "height": 14,
+   "x": 685,
+   "y": 195.5,
+   "width": 783,
+   "height": 17,
    "text": {
     "content": "1 of 8 files · 3 viewed",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11.5,
+    "fontSize": 14,
     "fontWeight": "normal"
    }
   },
@@ -2748,9 +2748,9 @@
    "name": "Code",
    "type": "frame",
    "parent": "SYAJy",
-   "x": 300,
+   "x": 328,
    "y": 224,
-   "width": 1180,
+   "width": 1152,
    "height": 822
   },
   {
@@ -2758,7 +2758,7 @@
    "name": "File list",
    "type": "frame",
    "parent": "uMU7E",
-   "x": 300,
+   "x": 328,
    "y": 224,
    "width": 230,
    "height": 822,
@@ -2781,7 +2781,7 @@
    "name": "List header",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 232,
    "width": 230,
    "height": 26
@@ -2791,15 +2791,15 @@
    "name": "Text",
    "type": "text",
    "parent": "lVthy",
-   "x": 312,
-   "y": 238.5,
-   "width": 25,
-   "height": 13,
+   "x": 340,
+   "y": 237,
+   "width": 31,
+   "height": 16,
    "text": {
     "content": "Files",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "600"
    }
   },
@@ -2808,15 +2808,15 @@
    "name": "Text",
    "type": "text",
    "parent": "lVthy",
-   "x": 343,
-   "y": 238.5,
-   "width": 64,
-   "height": 13,
+   "x": 377,
+   "y": 237,
+   "width": 79,
+   "height": 16,
    "text": {
     "content": "3 / 8 viewed",
     "color": "#7a6c60",
     "fontFamily": "Inter",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -2825,7 +2825,7 @@
    "name": "File · ProjectRow.swift",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 258,
    "width": 230,
    "height": 28,
@@ -2840,7 +2840,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "MvAfr",
-   "x": 312,
+   "x": 340,
    "y": 265.5,
    "width": 13,
    "height": 13,
@@ -2859,25 +2859,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "MvAfr",
-   "x": 333,
-   "y": 264,
-   "width": 137,
-   "height": 16
+   "x": 361,
+   "y": 262.5,
+   "width": 129,
+   "height": 19
   },
   {
    "id": "WOc6F",
    "name": "Text",
    "type": "text",
    "parent": "AlYdI",
-   "x": 333,
-   "y": 264.5,
-   "width": 98,
-   "height": 15,
+   "x": 361,
+   "y": 263,
+   "width": 118,
+   "height": 18,
    "text": {
     "content": "ProjectRow.swift",
     "color": "#efe2cf",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "600"
    }
   },
@@ -2886,15 +2886,15 @@
    "name": "Text",
    "type": "text",
    "parent": "MvAfr",
-   "x": 478,
-   "y": 265,
-   "width": 19,
-   "height": 14,
+   "x": 498,
+   "y": 263.5,
+   "width": 24,
+   "height": 17,
    "text": {
     "content": "+10",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -2903,15 +2903,15 @@
    "name": "Text",
    "type": "text",
    "parent": "MvAfr",
-   "x": 505,
-   "y": 265,
-   "width": 13,
-   "height": 14,
+   "x": 530,
+   "y": 263.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "−4",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -2920,7 +2920,7 @@
    "name": "File · ProjectIcon.swift",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 286,
    "width": 230,
    "height": 28
@@ -2930,7 +2930,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "QuNrr",
-   "x": 312,
+   "x": 340,
    "y": 293.5,
    "width": 13,
    "height": 13,
@@ -2949,25 +2949,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "QuNrr",
-   "x": 333,
-   "y": 292,
-   "width": 137,
-   "height": 16
+   "x": 361,
+   "y": 290.5,
+   "width": 129,
+   "height": 19
   },
   {
    "id": "tABsT",
    "name": "Text",
    "type": "text",
    "parent": "iqUxv",
-   "x": 333,
-   "y": 292.5,
-   "width": 95,
-   "height": 15,
+   "x": 361,
+   "y": 291,
+   "width": 115,
+   "height": 18,
    "text": {
     "content": "ProjectIcon.swift",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "normal"
    }
   },
@@ -2976,15 +2976,15 @@
    "name": "Text",
    "type": "text",
    "parent": "QuNrr",
-   "x": 478,
-   "y": 293,
-   "width": 19,
-   "height": 14,
+   "x": 498,
+   "y": 291.5,
+   "width": 24,
+   "height": 17,
    "text": {
     "content": "+42",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -2993,15 +2993,15 @@
    "name": "Text",
    "type": "text",
    "parent": "QuNrr",
-   "x": 505,
-   "y": 293,
-   "width": 13,
-   "height": 14,
+   "x": 530,
+   "y": 291.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "−0",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3010,7 +3010,7 @@
    "name": "File · SidebarView.swift",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 314,
    "width": 230,
    "height": 28
@@ -3020,7 +3020,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "MJ5GZ",
-   "x": 312,
+   "x": 340,
    "y": 321.5,
    "width": 13,
    "height": 13,
@@ -3039,25 +3039,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "MJ5GZ",
-   "x": 333,
-   "y": 320,
-   "width": 131,
-   "height": 16
+   "x": 361,
+   "y": 318.5,
+   "width": 121,
+   "height": 19
   },
   {
    "id": "f8m5h1",
    "name": "Text",
    "type": "text",
    "parent": "mDUCm",
-   "x": 333,
-   "y": 320.5,
-   "width": 102,
-   "height": 15,
+   "x": 361,
+   "y": 319,
+   "width": 121,
+   "height": 18,
    "text": {
-    "content": "SidebarView.swift",
+    "content": "SidebarView.sw…",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "normal"
    }
   },
@@ -3066,15 +3066,15 @@
    "name": "Text",
    "type": "text",
    "parent": "MJ5GZ",
-   "x": 472,
-   "y": 321,
-   "width": 19,
-   "height": 14,
+   "x": 490,
+   "y": 319.5,
+   "width": 24,
+   "height": 17,
    "text": {
     "content": "+18",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3083,15 +3083,15 @@
    "name": "Text",
    "type": "text",
    "parent": "MJ5GZ",
-   "x": 499,
-   "y": 321,
-   "width": 19,
-   "height": 14,
+   "x": 522,
+   "y": 319.5,
+   "width": 24,
+   "height": 17,
    "text": {
     "content": "−12",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3100,7 +3100,7 @@
    "name": "File · PRChip.swift",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 342,
    "width": 230,
    "height": 28
@@ -3110,7 +3110,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "He82X",
-   "x": 312,
+   "x": 340,
    "y": 349.5,
    "width": 13,
    "height": 13,
@@ -3129,25 +3129,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "He82X",
-   "x": 333,
-   "y": 348,
-   "width": 137,
-   "height": 16
+   "x": 361,
+   "y": 346.5,
+   "width": 129,
+   "height": 19
   },
   {
    "id": "Yu4Ni",
    "name": "Text",
    "type": "text",
    "parent": "KcNDt",
-   "x": 333,
-   "y": 348.5,
-   "width": 72,
-   "height": 15,
+   "x": 361,
+   "y": 347,
+   "width": 87,
+   "height": 18,
    "text": {
     "content": "PRChip.swift",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "normal"
    }
   },
@@ -3156,15 +3156,15 @@
    "name": "Text",
    "type": "text",
    "parent": "He82X",
-   "x": 478,
-   "y": 349,
-   "width": 19,
-   "height": 14,
+   "x": 498,
+   "y": 347.5,
+   "width": 24,
+   "height": 17,
    "text": {
     "content": "+30",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3173,15 +3173,15 @@
    "name": "Text",
    "type": "text",
    "parent": "He82X",
-   "x": 505,
-   "y": 349,
-   "width": 13,
-   "height": 14,
+   "x": 530,
+   "y": 347.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "−8",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3190,7 +3190,7 @@
    "name": "File · CheckGlyph.swift",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 370,
    "width": 230,
    "height": 28
@@ -3200,7 +3200,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "v5DJE",
-   "x": 312,
+   "x": 340,
    "y": 377.5,
    "width": 13,
    "height": 13,
@@ -3219,25 +3219,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "v5DJE",
-   "x": 333,
-   "y": 376,
-   "width": 137,
-   "height": 16
+   "x": 361,
+   "y": 374.5,
+   "width": 129,
+   "height": 19
   },
   {
    "id": "JHPqU",
    "name": "Text",
    "type": "text",
    "parent": "nlWAn",
-   "x": 333,
-   "y": 376.5,
-   "width": 100,
-   "height": 15,
+   "x": 361,
+   "y": 375,
+   "width": 121,
+   "height": 18,
    "text": {
     "content": "CheckGlyph.swift",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "normal"
    }
   },
@@ -3246,15 +3246,15 @@
    "name": "Text",
    "type": "text",
    "parent": "v5DJE",
-   "x": 478,
-   "y": 377,
-   "width": 19,
-   "height": 14,
+   "x": 498,
+   "y": 375.5,
+   "width": 24,
+   "height": 17,
    "text": {
     "content": "+12",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3263,15 +3263,15 @@
    "name": "Text",
    "type": "text",
    "parent": "v5DJE",
-   "x": 505,
-   "y": 377,
-   "width": 13,
-   "height": 14,
+   "x": 530,
+   "y": 375.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "−0",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3280,7 +3280,7 @@
    "name": "File · Theme+Colors.swift",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 398,
    "width": 230,
    "height": 28
@@ -3290,7 +3290,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "teckU",
-   "x": 312,
+   "x": 340,
    "y": 405.5,
    "width": 13,
    "height": 13,
@@ -3309,25 +3309,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "teckU",
-   "x": 333,
-   "y": 404,
-   "width": 143,
-   "height": 16
+   "x": 361,
+   "y": 402.5,
+   "width": 137,
+   "height": 19
   },
   {
    "id": "J7NU6",
    "name": "Text",
    "type": "text",
    "parent": "SK29R",
-   "x": 333,
-   "y": 404.5,
-   "width": 115,
-   "height": 15,
+   "x": 361,
+   "y": 403,
+   "width": 137,
+   "height": 18,
    "text": {
-    "content": "Theme+Colors.swift",
+    "content": "Theme+Colors.sw…",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "normal"
    }
   },
@@ -3336,15 +3336,15 @@
    "name": "Text",
    "type": "text",
    "parent": "teckU",
-   "x": 484,
-   "y": 405,
-   "width": 13,
-   "height": 14,
+   "x": 506,
+   "y": 403.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "+6",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3353,15 +3353,15 @@
    "name": "Text",
    "type": "text",
    "parent": "teckU",
-   "x": 505,
-   "y": 405,
-   "width": 13,
-   "height": 14,
+   "x": 530,
+   "y": 403.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "−6",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3370,7 +3370,7 @@
    "name": "File · PRViewerView.swift",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 426,
    "width": 230,
    "height": 28
@@ -3380,7 +3380,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "StYs5",
-   "x": 312,
+   "x": 340,
    "y": 433.5,
    "width": 13,
    "height": 13,
@@ -3399,25 +3399,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "StYs5",
-   "x": 333,
-   "y": 432,
-   "width": 143,
-   "height": 16
+   "x": 361,
+   "y": 430.5,
+   "width": 137,
+   "height": 19
   },
   {
    "id": "G5NHgs",
    "name": "Text",
    "type": "text",
    "parent": "GnECy",
-   "x": 333,
-   "y": 432.5,
-   "width": 112,
-   "height": 15,
+   "x": 361,
+   "y": 431,
+   "width": 135,
+   "height": 18,
    "text": {
     "content": "PRViewerView.swift",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "normal"
    }
   },
@@ -3426,15 +3426,15 @@
    "name": "Text",
    "type": "text",
    "parent": "StYs5",
-   "x": 484,
-   "y": 433,
-   "width": 13,
-   "height": 14,
+   "x": 506,
+   "y": 431.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "+0",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3443,15 +3443,15 @@
    "name": "Text",
    "type": "text",
    "parent": "StYs5",
-   "x": 505,
-   "y": 433,
-   "width": 13,
-   "height": 14,
+   "x": 530,
+   "y": 431.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "−4",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3460,7 +3460,7 @@
    "name": "File · Package.resolved",
    "type": "frame",
    "parent": "m3qvj6",
-   "x": 300,
+   "x": 328,
    "y": 454,
    "width": 230,
    "height": 28
@@ -3470,7 +3470,7 @@
    "name": "Viewed",
    "type": "icon",
    "parent": "G7pRX",
-   "x": 312,
+   "x": 340,
    "y": 461.5,
    "width": 13,
    "height": 13,
@@ -3489,25 +3489,25 @@
    "name": "Name clip",
    "type": "frame",
    "parent": "G7pRX",
-   "x": 333,
-   "y": 460,
-   "width": 143,
-   "height": 16
+   "x": 361,
+   "y": 458.5,
+   "width": 137,
+   "height": 19
   },
   {
    "id": "m0iqq",
    "name": "Text",
    "type": "text",
    "parent": "mfsDq",
-   "x": 333,
-   "y": 460.5,
-   "width": 102,
-   "height": 15,
+   "x": 361,
+   "y": 459,
+   "width": 123,
+   "height": 18,
    "text": {
     "content": "Package.resolved",
     "color": "#d6c1a6",
     "fontFamily": "Inter",
-    "fontSize": 12,
+    "fontSize": 14.5,
     "fontWeight": "normal"
    }
   },
@@ -3516,15 +3516,15 @@
    "name": "Text",
    "type": "text",
    "parent": "G7pRX",
-   "x": 484,
-   "y": 461,
-   "width": 13,
-   "height": 14,
+   "x": 506,
+   "y": 459.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "+2",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3533,15 +3533,15 @@
    "name": "Text",
    "type": "text",
    "parent": "G7pRX",
-   "x": 505,
-   "y": 461,
-   "width": 13,
-   "height": 14,
+   "x": 530,
+   "y": 459.5,
+   "width": 16,
+   "height": 17,
    "text": {
     "content": "−0",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 10.5,
+    "fontSize": 13,
     "fontWeight": "normal"
    }
   },
@@ -3550,9 +3550,9 @@
    "name": "Unified diff",
    "type": "frame",
    "parent": "uMU7E",
-   "x": 530,
+   "x": 558,
    "y": 224,
-   "width": 950,
+   "width": 922,
    "height": 822
   },
   {
@@ -3560,10 +3560,10 @@
    "name": "Diff · hunk",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
+   "x": 558,
    "y": 224,
-   "width": 950,
-   "height": 19,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -3579,10 +3579,10 @@
    "name": "Num",
    "type": "text",
    "parent": "e44SXU",
-   "x": 530,
-   "y": 226,
+   "x": 558,
+   "y": 226.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V6KE7",
     "name": "Num"
@@ -3592,7 +3592,7 @@
     "content": "",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3601,10 +3601,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "e44SXU",
-   "x": 560,
-   "y": 226,
+   "x": 588,
+   "y": 226.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "heUxY",
     "name": "Sign"
@@ -3613,7 +3613,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3622,10 +3622,10 @@
    "name": "Code",
    "type": "text",
    "parent": "e44SXU",
-   "x": 576,
-   "y": 226,
-   "width": 132,
-   "height": 15,
+   "x": 604,
+   "y": 226.5,
+   "width": 162,
+   "height": 18,
    "component": {
     "id": "wQctE",
     "name": "Code"
@@ -3634,7 +3634,7 @@
     "content": "@@ +7,12 @@ var body",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3643,10 +3643,10 @@
    "name": "Diff · context",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 243,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 247,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -3657,10 +3657,10 @@
    "name": "Num",
    "type": "text",
    "parent": "h3BsIG",
-   "x": 530,
-   "y": 245,
+   "x": 558,
+   "y": 249.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "wBAVV",
     "name": "Num"
@@ -3670,7 +3670,7 @@
     "content": "7",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3679,10 +3679,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "h3BsIG",
-   "x": 560,
-   "y": 245,
+   "x": 588,
+   "y": 249.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V3VBMK",
     "name": "Sign"
@@ -3691,7 +3691,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3700,10 +3700,10 @@
    "name": "Code",
    "type": "text",
    "parent": "h3BsIG",
-   "x": 576,
-   "y": 245,
-   "width": 152,
-   "height": 15,
+   "x": 604,
+   "y": 249.5,
+   "width": 187,
+   "height": 18,
    "component": {
     "id": "Z6Bsh",
     "name": "Code"
@@ -3712,7 +3712,7 @@
     "content": "  var body: some View {",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3721,10 +3721,10 @@
    "name": "Diff · context",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 262,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 270,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -3735,10 +3735,10 @@
    "name": "Num",
    "type": "text",
    "parent": "P2tApj",
-   "x": 530,
-   "y": 264,
+   "x": 558,
+   "y": 272.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "wBAVV",
     "name": "Num"
@@ -3748,7 +3748,7 @@
     "content": "8",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3757,10 +3757,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "P2tApj",
-   "x": 560,
-   "y": 264,
+   "x": 588,
+   "y": 272.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V3VBMK",
     "name": "Sign"
@@ -3769,7 +3769,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3778,10 +3778,10 @@
    "name": "Code",
    "type": "text",
    "parent": "P2tApj",
-   "x": 576,
-   "y": 264,
-   "width": 159,
-   "height": 15,
+   "x": 604,
+   "y": 272.5,
+   "width": 195,
+   "height": 18,
    "component": {
     "id": "Z6Bsh",
     "name": "Code"
@@ -3790,7 +3790,7 @@
     "content": "    HStack(spacing: 8) {",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3799,10 +3799,10 @@
    "name": "Diff · del",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 281,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 293,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -3818,10 +3818,10 @@
    "name": "Num",
    "type": "text",
    "parent": "XOx7G",
-   "x": 530,
-   "y": 283,
+   "x": 558,
+   "y": 295.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "FKKOV",
     "name": "Num"
@@ -3831,7 +3831,7 @@
     "content": "9",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3840,10 +3840,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "XOx7G",
-   "x": 560,
-   "y": 283,
+   "x": 588,
+   "y": 295.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "B19kd",
     "name": "Sign"
@@ -3852,7 +3852,7 @@
     "content": "−",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3861,10 +3861,10 @@
    "name": "Code",
    "type": "text",
    "parent": "XOx7G",
-   "x": 576,
-   "y": 283,
-   "width": 172,
-   "height": 15,
+   "x": 604,
+   "y": 295.5,
+   "width": 211,
+   "height": 18,
    "component": {
     "id": "DAiPD",
     "name": "Code"
@@ -3873,7 +3873,7 @@
     "content": "      ProjectIcon(project)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3882,10 +3882,10 @@
    "name": "Diff · add",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 300,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 316,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -3901,10 +3901,10 @@
    "name": "Num",
    "type": "text",
    "parent": "r7AFN0",
-   "x": 530,
-   "y": 302,
+   "x": 558,
+   "y": 318.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "rx57j",
     "name": "Num"
@@ -3914,7 +3914,7 @@
     "content": "9",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3923,10 +3923,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "r7AFN0",
-   "x": 560,
-   "y": 302,
+   "x": 588,
+   "y": 318.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "oV938",
     "name": "Sign"
@@ -3935,7 +3935,7 @@
     "content": "+",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3944,10 +3944,10 @@
    "name": "Code",
    "type": "text",
    "parent": "r7AFN0",
-   "x": 576,
-   "y": 302,
-   "width": 238,
-   "height": 15,
+   "x": 604,
+   "y": 318.5,
+   "width": 292,
+   "height": 18,
    "component": {
     "id": "wWEwQ",
     "name": "Code"
@@ -3956,7 +3956,7 @@
     "content": "      ProjectIcon(project, size: 16)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -3965,10 +3965,10 @@
    "name": "Diff · context",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 319,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 339,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -3979,10 +3979,10 @@
    "name": "Num",
    "type": "text",
    "parent": "EZ8zI",
-   "x": 530,
-   "y": 321,
+   "x": 558,
+   "y": 341.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "wBAVV",
     "name": "Num"
@@ -3992,7 +3992,7 @@
     "content": "10",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4001,10 +4001,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "EZ8zI",
-   "x": 560,
-   "y": 321,
+   "x": 588,
+   "y": 341.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V3VBMK",
     "name": "Sign"
@@ -4013,7 +4013,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4022,10 +4022,10 @@
    "name": "Code",
    "type": "text",
    "parent": "EZ8zI",
-   "x": 576,
-   "y": 321,
-   "width": 231,
-   "height": 15,
+   "x": 604,
+   "y": 341.5,
+   "width": 284,
+   "height": 18,
    "component": {
     "id": "Z6Bsh",
     "name": "Code"
@@ -4034,7 +4034,7 @@
     "content": "      VStack(alignment: .leading) {",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4043,10 +4043,10 @@
    "name": "Diff · context",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 338,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 362,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4057,10 +4057,10 @@
    "name": "Num",
    "type": "text",
    "parent": "cTsck",
-   "x": 530,
-   "y": 340,
+   "x": 558,
+   "y": 364.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "wBAVV",
     "name": "Num"
@@ -4070,7 +4070,7 @@
     "content": "11",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4079,10 +4079,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "cTsck",
-   "x": 560,
-   "y": 340,
+   "x": 588,
+   "y": 364.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V3VBMK",
     "name": "Sign"
@@ -4091,7 +4091,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4100,10 +4100,10 @@
    "name": "Code",
    "type": "text",
    "parent": "cTsck",
-   "x": 576,
-   "y": 340,
-   "width": 172,
-   "height": 15,
+   "x": 604,
+   "y": 364.5,
+   "width": 211,
+   "height": 18,
    "component": {
     "id": "Z6Bsh",
     "name": "Code"
@@ -4112,7 +4112,7 @@
     "content": "        Text(project.name)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4121,10 +4121,10 @@
    "name": "Diff · del",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 357,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 385,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4140,10 +4140,10 @@
    "name": "Num",
    "type": "text",
    "parent": "q4iHo",
-   "x": 530,
-   "y": 359,
+   "x": 558,
+   "y": 387.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "FKKOV",
     "name": "Num"
@@ -4153,7 +4153,7 @@
     "content": "12",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4162,10 +4162,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "q4iHo",
-   "x": 560,
-   "y": 359,
+   "x": 588,
+   "y": 387.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "B19kd",
     "name": "Sign"
@@ -4174,7 +4174,7 @@
     "content": "−",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4183,10 +4183,10 @@
    "name": "Code",
    "type": "text",
    "parent": "q4iHo",
-   "x": 576,
-   "y": 359,
-   "width": 225,
-   "height": 15,
+   "x": 604,
+   "y": 387.5,
+   "width": 276,
+   "height": 18,
    "component": {
     "id": "DAiPD",
     "name": "Code"
@@ -4195,7 +4195,7 @@
     "content": "        StatusLine(project.status)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4204,10 +4204,10 @@
    "name": "Diff · add",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 376,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 408,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4223,10 +4223,10 @@
    "name": "Num",
    "type": "text",
    "parent": "ijHxn",
-   "x": 530,
-   "y": 378,
+   "x": 558,
+   "y": 410.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "rx57j",
     "name": "Num"
@@ -4236,7 +4236,7 @@
     "content": "12",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4245,10 +4245,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "ijHxn",
-   "x": 560,
-   "y": 378,
+   "x": 588,
+   "y": 410.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "oV938",
     "name": "Sign"
@@ -4257,7 +4257,7 @@
     "content": "+",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4266,10 +4266,10 @@
    "name": "Code",
    "type": "text",
    "parent": "ijHxn",
-   "x": 576,
-   "y": 378,
-   "width": 225,
-   "height": 15,
+   "x": 604,
+   "y": 410.5,
+   "width": 276,
+   "height": 18,
    "component": {
     "id": "wWEwQ",
     "name": "Code"
@@ -4278,7 +4278,7 @@
     "content": "        StatusLine(project.status)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4287,10 +4287,10 @@
    "name": "Diff · add",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 395,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 431,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4306,10 +4306,10 @@
    "name": "Num",
    "type": "text",
    "parent": "R7pysz",
-   "x": 530,
-   "y": 397,
+   "x": 558,
+   "y": 433.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "rx57j",
     "name": "Num"
@@ -4319,7 +4319,7 @@
     "content": "13",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4328,10 +4328,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "R7pysz",
-   "x": 560,
-   "y": 397,
+   "x": 588,
+   "y": 433.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "oV938",
     "name": "Sign"
@@ -4340,7 +4340,7 @@
     "content": "+",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4349,10 +4349,10 @@
    "name": "Code",
    "type": "text",
    "parent": "R7pysz",
-   "x": 576,
-   "y": 397,
-   "width": 271,
-   "height": 15,
+   "x": 604,
+   "y": 433.5,
+   "width": 333,
+   "height": 18,
    "component": {
     "id": "wWEwQ",
     "name": "Code"
@@ -4361,7 +4361,7 @@
     "content": "        if let pr = project.pullRequest {",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4370,10 +4370,10 @@
    "name": "Diff · add",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 414,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 454,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4389,10 +4389,10 @@
    "name": "Num",
    "type": "text",
    "parent": "Kgbj7",
-   "x": 530,
-   "y": 416,
+   "x": 558,
+   "y": 456.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "rx57j",
     "name": "Num"
@@ -4402,7 +4402,7 @@
     "content": "14",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4411,10 +4411,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "Kgbj7",
-   "x": 560,
-   "y": 416,
+   "x": 588,
+   "y": 456.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "oV938",
     "name": "Sign"
@@ -4423,7 +4423,7 @@
     "content": "+",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4432,10 +4432,10 @@
    "name": "Code",
    "type": "text",
    "parent": "Kgbj7",
-   "x": 576,
-   "y": 416,
-   "width": 132,
-   "height": 15,
+   "x": 604,
+   "y": 456.5,
+   "width": 162,
+   "height": 18,
    "component": {
     "id": "wWEwQ",
     "name": "Code"
@@ -4444,7 +4444,7 @@
     "content": "          PRChip(pr)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4453,10 +4453,10 @@
    "name": "Diff · add",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 433,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 477,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4472,10 +4472,10 @@
    "name": "Num",
    "type": "text",
    "parent": "mYb35",
-   "x": 530,
-   "y": 435,
+   "x": 558,
+   "y": 479.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "rx57j",
     "name": "Num"
@@ -4485,7 +4485,7 @@
     "content": "15",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4494,10 +4494,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "mYb35",
-   "x": 560,
-   "y": 435,
+   "x": 588,
+   "y": 479.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "oV938",
     "name": "Sign"
@@ -4506,7 +4506,7 @@
     "content": "+",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4515,10 +4515,10 @@
    "name": "Code",
    "type": "text",
    "parent": "mYb35",
-   "x": 576,
-   "y": 435,
-   "width": 60,
-   "height": 15,
+   "x": 604,
+   "y": 479.5,
+   "width": 73,
+   "height": 18,
    "component": {
     "id": "wWEwQ",
     "name": "Code"
@@ -4527,7 +4527,7 @@
     "content": "        }",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4536,10 +4536,10 @@
    "name": "Diff · context",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 452,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 500,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4550,10 +4550,10 @@
    "name": "Num",
    "type": "text",
    "parent": "WpmtY",
-   "x": 530,
-   "y": 454,
+   "x": 558,
+   "y": 502.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "wBAVV",
     "name": "Num"
@@ -4563,7 +4563,7 @@
     "content": "16",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4572,10 +4572,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "WpmtY",
-   "x": 560,
-   "y": 454,
+   "x": 588,
+   "y": 502.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V3VBMK",
     "name": "Sign"
@@ -4584,7 +4584,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4593,10 +4593,10 @@
    "name": "Code",
    "type": "text",
    "parent": "WpmtY",
-   "x": 576,
-   "y": 454,
-   "width": 47,
-   "height": 15,
+   "x": 604,
+   "y": 502.5,
+   "width": 57,
+   "height": 18,
    "component": {
     "id": "Z6Bsh",
     "name": "Code"
@@ -4605,7 +4605,7 @@
     "content": "      }",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4614,10 +4614,10 @@
    "name": "Diff · hunk",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 471,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 523,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4633,10 +4633,10 @@
    "name": "Num",
    "type": "text",
    "parent": "HzH6e",
-   "x": 530,
-   "y": 473,
+   "x": 558,
+   "y": 525.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V6KE7",
     "name": "Num"
@@ -4646,7 +4646,7 @@
     "content": "",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4655,10 +4655,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "HzH6e",
-   "x": 560,
-   "y": 473,
+   "x": 588,
+   "y": 525.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "heUxY",
     "name": "Sign"
@@ -4667,7 +4667,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4676,10 +4676,10 @@
    "name": "Code",
    "type": "text",
    "parent": "HzH6e",
-   "x": 576,
-   "y": 473,
-   "width": 192,
-   "height": 15,
+   "x": 604,
+   "y": 525.5,
+   "width": 235,
+   "height": 18,
    "component": {
     "id": "wQctE",
     "name": "Code"
@@ -4688,7 +4688,7 @@
     "content": "@@ +31,6 @@ struct ProjectRow",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4697,10 +4697,10 @@
    "name": "Diff · del",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 490,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 546,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4716,10 +4716,10 @@
    "name": "Num",
    "type": "text",
    "parent": "F3kNW",
-   "x": 530,
-   "y": 492,
+   "x": 558,
+   "y": 548.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "FKKOV",
     "name": "Num"
@@ -4729,7 +4729,7 @@
     "content": "31",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4738,10 +4738,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "F3kNW",
-   "x": 560,
-   "y": 492,
+   "x": 588,
+   "y": 548.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "B19kd",
     "name": "Sign"
@@ -4750,7 +4750,7 @@
     "content": "−",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4759,10 +4759,10 @@
    "name": "Code",
    "type": "text",
    "parent": "F3kNW",
-   "x": 576,
-   "y": 492,
-   "width": 172,
-   "height": 15,
+   "x": 604,
+   "y": 548.5,
+   "width": 211,
+   "height": 18,
    "component": {
     "id": "DAiPD",
     "name": "Code"
@@ -4771,7 +4771,7 @@
     "content": "    .padding(.vertical, 6)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4780,10 +4780,10 @@
    "name": "Diff · add",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 509,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 569,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4799,10 +4799,10 @@
    "name": "Num",
    "type": "text",
    "parent": "Ff8JU",
-   "x": 530,
-   "y": 511,
+   "x": 558,
+   "y": 571.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "rx57j",
     "name": "Num"
@@ -4812,7 +4812,7 @@
     "content": "31",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4821,10 +4821,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "Ff8JU",
-   "x": 560,
-   "y": 511,
+   "x": 588,
+   "y": 571.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "oV938",
     "name": "Sign"
@@ -4833,7 +4833,7 @@
     "content": "+",
     "color": "#a8c266",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4842,10 +4842,10 @@
    "name": "Code",
    "type": "text",
    "parent": "Ff8JU",
-   "x": 576,
-   "y": 511,
-   "width": 172,
-   "height": 15,
+   "x": 604,
+   "y": 571.5,
+   "width": 211,
+   "height": 18,
    "component": {
     "id": "wWEwQ",
     "name": "Code"
@@ -4854,7 +4854,7 @@
     "content": "    .padding(.vertical, 8)",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4863,10 +4863,10 @@
    "name": "Diff · context",
    "type": "frame",
    "parent": "ELLTZ",
-   "x": 530,
-   "y": 528,
-   "width": 950,
-   "height": 19,
+   "x": 558,
+   "y": 592,
+   "width": 922,
+   "height": 23,
    "component": {
     "id": "bg5nB",
     "name": "Diff line"
@@ -4877,10 +4877,10 @@
    "name": "Num",
    "type": "text",
    "parent": "bnkAb",
-   "x": 530,
-   "y": 530,
+   "x": 558,
+   "y": 594.5,
    "width": 30,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "wBAVV",
     "name": "Num"
@@ -4890,7 +4890,7 @@
     "content": "32",
     "color": "#7a6c60",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4899,10 +4899,10 @@
    "name": "Sign",
    "type": "text",
    "parent": "bnkAb",
-   "x": 560,
-   "y": 530,
+   "x": 588,
+   "y": 594.5,
    "width": 16,
-   "height": 15,
+   "height": 18,
    "component": {
     "id": "V3VBMK",
     "name": "Sign"
@@ -4911,7 +4911,7 @@
     "content": "",
     "color": "#e86a5c",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   },
@@ -4920,10 +4920,10 @@
    "name": "Code",
    "type": "text",
    "parent": "bnkAb",
-   "x": 576,
-   "y": 530,
-   "width": 20,
-   "height": 15,
+   "x": 604,
+   "y": 594.5,
+   "width": 25,
+   "height": 18,
    "component": {
     "id": "Z6Bsh",
     "name": "Code"
@@ -4932,7 +4932,7 @@
     "content": "  }",
     "color": "#d6c1a6",
     "fontFamily": "JetBrains Mono",
-    "fontSize": 11,
+    "fontSize": 13.5,
     "fontWeight": "normal"
    }
   }
