@@ -29,7 +29,7 @@ final class ResonantWindowController: BaseTerminalController {
     private let environment: any SplitEnvironment
     private let contentSlot: any ContentSlot
     private let palette: any CommandPalette
-    private let closeGate: any WindowCloseGate
+    var closeGate: any WindowCloseGate
     // yagni: one manager shared by all content tabs, per-tab once P1-09d hosts editable content.
     private let contentUndo = UndoManager()
     /// Holds the terminal view, with content-tab views stacked above it by the content slot.
