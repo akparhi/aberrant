@@ -219,12 +219,11 @@ async function restoredLauncherTypesNothing() {
   let child: ReturnType<typeof Bun.spawn> | undefined;
   try {
     const projectDir = join(home, "project");
-    for (const dir of ["config/ghostty", "state", "project"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
-    writeFileSync(join(home, "config/ghostty/config.ghostty"),
-      "window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\n");
+    for (const dir of ["config", "state", "project"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
+    writeFileSync(join(home, "config/config"), "window-save-state = never\nconfirm-close-surface = false\n" +
+      `quit-after-last-window-closed = true\nresonant-launcher = name:Marker,run:"touch '${marker}'"\n`);
     writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
       projects: [{ name: project, cwd: projectDir, color: "green" }],
-      launchers: [{ name: "Marker", run: `touch '${marker}'` }],
     }));
     writeFileSync(join(home, "state/workspace.json"), JSON.stringify({
       version: 1, selectedProject: { rawValue: project }, sidebarCollapsed: false,

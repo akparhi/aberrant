@@ -186,7 +186,7 @@ function git(cwd: string, ...args: string[]) {
 function writeFixture(home: string) {
   const projectDir = join(home, "project");
   const reports = join(home, "reports");
-  for (const dir of ["config/ghostty", "state", "project", "reports"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
+  for (const dir of ["config", "state", "project", "reports"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
   writeFileSync(join(projectDir, "README.md"), "fixture\n");
   git(projectDir, "init", "-q");
   git(projectDir, "add", ".");
@@ -199,7 +199,7 @@ function writeFixture(home: string) {
     `'${cli}' todos set '${JSON.stringify(todos)}' > ${reports}/todos-$.json\n`);
   const input = join(home, "surface-input");
   writeFileSync(input, ` unset HISTFILE; . '${script}'\n`);
-  writeFileSync(join(home, "config/ghostty/config.ghostty"),
+  writeFileSync(join(home, "config/config"),
     `window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\ninput = path:${input}\n`);
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: [{ name: project, cwd: projectDir, color: "purple" }],

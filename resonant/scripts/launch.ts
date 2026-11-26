@@ -38,13 +38,19 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
   try {
     home = mkdtempSync(homePrefix);
     const configHome = join(home, "config");
-    const config = join(configHome, "ghostty/config.ghostty");
-    mkdirSync(join(configHome, "ghostty"), { recursive: true });
-    copyFileSync(join(root, "resonant/fixtures/base/ghostty/config.ghostty"), config);
+    // Resonant reads <RESONANT_HOME>/config/config, never Ghostty's default paths, so the fixture goes there.
+    const config = join(configHome, "config");
+    mkdirSync(configHome, { recursive: true });
+    const fixture = join(root, "resonant/fixtures/base/ghostty/config.ghostty");
+    copyFileSync(fixture, config);
+    if (toolEnv.RESONANT_DISABLE === "1") {
+      // Stock Ghostty reads only its own lookup.
+      mkdirSync(join(configHome, "ghostty"));
+      copyFileSync(fixture, join(configHome, "ghostty/config.ghostty"));
+    }
     const env: NodeJS.ProcessEnv = {
       ...toolEnv,
       RESONANT_HOME: home,
-      GHOSTTY_CONFIG_PATH: config,
       XDG_CONFIG_HOME: configHome,
       XDG_DATA_HOME: join(home, "data"),
       XDG_STATE_HOME: join(home, "state"),
@@ -54,6 +60,8 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
       LLVM_PROFILE_FILE: join(home, "%p.profraw"),
     };
     delete env.RESONANT_HARNESS_TOKEN;
+    // An explicit path would replace the resonant config the app should find on its own.
+    delete env.GHOSTTY_CONFIG_PATH;
     const configArg = `--config-file=${config}`;
     const validation = Bun.spawn([executable, "+validate-config", configArg], {
       cwd: root, env, signal: shutdown.signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit",
@@ -65,7 +73,7 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
     const previousFrontmostPid = inspect ? frontmostPid() : undefined;
     const appEnv = harnessToken ? { ...env, RESONANT_HARNESS_TOKEN: harnessToken } : env;
     const output = harnessToken ? "ignore" : "inherit";
-    // GHOSTTY_CONFIG_PATH replaces Ghostty's default-file lookup; a --config-file here would load the fixture twice.
+    // The app finds the fixture as its resonant config; a --config-file here would load it twice.
     const child = Bun.spawn([executable], {
       cwd: root, env: appEnv, stdout: output, stderr: output,
     });

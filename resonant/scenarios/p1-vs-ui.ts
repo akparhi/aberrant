@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { appendFile, copyFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -82,7 +82,8 @@ await withInstance({ token: harnessToken }, async instance => {
   await mkdir(reports, { mode: 0o700 });
   const input = join(instance.home, "surface-input");
   await writeFile(input, ` unset HISTFILE; (umask 077; { /usr/bin/env; echo PROBE_END=1; } > ${reports}/shell-$$.env)\n`);
-  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), `input = path:${input}\n`);
+  const userSettings = await readFile(join(repoRoot, "resonant/fixtures/user/config"), "utf8");
+  await appendFile(join(instance.home, "config/config"), `input = path:${input}\n${userSettings}`);
   process.kill(instance.pid, "SIGUSR2");
   await Bun.sleep(1_000);
   await copyFile(join(repoRoot, "resonant/fixtures/user/resonant.json"), join(instance.home, "config/resonant.json"));

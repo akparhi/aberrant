@@ -79,7 +79,7 @@ await withInstance({}, async instance => {
   const run = `"${cli}" cua mcp </dev/null >>"${instance.home}/cli.out" 2>&1 & echo $! >> "${proxyPids}"`;
   const input = join(instance.home, "surface-input");
   await writeFile(input, ` unset HISTFILE; ${run}; ${run}\n`);
-  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), `input = path:${input}\n`);
+  await appendFile(join(instance.home, "config/config"), `input = path:${input}\n`);
   process.kill(instance.pid, "SIGUSR2");
   await Bun.sleep(1_000);
 

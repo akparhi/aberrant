@@ -157,8 +157,8 @@ function frontmostPid() {
 
 function writeFixture(home: string) {
   const projectDir = join(home, "project");
-  for (const dir of ["config/ghostty", "state", "project"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
-  writeFileSync(join(home, "config/ghostty/config.ghostty"),
+  for (const dir of ["config", "state", "project"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
+  writeFileSync(join(home, "config/config"),
     "window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\n");
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: [{ name: project, cwd: projectDir, color: "purple" }, { name: other, cwd: projectDir, color: "blue" }],

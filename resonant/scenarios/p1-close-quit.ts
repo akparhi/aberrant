@@ -24,7 +24,7 @@ async function until<T>(read: () => Promise<T>, done: (value: T) => boolean, wha
 
 await withInstance({}, async instance => {
   // The fixture turns close confirmation off; Ghostty's own liveness check only reports a running process with it on.
-  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), "confirm-close-surface = true\n");
+  await appendFile(join(instance.home, "config/config"), "confirm-close-surface = true\n");
   process.kill(instance.pid, "SIGUSR2");
 
   const projectsDir = join(instance.home, "projects");

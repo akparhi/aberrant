@@ -1,0 +1,3 @@
+# The user's resonant settings. Projects stay in resonant.json beside this file; the themes are the catalog's.
+resonant-launcher = name:Claude,run:switchboard
+resonant-launcher = name:Codex,run:codex

@@ -25,49 +25,5 @@
       "cwd": "~/Projects/Samsung",
       "color": "navy"
     }
-  ],
-  "launchers": [
-    {
-      "name": "Claude",
-      "run": "switchboard"
-    },
-    {
-      "name": "Codex",
-      "run": "codex"
-    }
-  ],
-  "themes": [
-    {
-      "ghostty": "Oldest House",
-      "claude": "oldest-house"
-    },
-    {
-      "ghostty": "Gruvbox Dark",
-      "claude": "gruvbox-dark-medium"
-    },
-    {
-      "ghostty": "Gruvbox Dark Hard",
-      "claude": "gruvbox-dark-hard"
-    },
-    {
-      "ghostty": "Gruvbox Material Dark Hard",
-      "claude": "gruvbox-material-dark-hard"
-    },
-    {
-      "ghostty": "One Dark Modern Pro",
-      "claude": "one-dark-modern-pro"
-    },
-    {
-      "ghostty": "Horizon",
-      "claude": "horizon"
-    },
-    {
-      "ghostty": "Sweet Dracula Monokai",
-      "claude": "sweet-dracula-monokai"
-    },
-    {
-      "ghostty": "Noctis",
-      "claude": "noctis"
-    }
   ]
 }

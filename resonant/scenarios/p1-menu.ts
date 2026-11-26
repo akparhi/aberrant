@@ -4,9 +4,9 @@ import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 import { builtApp } from "../scripts/launch";
 
-// Reads the menu bar through accessibility, then writes resonant.json, adds a Ghostty keybind on ⌥⌘K and reloads
-// with SIGUSR2, because the harness cannot place resonant.json before launch.
-// The same reload plants keybinds on the launchers' shortcuts in the two files Ghostty's own lookup reads, inside the
+// Reads the menu bar through accessibility, then appends resonant keys and a Ghostty keybind on ⌥⌘K to the resonant
+// config and reloads with SIGUSR2, because the harness places only the base fixture before launch.
+// The same reload plants keybinds on the launchers' shortcuts in the files Ghostty's own lookup reads, inside the
 // isolated home. The app must not read them, so a collision on ⇧⌘C or ⇧⌘X would mean the user's config leaks in.
 
 const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
@@ -145,6 +145,7 @@ async function menuLog(pid: number, wanted: string[]) {
 const userConfigMarkers = [
   { file: "user/Library/Application Support/com.mitchellh.ghostty/config.ghostty", line: "keybind = shift+super+c=text:app-support-marker" },
   { file: "config/ghostty/config", line: "keybind = shift+super+x=text:legacy-xdg-marker" },
+  { file: "config/ghostty/config.ghostty", line: "keybind = shift+super+x=text:xdg-marker" },
 ];
 
 /** Headless control: Ghostty's CLI does read the planted files with the harness's environment. */
@@ -168,14 +169,19 @@ async function main() {
       const results: boolean[] = [];
 
       const initial = await waitForMenuBar(probe, instance.pid, bar => Object.keys(bar.Workspace ?? {}).length > 0);
-      results.push(checkKeys("defaults, no resonant.json", initial.Workspace, expectedMenu([], {})));
+      results.push(checkKeys("defaults, no resonant keys", initial.Workspace, expectedMenu([], {})));
       results.push(check(initial.File?.["Split Down"] !== "⇧⌘D", "defaults.ghostty frees ⇧⌘D from Ghostty's Split Down"));
 
-      writeFileSync(join(instance.home, "config/resonant.json"), JSON.stringify({
-        launchers: [{ name: "Claude", run: "claude" }, { name: "Codex", run: "codex" }],
-        shortcuts: { showFiles: "shift+super+y", showChanges: "", nextTab: "alt+super+n", noSuchCommand: "shift+super+q" },
-      }, null, 2));
-      appendFileSync(join(instance.home, "config/ghostty/config.ghostty"), "keybind = alt+super+k=toggle_command_palette\n");
+      appendFileSync(join(instance.home, "config/config"), [
+        "resonant-launcher = name:Claude,run:claude",
+        "resonant-launcher = name:Codex,run:codex",
+        "resonant-shortcut = showFiles=shift+super+y",
+        "resonant-shortcut = showChanges=",
+        "resonant-shortcut = nextTab=alt+super+n",
+        "resonant-shortcut = noSuchCommand=shift+super+q",
+        "keybind = alt+super+k=toggle_command_palette",
+        "",
+      ].join("\n"));
       for (const { file, line } of userConfigMarkers) {
         mkdirSync(join(instance.home, file, ".."), { recursive: true });
         writeFileSync(join(instance.home, file), `${line}\n`);
@@ -184,7 +190,7 @@ async function main() {
       process.kill(instance.pid, "SIGUSR2");
 
       const reloaded = await waitForMenuBar(probe, instance.pid, bar => "Launch Codex" in (bar.Workspace ?? {}));
-      results.push(checkKeys("resonant.json over defaults, after reload", reloaded.Workspace,
+      results.push(checkKeys("resonant keys over defaults, after reload", reloaded.Workspace,
         expectedMenu(["Claude", "Codex"], { "Show Files": "⇧⌘Y", "Show Changes": "", "Next Tab": "⌥⌘N" })));
 
       const wanted = [

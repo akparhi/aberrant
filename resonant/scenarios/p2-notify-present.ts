@@ -50,7 +50,7 @@ await withInstance({}, async instance => {
   await mkdir(reports, { mode: 0o700 });
   const input = join(instance.home, "surface-input");
   await writeFile(input, ` unset HISTFILE; (umask 077; { /usr/bin/env; echo PROBE_END=1; } > ${reports}/shell-$$.env)\n`);
-  await appendFile(join(instance.home, "config/ghostty/config.ghostty"), `input = path:${input}\n`);
+  await appendFile(join(instance.home, "config/config"), `input = path:${input}\n`);
   process.kill(instance.pid, "SIGUSR2");
   await Bun.sleep(1_000);
 
