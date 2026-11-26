@@ -10,6 +10,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let content: Content
     private let panel: Panel
     @Environment(\.chromeTheme) private var chrome
+    private let titleRowHeight: CGFloat = 38
 
     public init(
         state: WorkspaceState, config: ResonantConfig,
@@ -27,27 +28,55 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .top, spacing: 0) {
             sidebar
-            VStack(alignment: .leading) {
-                HStack {
-                    tabStrip
-                    Spacer(minLength: 0)
-                    ActionButtonsView(launchers: config.launchers, theme: state.theme, iconsOnly: panelOpen,
-                                      onCommand: onCommand)
-                }
-                HStack {
-                    content.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if panelOpen {
-                        panel.accessibilityIdentifier(AccessibilityID.panel)
-                    }
-                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, titleRowHeight)
+                .background(chrome.surface.swiftUIColor)
+                .overlay(alignment: .trailing) { verticalBorder }
+
+            VStack(spacing: 0) {
+                titleRow
+                content.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+            if panelOpen {
+                panel
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .background(chrome.surface.swiftUIColor)
+                    .overlay(alignment: .leading) { verticalBorder }
+                    .accessibilityIdentifier(AccessibilityID.panel)
             }
         }
-        .padding(8)
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.background.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.workspace)
+    }
+
+    private var titleRow: some View {
+        ViewThatFits(in: .horizontal) {
+            if !panelOpen {
+                titleRow(iconsOnly: false)
+            }
+            titleRow(iconsOnly: true)
+        }
+        .frame(height: titleRowHeight)
+        .background(chrome.surface.swiftUIColor)
+    }
+
+    private func titleRow(iconsOnly: Bool) -> some View {
+        HStack(spacing: 8) {
+            tabStrip
+            Spacer(minLength: 0)
+            ActionButtonsView(launchers: config.launchers, theme: state.theme, iconsOnly: iconsOnly,
+                              onCommand: onCommand)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.trailing, 8)
+    }
+
+    private var verticalBorder: some View {
+        Rectangle().fill(chrome.border.swiftUIColor).frame(width: 1)
     }
 
     private var panelOpen: Bool {
@@ -58,10 +87,11 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         if state.sidebarCollapsed {
             SidebarRailView(projects: state.projects, selectedProject: state.selectedProject,
                             onSelect: { dispatch(.selectProject($0)) }, onAddProject: onAddProject)
+                .frame(width: 72)
         } else {
             SidebarView(projects: state.projects, selectedProject: state.selectedProject,
                         onSelect: { dispatch(.selectProject($0)) }, onAddProject: onAddProject)
-                .frame(width: 110)
+                .frame(width: 260, alignment: .leading)
         }
     }
 
