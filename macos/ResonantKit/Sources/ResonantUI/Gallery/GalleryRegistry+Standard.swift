@@ -15,5 +15,6 @@ extension GalleryRegistry {
         + GalleryScene.changesScenes
         + GalleryScene.actionsScenes
         + GalleryScene.diffTabScenes
+        + GalleryScene.fileTabScenes
     )
 }
