@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
-import { backgroundLaunchSource, builtApp } from "../scripts/launch";
+import { builtApp } from "../scripts/launch";
+import { backgroundLaunchSource } from "../scripts/ui-lock";
 import {
   Agent, agentRun, buildFakeAgents, claudeLaunch, codexLaunch, configure, findTab, pass, underUiLock, workspace,
   type Ready, type Snapshot,

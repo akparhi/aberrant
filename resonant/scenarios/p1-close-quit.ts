@@ -1,4 +1,4 @@
-// ui: focus
+// ui: background
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, rename, writeFile } from "node:fs/promises";

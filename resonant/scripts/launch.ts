@@ -3,7 +3,6 @@ import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { toolEnv } from "./env";
-import { heldUiMode } from "./ui-lock";
 
 function frontmostPid() {
   const front = Bun.spawnSync(["/usr/bin/lsappinfo", "front"]);
@@ -11,12 +10,6 @@ function frontmostPid() {
   const info = Bun.spawnSync(["/usr/bin/lsappinfo", "info", "-only", "pid", front.stdout.toString().trim()]);
   return info.success ? info.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1] : undefined;
 }
-
-/**
- * The Swift app skips its launch-time activation for any source but `cli` and `zig_run`, while the Zig core treats
- * only `app` as a desktop launch. An unknown value keeps CLI config defaults and launches without taking focus.
- */
-export const backgroundLaunchSource = "background";
 
 /** The user's Claude Code link, which Claude's native installer re-points when it runs under another XDG_DATA_HOME. */
 function userClaudeLink() {
@@ -88,7 +81,6 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
 
     const previousFrontmostPid = inspect ? frontmostPid() : undefined;
     const appEnv: NodeJS.ProcessEnv = harnessToken ? { ...env, RESONANT_HARNESS_TOKEN: harnessToken } : { ...env };
-    if (heldUiMode() === "background") appEnv.GHOSTTY_MAC_LAUNCH_SOURCE = backgroundLaunchSource;
     const output = harnessToken ? "ignore" : "inherit";
     // The app finds the fixture as its resonant config; a --config-file here would load it twice.
     const child = Bun.spawn([executable], {

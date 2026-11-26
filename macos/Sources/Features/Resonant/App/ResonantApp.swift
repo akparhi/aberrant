@@ -16,6 +16,7 @@ final class ResonantApp {
     private var control: ControlHost?
 
     static func start(_ ghostty: Ghostty.App) {
+        BackgroundActivation.installIfBackgroundLaunch()
         guard ownsLaunch, app == nil, ghostty.app != nil else { return }
         app = ResonantApp(ghostty: ghostty)
     }

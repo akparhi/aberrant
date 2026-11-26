@@ -13,6 +13,14 @@ const uid = process.getuid?.();
 const focusLock = `/tmp/resonant-ui-${uid}.lock`;
 const slotDirectory = `/tmp/resonant-ui-${uid}.slots`;
 const heldVariable = "RESONANT_UI_LOCK_HELD";
+const sourceVariable = "GHOSTTY_MAC_LAUNCH_SOURCE";
+
+/**
+ * The Swift app skips its launch-time activation for any source but `cli` and `zig_run`, while the Zig core treats
+ * only `app` as a desktop launch. An unknown value keeps CLI config defaults, and BackgroundActivation.swift then
+ * keeps the app from ever taking focus. Every app a background run spawns inherits it from the run's environment.
+ */
+export const backgroundLaunchSource = "background";
 const slotPollMs = 250;
 
 /** The `// ui: focus|background` header line of a script. A script without one is `focus`, the safe default. */
@@ -63,6 +71,14 @@ async function acquire(mode: UiMode) {
 
 let held: Promise<UiMode> | undefined;
 
+/** Marks this process and every child it spawns as holding the UI lock in `mode`. */
+function markHeld(mode: UiMode) {
+  for (const env of [process.env, toolEnv]) {
+    env[heldVariable] = mode;
+    if (mode === "background") env[sourceVariable] = backgroundLaunchSource;
+  }
+}
+
 /** The mode this process or an ancestor holds the UI lock in, if any. */
 export function heldUiMode(): UiMode | undefined {
   const mode = process.env[heldVariable];
@@ -75,10 +91,12 @@ export function heldUiMode(): UiMode | undefined {
  */
 export function holdUiLock(mode: UiMode = uiMode(readFileSync(Bun.main, "utf8"))): Promise<UiMode> {
   const inherited = heldUiMode();
-  if (inherited) return Promise.resolve(inherited);
+  if (inherited) {
+    markHeld(inherited);
+    return Promise.resolve(inherited);
+  }
   held ??= acquire(mode).then(() => {
-    process.env[heldVariable] = mode;
-    toolEnv[heldVariable] = mode;
+    markHeld(mode);
     return mode;
   });
   return held;
