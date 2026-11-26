@@ -14,8 +14,9 @@ extension Composition {
         panelAreas.upper[.files] = { [store] context in
             AnyView(FilesArea(store: store, files: projects.files(for: context.project), context: context))
         }
-        panelAreas.upper[.changes] = { [store] context in
-            AnyView(ChangesArea(store: store, files: projects.files(for: context.project), context: context))
+        panelAreas.upper[.changes] = { [unowned self, store] context in
+            AnyView(ChangesArea(store: store, files: projects.files(for: context.project), context: context,
+                                pullRequests: changesPullRequests(context.project)))
         }
         effectObservers.append { effect in
             guard case .setStaged(let project, let changes, let staged) = effect else { return }
@@ -112,13 +113,15 @@ private struct ChangesArea: View {
     @ObservedObject var store: WorkspaceStore
     let files: ProjectFiles?
     let context: PanelAreaContext
+    let pullRequests: AnyView
 
     var body: some View {
         VStack(spacing: 0) {
             context.controls.panelHeaderRow()
             PanelLoader(isCollapsed: context.isCollapsed) {
                 if let files {
-                    ChangesBody(store: store, files: files, project: context.project, staging: files.staging)
+                    ChangesBody(store: store, files: files, project: context.project, staging: files.staging,
+                                pullRequests: pullRequests)
                 }
             }
         }
@@ -130,6 +133,7 @@ private struct ChangesBody: View {
     @ObservedObject var files: ProjectFiles
     let project: ProjectID
     @ObservedObject var staging: StagingFeedback
+    let pullRequests: AnyView
     @Environment(\.chromeTheme) private var chrome
 
     var body: some View {
@@ -146,7 +150,7 @@ private struct ChangesBody: View {
                     worktree: worktree, status: status, selection: selectedContent(store.state, project),
                     onOpenDiff: { store.send(.open(project, .diff($0, staged: $1), pin: false, origin: nil)) },
                     onSetStaged: { store.send(.setStaged(project, $0, staged: $1)) },
-                    stageError: staging.message
+                    stageError: staging.message, pullRequest: { pullRequests }
                 )
             }
         }

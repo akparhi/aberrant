@@ -7,14 +7,14 @@ import ResonantUI
 import SwiftUI
 
 extension Composition {
-    /// Wires pull requests: the GitHub service, the branch link triggers, the PRs area, pull request tabs, the tab
-    /// strip's state colors, and a refresh of every open pull request when the app becomes active.
+    /// Wires pull requests: the GitHub service, the branch link triggers, the PRs area, the Changes block, pull
+    /// request tabs, the tab strip's state colors, the sidebar chips, and a refresh of every open pull request when
+    /// the app becomes active.
     func wireP5(documents: DocumentHost) {
         let service = GitHubPullRequestService()
         let host = PullRequestHost(service: service, store: store, theme: theme)
         documents.pullRequests = host
         host.$requests.map { $0.mapValues(\.summary.state) }.removeDuplicates().assign(to: &$pullRequestStates)
-
         host.$requests.combineLatest(store.$state.map(\.tabs).removeDuplicates())
             .map { requests, tabs in
                 tabs.mapValues { ResonantCore.projectPullRequests($0).compactMap { requests[$0] } }
@@ -22,6 +22,7 @@ extension Composition {
             }
             .removeDuplicates()
             .assign(to: &$projectPullRequests)
+
         let triggers = BranchLinkTriggers(
             store: store, controller: controller, sync: BranchLinkSync(git: GitClient(), pullRequests: service)
         )
@@ -35,6 +36,9 @@ extension Composition {
 
         panelAreas.upper[.pullRequests] = { [store] context in
             AnyView(PullRequestsArea(store: store, host: host, context: context))
+        }
+        changesPullRequests = { [store] project in
+            AnyView(ChangesPullRequests(store: store, host: host, project: project))
         }
     }
 }
@@ -318,5 +322,31 @@ private struct PullRequestList: View {
 
     var body: some View {
         PRListView(links: links, requests: host.requests, selected: selected, onSelect: onSelect, onLink: onLink)
+    }
+}
+
+/// The active session's pull requests atop the Changes list (PLAN 1.8); a row opens the viewer in the PRs area.
+private struct ChangesPullRequests: View {
+    @ObservedObject var store: WorkspaceStore
+    @ObservedObject var host: PullRequestHost
+    let project: ProjectID
+
+    var body: some View {
+        ForEach(links, id: \.ref) { link in
+            if let request = host.requests[link.ref] {
+                ChangesPRHeaderView(request: request) {
+                    store.send(.setUpperMode(project, .pullRequests))
+                    store.send(.selectPullRequest(project, link.ref))
+                } onOpenOnGitHub: {
+                    NSWorkspace.shared.open(link.url)
+                }
+            }
+        }
+    }
+
+    private var links: [PullRequestLink] {
+        guard let session = activeSession(store.state, project),
+              case .terminal(let terminal) = store.tab(session)?.content else { return [] }
+        return terminal.pullRequests
     }
 }

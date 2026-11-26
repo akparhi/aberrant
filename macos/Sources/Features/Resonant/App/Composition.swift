@@ -64,6 +64,8 @@ final class Composition: ObservableObject {
     let panelAreas = PanelAreas()
     /// The right panel's content. P3-15p fills it.
     var panel = AnyView(EmptyView())
+    /// The pull request block atop a project's Changes list; `wireP5` fills it.
+    var changesPullRequests: (ProjectID) -> AnyView = { _ in AnyView(EmptyView()) }
     /// Records notifications instead of posting them while the harness drives the app.
     var notificationRecorder: RecordedNotificationDelivery?
     /// The static files launchers point agents at; nil when they could not be written.
