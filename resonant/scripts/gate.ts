@@ -4,6 +4,7 @@ import { repoRoot, toolEnv } from "./env";
 type Step = { name: string; command: string[] };
 
 const bun = process.execPath;
+const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 const steps: Step[] = [
   { name: "SwiftLint", command: ["swiftlint", "lint", "--strict", "--quiet"] },
   { name: "Fork surface", command: [bun, "resonant/scripts/check-fork-surface.ts"] },
@@ -14,7 +15,7 @@ const steps: Step[] = [
     command: ["/usr/bin/swift", "test", "--package-path", "macos/ResonantKit", "--scratch-path", join(repoRoot, "macos/build/ResonantKit")],
   },
   { name: "App build", command: [bun, "resonant/scripts/dev.ts", "build"] },
-  { name: "App smoke", command: [bun, "resonant/scripts/dev.ts", "smoke"] },
+  { name: "App smoke", command: ["/usr/bin/lockf", "-k", uiLock, bun, "resonant/scripts/dev.ts", "smoke"] },
 ];
 
 function selectScenarios(args: string[]): Step[] {
@@ -33,7 +34,7 @@ function selectScenarios(args: string[]): Step[] {
   return files.map((file) => {
     const command = [bun, join(directory, file)];
     if (file.endsWith("-ui.ts")) {
-      command.unshift("/usr/bin/lockf", "-k", `/tmp/resonant-ui-${process.getuid?.()}.lock`);
+      command.unshift("/usr/bin/lockf", "-k", uiLock);
     }
     return { name: `Scenario ${file.slice(0, -3)}`, command };
   });
