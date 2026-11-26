@@ -37,5 +37,6 @@ extension GalleryRegistry {
         + GalleryScene.markdownScenes
         + GalleryScene.prFileDiffScenes
         + GalleryScene.prConversationScenes
+        + GalleryScene.editorSyntaxScenes
     )
 }
