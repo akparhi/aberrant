@@ -4,5 +4,6 @@ extension GalleryRegistry {
         GalleryScene.foundationScenes
         + GalleryScene.panelScenes
         + GalleryScene.shellScenes
+        + GalleryScene.lowerPanelScenes
     )
 }
