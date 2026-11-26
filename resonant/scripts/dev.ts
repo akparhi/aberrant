@@ -34,14 +34,35 @@ async function build(root: string, app: string) {
 }
 
 const findWindow = String.raw`
+import AppKit
 import CoreGraphics
 import Foundation
 
-guard let pid = Int(CommandLine.arguments[1]) else { exit(1) }
+guard let pid = Int32(CommandLine.arguments[1]) else { exit(1) }
+let previousPid = Int32(CommandLine.arguments[2])
+
+func restoreFocus() -> Bool {
+    guard let previousPid, let previous = NSRunningApplication(processIdentifier: previousPid) else { return true }
+    let workspace = NSWorkspace.shared
+    guard workspace.frontmostApplication?.processIdentifier == pid else { return true }
+    let start = ProcessInfo.processInfo.systemUptime
+    _ = previous.activate(options: [])
+    let deadline = start + 1
+    while ProcessInfo.processInfo.systemUptime < deadline {
+        if workspace.frontmostApplication?.processIdentifier == previousPid {
+            let elapsed = ProcessInfo.processInfo.systemUptime - start
+            fputs("Restored focus to PID \(previousPid) in \(Int(elapsed * 1000)) ms after detecting the test window.\n", stderr)
+            return true
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+    }
+    fputs("Could not restore focus to PID \(previousPid) within one second.\n", stderr)
+    return false
+}
 var lastWindow: Int?
 for _ in 0..<100 {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-    let owned = (windows as? [[String: Any]] ?? []).filter { $0[kCGWindowOwnerPID as String] as? Int == pid }
+    let owned = (windows as? [[String: Any]] ?? []).filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid }
     if owned.contains(where: { $0[kCGWindowName as String] as? String == "Configuration Errors" }) {
         fputs("Ghostty opened a Configuration Errors window.\n", stderr)
         exit(2)
@@ -53,6 +74,7 @@ for _ in 0..<100 {
     }
     let id = terminal?[kCGWindowNumber as String] as? Int
     if let id, id == lastWindow {
+        guard restoreFocus() else { exit(3) }
         print(id)
         exit(0)
     }
@@ -62,8 +84,8 @@ for _ in 0..<100 {
 exit(1)
 `;
 
-async function captureWindow(root: string, scratch: string, pid: number, signal: AbortSignal) {
-  const lookup = Bun.spawn(["/usr/bin/swift", "-e", findWindow, String(pid)], {
+async function captureWindow(root: string, scratch: string, pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal) {
+  const lookup = Bun.spawn(["/usr/bin/swift", "-e", findWindow, String(pid), previousFrontmostPid ?? ""], {
     cwd: root, env: toolEnv, signal, killSignal: "SIGKILL", stderr: "inherit", timeout: 30_000,
   });
   const [output, code] = await Promise.all([new Response(lookup.stdout).text(), lookup.exited]);
@@ -92,7 +114,10 @@ try {
   const [action, flag, id, ...rest] = Bun.argv.slice(2);
   if ((action !== "build" && action !== "run" && action !== "smoke") ||
       (flag !== undefined && (flag !== "--worktree" || !id || rest.length > 0))) {
-    throw new Error("Usage: bun resonant/scripts/dev.ts <build|run|smoke> [--worktree ID]");
+    throw new Error(
+      "Usage: bun resonant/scripts/dev.ts <build|run|smoke> [--worktree ID]\n" +
+      "Use dev.ts run instead of zig build run. Zig's target build does not resolve the ResonantKit package.",
+    );
   }
   const root = id ? worktreeRoot(id) : repoRoot;
   const app = join(root, "macos/build/Debug/Ghostty.app");
@@ -105,7 +130,7 @@ try {
     if (!existsSync(ignore)) writeFileSync(ignore, "*\n");
     await launchDebugApp({
       root, app, homePrefix: join(scratch, "ghostty-config-"),
-      inspect: action === "smoke" ? (pid, signal) => captureWindow(root, scratch, pid, signal) : undefined,
+      inspect: action === "smoke" ? (pid, previousPid, signal) => captureWindow(root, scratch, pid, previousPid, signal) : undefined,
     });
   }
 } catch (error) {

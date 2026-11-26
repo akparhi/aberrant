@@ -3,11 +3,18 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { toolEnv } from "./env";
 
+function frontmostPid() {
+  const front = Bun.spawnSync(["/usr/bin/lsappinfo", "front"]);
+  if (!front.success) return undefined;
+  const info = Bun.spawnSync(["/usr/bin/lsappinfo", "info", "-only", "pid", front.stdout.toString().trim()]);
+  return info.success ? info.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1] : undefined;
+}
+
 export async function launchDebugApp({ root, app, homePrefix, inspect }: {
   root: string;
   app: string;
   homePrefix: string;
-  inspect?: (pid: number, signal: AbortSignal) => Promise<void>;
+  inspect?: (pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal) => Promise<void>;
 }) {
   const plist = join(app, "Contents/Info.plist");
   if (!existsSync(plist)) throw new Error(`Build the app first. Missing ${plist}`);
@@ -45,6 +52,7 @@ export async function launchDebugApp({ root, app, homePrefix, inspect }: {
     if (shutdown.signal.aborted) return;
     if (validationCode !== 0) throw new Error(`Fixture config is invalid (${validation.signalCode ?? validationCode})`);
 
+    const previousFrontmostPid = inspect ? frontmostPid() : undefined;
     const child = Bun.spawn([executable, "--config-default-files=false", configArg], {
       cwd: root, env, stdout: "inherit", stderr: "inherit",
     });
@@ -66,7 +74,7 @@ export async function launchDebugApp({ root, app, homePrefix, inspect }: {
         if (!escalation) throw new Error(`Ghostty exited unexpectedly (${child.signalCode ?? code})`);
       });
       if (inspect) {
-        checking = inspect(child.pid, inspection.signal);
+        checking = inspect(child.pid, previousFrontmostPid, inspection.signal);
         await Promise.race([checking, exited]);
         stop();
       }
