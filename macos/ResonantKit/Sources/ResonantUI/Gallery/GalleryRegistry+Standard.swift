@@ -1,0 +1,4 @@
+extension GalleryRegistry {
+    /// Add each area's scene list here; define the scenes in that area's own file.
+    public static let standard = GalleryRegistry(scenes: GalleryScene.foundationScenes)
+}
