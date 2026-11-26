@@ -22,6 +22,7 @@ enum McpCommand {
     private struct Bridge {
         let environment: [String: String]
         var client: SocketClient?
+        var reportedNotRunning = false
 
         mutating func dispatch(_ command: McpCodec.Command) throws -> JSONRPC.Value {
             do {
@@ -44,14 +45,27 @@ enum McpCommand {
             } catch SocketClient.Failure.unsupportedProtocol {
                 throw JSONRPC.RPCError(code: .unsupportedProtocol)
             } catch is SocketClient.Failure {
-                throw JSONRPC.RPCError(code: .unavailable)
+                throw notRunning()
             }
         }
 
         private mutating func connect() throws -> SocketClient? {
             guard let token = environment["RESONANT_TAB_TOKEN"], !token.isEmpty else { return nil }
-            if client == nil { client = try SocketClient.connect(environment: environment, client: "resonant-mcp") }
+            if client == nil {
+                guard let connected = try SocketClient.connect(environment: environment, client: "resonant-mcp") else {
+                    throw notRunning()
+                }
+                client = connected
+            }
             return client
+        }
+
+        private mutating func notRunning() -> JSONRPC.RPCError {
+            if !reportedNotRunning {
+                reportedNotRunning = true
+                FileHandle.standardError.write(Data("resonant mcp: resonant is not running; tool calls will fail\n".utf8))
+            }
+            return JSONRPC.RPCError(code: .unavailable, data: .string("resonant is not running"))
         }
     }
 }

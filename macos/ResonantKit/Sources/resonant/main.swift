@@ -14,9 +14,9 @@ if CommandLine.arguments.dropFirst().first == "--version" {
 }
 
 let environment = ProcessInfo.processInfo.environment
-guard let path = environment["RESONANT_SOCKET"], !path.isEmpty else { exit(EXIT_SUCCESS) }
-
 let arguments = Array(CommandLine.arguments.dropFirst())
+// An MCP client waits for an initialize reply, so the bridge must start even with no socket.
+guard arguments.first == "mcp" || environment["RESONANT_SOCKET"]?.isEmpty == false else { exit(EXIT_SUCCESS) }
 
 do {
     let output: Data
