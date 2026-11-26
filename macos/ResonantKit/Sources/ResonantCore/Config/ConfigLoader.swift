@@ -26,7 +26,7 @@ public enum ConfigLoader {
         do {
             data = try Data(contentsOf: url)
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return ResonantConfig()
+            return ResonantConfig(themes: ThemeCatalog.defaults)
         }
 
         let decoder = JSONDecoder()
@@ -59,7 +59,7 @@ public enum ConfigLoader {
         return ResonantConfig(
             projects: projects,
             launchers: launchers,
-            themes: config.themes ?? [],
+            themes: config.themes ?? ThemeCatalog.defaults,
             shortcuts: config.shortcuts ?? [:],
             externalEditor: config.externalEditor
         )
