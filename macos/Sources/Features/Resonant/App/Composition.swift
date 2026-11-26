@@ -395,8 +395,8 @@ private struct WorkspaceWindowView: View {
         )
         .environment(\.chromeTheme, theme.tokens.chrome)
         .ignoresSafeArea()
-        .onChange(of: store.state.sidebarCollapsed, initial: true) { _, collapsed in
-            (controller.window as? ResonantWindow)?.isSidebarCollapsed = collapsed
+        .task(id: store.state.sidebarCollapsed) {
+            (controller.window as? ResonantWindow)?.isSidebarCollapsed = store.state.sidebarCollapsed
         }
     }
 
