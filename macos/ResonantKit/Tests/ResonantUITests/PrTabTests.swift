@@ -9,8 +9,7 @@ struct PrTabTests {
     @Test func rendersFileListAndDiffSideBySide() throws {
         let scene = GalleryScene("pr-tab-panes", size: CGSize(width: 1000, height: 480)) { _ in
             PRTabView(
-                request: PullRequestFixtures.open.pullRequest,
-                onOpenOnGitHub: {},
+                header: { Color.clear.frame(height: 40) },
                 files: { Color(red: 1, green: 0, blue: 0) },
                 diff: { Color(red: 0, green: 0, blue: 1) }
             )
