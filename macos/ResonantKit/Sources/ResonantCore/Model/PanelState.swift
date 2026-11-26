@@ -24,7 +24,7 @@ public struct PanelState: Equatable, Codable, Sendable {
         upper: UpperMode = .files,
         lower: LowerMode = .todos,
         collapsed: Set<PanelArea> = [],
-        split: Double = 0.6,
+        split: Double = 490.0 / 893,
         width: Double = 320,
         selectedPullRequest: PullRequestRef? = nil
     ) {

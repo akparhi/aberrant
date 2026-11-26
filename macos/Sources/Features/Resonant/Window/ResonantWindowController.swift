@@ -62,7 +62,7 @@ final class ResonantWindowController: BaseTerminalController {
     /// that surface's PTY, alive until another surface takes focus.
     func remountTerminalView() {
         terminalView?.removeFromSuperview()
-        let view = NSHostingView(rootView: TerminalView(ghostty: ghostty, viewModel: self, delegate: self))
+        let view = NSHostingView(rootView: TerminalView(ghostty: ghostty, viewModel: self, delegate: self, showsDebugBuildWarning: false))
         view.frame = contentContainer.bounds
         view.autoresizingMask = [.width, .height]
         contentContainer.addSubview(view, positioned: .below, relativeTo: nil)

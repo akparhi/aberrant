@@ -22,3 +22,7 @@ keybind = super+9=unbind
 
 # Shift+Cmd+D opens Changes, so upstream's split-down binding goes.
 keybind = super+shift+d=unbind
+
+# The workspace insets terminal text 28 pt from the sides, 22 pt from the top and 18 pt from the bottom.
+window-padding-x = 28
+window-padding-y = 22,18

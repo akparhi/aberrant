@@ -17,6 +17,20 @@ import Testing
         #expect(effects.contains(.persist))
     }
 
+    @Test func selectingProjectWithNoTabsHidesThePreviousTab() throws {
+        var state = WorkspaceFixtures.populated
+        let empty = WorkspaceFixtures.docs.id
+        state.tabs[empty] = []
+        state.selectedTab[empty] = nil
+        state.selectedProject = WorkspaceFixtures.resonant.id
+        let previous = try #require(state.selectedTab[WorkspaceFixtures.resonant.id])
+
+        let effects = reduce(&state, .selectProject(empty))
+
+        #expect(state.selectedProject == empty)
+        #expect(effects == [.hide(previous), .persist])
+    }
+
     @Test func configReloadSelectsRemainingProjectAndPreservesItsWorkspace() throws {
         let before = WorkspaceFixtures.populated
         let removed = WorkspaceFixtures.docs.id

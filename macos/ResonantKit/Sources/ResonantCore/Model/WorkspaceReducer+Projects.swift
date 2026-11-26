@@ -4,7 +4,9 @@ func reduceProjects(_ state: inout WorkspaceState, _ command: WorkspaceCommand) 
         return reloadProjects(&state, from: config)
     case .selectProject(let project):
         guard state.selectedProject != project, state.projects.contains(where: { $0.id == project }) else { return [] }
+        let previousTab = state.selectedProject.flatMap { state.selectedTab[$0] }
         state.selectedProject = project
+        if state.selectedTab[project] == nil, let previousTab { return [.hide(previousTab), .persist] }
         return projectSelectionEffects(state)
     case .toggleSidebar:
         state.sidebarCollapsed.toggle()

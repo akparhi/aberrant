@@ -184,6 +184,8 @@ final class Composition: ObservableObject {
             // Restored tabs other than terminals materialize on first select.
             if let tab = store.tab(id) { controller.host.create(tab) }
             controller.host.show(id)
+        case .hide(let id):
+            controller.host.hide(id)
         case .discard(let id):
             controller.host.discard(id)
             passiveSignals?.sync()

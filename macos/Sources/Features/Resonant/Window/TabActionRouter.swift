@@ -234,6 +234,8 @@ final class DebugWorkspace {
                 if let tab = state.tabs.values.joined().first(where: { $0.id == id }) { host.create(tab) }
             case .show(let id):
                 host.show(id)
+            case .hide(let id):
+                host.hide(id)
             case .discard(let id):
                 host.discard(id)
             case .confirmDiscardEdits, .applyTheme, .notify, .persist:
