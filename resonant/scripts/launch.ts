@@ -10,11 +10,18 @@ function frontmostPid() {
   return info.success ? info.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1] : undefined;
 }
 
-export async function launchDebugApp({ root, app, homePrefix, inspect }: {
+export type BuildConfiguration = "Debug" | "Release";
+
+export function builtApp(root: string, configuration: BuildConfiguration) {
+  return join(root, "macos/build", configuration, "Ghostty.app");
+}
+
+export async function launchDebugApp({ root, app, homePrefix, harnessToken, inspect }: {
   root: string;
   app: string;
   homePrefix: string;
-  inspect?: (pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal) => Promise<void>;
+  harnessToken?: string;
+  inspect?: (pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal, home: string) => Promise<void>;
 }) {
   const plist = join(app, "Contents/Info.plist");
   if (!existsSync(plist)) throw new Error(`Build the app first. Missing ${plist}`);
@@ -34,7 +41,7 @@ export async function launchDebugApp({ root, app, homePrefix, inspect }: {
     const config = join(configHome, "ghostty/config.ghostty");
     mkdirSync(join(configHome, "ghostty"), { recursive: true });
     copyFileSync(join(root, "resonant/fixtures/base/ghostty/config.ghostty"), config);
-    const env = {
+    const env: NodeJS.ProcessEnv = {
       ...toolEnv,
       RESONANT_HOME: home,
       GHOSTTY_CONFIG_PATH: config,
@@ -44,6 +51,7 @@ export async function launchDebugApp({ root, app, homePrefix, inspect }: {
       XDG_CACHE_HOME: join(home, "cache"),
       LLVM_PROFILE_FILE: join(home, "%p.profraw"),
     };
+    delete env.RESONANT_HARNESS_TOKEN;
     const configArg = `--config-file=${config}`;
     const validation = Bun.spawn([executable, "+validate-config", configArg], {
       cwd: root, env, signal: shutdown.signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit",
@@ -53,8 +61,10 @@ export async function launchDebugApp({ root, app, homePrefix, inspect }: {
     if (validationCode !== 0) throw new Error(`Fixture config is invalid (${validation.signalCode ?? validationCode})`);
 
     const previousFrontmostPid = inspect ? frontmostPid() : undefined;
+    const appEnv = harnessToken ? { ...env, RESONANT_HARNESS_TOKEN: harnessToken } : env;
+    const output = harnessToken ? "ignore" : "inherit";
     const child = Bun.spawn([executable, "--config-default-files=false", configArg], {
-      cwd: root, env, stdout: "inherit", stderr: "inherit",
+      cwd: root, env: appEnv, stdout: output, stderr: output,
     });
     let escalation: ReturnType<typeof setTimeout> | undefined;
     const inspection = new AbortController();
@@ -74,7 +84,7 @@ export async function launchDebugApp({ root, app, homePrefix, inspect }: {
         if (!escalation) throw new Error(`Ghostty exited unexpectedly (${child.signalCode ?? code})`);
       });
       if (inspect) {
-        checking = inspect(child.pid, previousFrontmostPid, inspection.signal);
+        checking = inspect(child.pid, previousFrontmostPid, inspection.signal, home);
         await Promise.race([checking, exited]);
         stop();
       }
