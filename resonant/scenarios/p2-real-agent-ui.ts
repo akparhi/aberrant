@@ -9,7 +9,7 @@
  * window in 10 s segments, and leaves the evidence in `.tmp/verify/p2-17b/`.
  */
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
@@ -39,10 +39,10 @@ const listAndSet = (word: string) => `${test} First reply with the names of all 
   `and detail ${word}. Then reply with the single word done.`;
 const setOnly = (word: string) => `Call the resonant set_status tool with status needs_input and detail ${word}, ` +
   `then reply with the single word done. Do not run shell commands or edit files.`;
-// The app passes its isolated XDG_DATA_HOME to its shells, and Claude reinstalls itself there and re-links the user's
-// ~/.local/bin/claude to it. `--allowedTools` takes several values, so `--` ends it before the prompt.
+// An update mid-run would re-point ~/.local/bin/claude, which the launcher treats as a failure. `--allowedTools` takes
+// several values, so `--` ends it before the prompt.
 const claude = (prompt: string) =>
-  `env -u XDG_DATA_HOME DISABLE_AUTOUPDATER=1 claude --model haiku --allowedTools mcp__resonant -- "${prompt}"`;
+  `env DISABLE_AUTOUPDATER=1 claude --model haiku --allowedTools mcp__resonant -- "${prompt}"`;
 
 // The scenario runs inside an agent session whose markers would make the tab's Claude a child session; an app
 // opened from the Dock has none of them.
@@ -142,8 +142,6 @@ type HostState = { tabs: Record<string, { surfaces: Surface[] }> };
 const claudeSettingsHash = () =>
   new Bun.CryptoHasher("sha256").update(readFileSync(join(homedir(), ".claude/settings.json"))).digest("hex");
 
-const claudeLink = () => readlinkSync(join(homedir(), ".local/bin/claude"));
-
 const elapsed = (start: number) => `${((Date.now() - start) / 1000).toFixed(1)} s`;
 
 async function main() {
@@ -155,7 +153,6 @@ async function main() {
     const notes: string[] = [];
     let stopRecording: ((output: string) => Promise<number>) | undefined;
     const settingsBefore = claudeSettingsHash();
-    const linkBefore = claudeLink();
 
     try { await instance.withControl(async ({ call }) => {
       const ws = workspace(call, "p2-real-agent");
@@ -309,9 +306,7 @@ async function main() {
       }
     }
     assert.equal(claudeSettingsHash(), settingsBefore, "~/.claude/settings.json is unchanged");
-    assert.equal(claudeLink(), linkBefore, "~/.local/bin/claude still points at the user's install");
-    pass("5 isolation", `~/.claude/settings.json unchanged (sha256 ${settingsBefore.slice(0, 12)}); ~/.local/bin/claude ` +
-      `still -> ${linkBefore}; ${notes.join(" ")}`);
+    pass("5 isolation", `~/.claude/settings.json unchanged (sha256 ${settingsBefore.slice(0, 12)}); ${notes.join(" ")}`);
   });
 }
 

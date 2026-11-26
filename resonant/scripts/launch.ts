@@ -1,5 +1,6 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readlinkSync } from "node:fs";
 import { rm } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { toolEnv } from "./env";
 import { heldUiMode } from "./ui-lock";
@@ -16,6 +17,15 @@ function frontmostPid() {
  * only `app` as a desktop launch. An unknown value keeps CLI config defaults and launches without taking focus.
  */
 export const backgroundLaunchSource = "background";
+
+/** The user's Claude Code link, which Claude's native installer re-points when it runs under another XDG_DATA_HOME. */
+function userClaudeLink() {
+  try {
+    return readlinkSync(join(homedir(), ".local/bin/claude"));
+  } catch {
+    return undefined;
+  }
+}
 
 export type BuildConfiguration = "Debug" | "Release";
 
@@ -37,6 +47,7 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
   if (!bundle.success || !name) throw new Error(`Cannot read CFBundleExecutable from ${plist}`);
   const executable = join(app, "Contents/MacOS", name);
 
+  const claudeLink = userClaudeLink();
   const shutdown = new AbortController();
   const onSignal = () => shutdown.abort();
   process.on("SIGINT", onSignal);
@@ -56,8 +67,8 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
     const env: NodeJS.ProcessEnv = {
       ...toolEnv,
       RESONANT_HOME: home,
+      // XDG_DATA_HOME stays the user's: the app never reads it, and an agent started in a tab installs itself under it.
       XDG_CONFIG_HOME: configHome,
-      XDG_DATA_HOME: join(home, "data"),
       XDG_STATE_HOME: join(home, "state"),
       XDG_CACHE_HOME: join(home, "cache"),
       // Foundation resolves ~/Library from this, so Ghostty's Application Support config is the empty <home>/user one.
@@ -119,6 +130,11 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
     } finally {
       process.off("SIGINT", onSignal);
       process.off("SIGTERM", onSignal);
+      const relinked = userClaudeLink();
+      if (relinked !== claudeLink) {
+        process.exitCode = 1;
+        process.stderr.write(`ERROR: ~/.local/bin/claude changed during the run, from ${claudeLink} to ${relinked}. Restore it.\n`);
+      }
     }
   }
 }
