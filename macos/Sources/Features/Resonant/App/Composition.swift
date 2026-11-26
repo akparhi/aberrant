@@ -51,7 +51,6 @@ final class Composition: ObservableObject {
     var panel = AnyView(EmptyView())
 
     private let configFile: URL
-    private let host: PendingSessionHost
     private let iconStore = ProjectIconStore()
     private let themeSwitcher: ThemeSwitcher
 
@@ -61,7 +60,6 @@ final class Composition: ObservableObject {
         self.theme = theme
         self.tokens = tokens
         self.configFile = configFile
-        host = PendingSessionHost()
         themeSwitcher = ThemeSwitcher(ghostty: ghostty)
         let config = Self.loadConfig(configFile)
         let activeTheme = themeSwitcher.active(among: config.themes) ?? config.themes.first
@@ -77,12 +75,12 @@ final class Composition: ObservableObject {
         wireP6()
         wireP6Adapters()
 
-        installRootView(ghostty)
+        installRootView()
         loadIcons()
     }
 
     func debugSnapshot() -> DebugSnapshot {
-        DebugSnapshot(workspace: store.state, materializedTabs: host.materializedTabs,
+        DebugSnapshot(workspace: store.state, materializedTabs: controller.host.materializedTabs,
                       palette: theme.tokens.palette, chrome: theme.tokens.chrome)
     }
 
@@ -158,11 +156,11 @@ final class Composition: ObservableObject {
     private func apply(_ effect: Effect) {
         switch effect {
         case .materialize(let id):
-            if let tab = store.tab(id) { host.create(tab) }
+            if let tab = store.tab(id) { controller.host.create(tab) }
         case .show(let id):
-            host.show(id)
+            controller.host.show(id)
         case .discard(let id):
-            host.discard(id)
+            controller.host.discard(id)
             Task { [tokens] in await tokens.revoke(id) }
         case .applyTheme(let theme):
             themeSwitcher.apply(theme)
@@ -244,16 +242,15 @@ final class Composition: ObservableObject {
 
     // MARK: Window
 
-    private func installRootView(_ ghostty: Ghostty.App) {
+    private func installRootView() {
         guard let window = controller.window else { return }
         window.contentView = NSHostingView(rootView: WorkspaceWindowView(
-            ghostty: ghostty, controller: controller, store: store, theme: theme, composition: self
+            controller: controller, store: store, theme: theme, composition: self
         ))
     }
 }
 
 private struct WorkspaceWindowView: View {
-    let ghostty: Ghostty.App
     let controller: ResonantWindowController
     @ObservedObject var store: WorkspaceStore
     @ObservedObject var theme: ThemeObserver
@@ -272,8 +269,7 @@ private struct WorkspaceWindowView: View {
 
     private var content: some View {
         ZStack {
-            // One terminal view stays mounted; the host swaps the selected tab's tree into it.
-            TerminalView(ghostty: ghostty, viewModel: controller, delegate: controller)
+            ContentContainer(view: controller.contentContainer)
             if let selectedTab, !selectedTab.isTerminal {
                 // VS-01: replaced by P1-09d (the content slot hosts the tab's editor, diff or PR view).
                 theme.tokens.chrome.background.swiftUIColor
@@ -286,20 +282,17 @@ private struct WorkspaceWindowView: View {
     }
 }
 
+/// The controller's container, where the session host stacks the terminal view and content-tab views.
+private struct ContentContainer: NSViewRepresentable {
+    let view: NSView
+
+    func makeNSView(context: Context) -> NSView { view }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
 private extension ResonantCore.Tab {
     var isTerminal: Bool {
         if case .terminal = content { true } else { false }
     }
 }
 
-/// VS-01: replaced by P1-09a (the controller's `SessionHost` materializes and swaps terminal trees).
-@MainActor
-private final class PendingSessionHost: TabContentHost {
-    private(set) var materializedTabs: Set<TabID> = []
-
-    func create(_ tab: ResonantCore.Tab) { materializedTabs.insert(tab.id) }
-    func show(_ tab: TabID) {}
-    func hide(_ tab: TabID) {}
-    func discard(_ tab: TabID) { materializedTabs.remove(tab) }
-    func surfaces(of tab: TabID) -> [Ghostty.SurfaceView] { [] }
-}
