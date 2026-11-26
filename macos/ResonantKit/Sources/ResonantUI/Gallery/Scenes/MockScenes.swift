@@ -7,18 +7,23 @@ extension GalleryScene {
     public static let mockScenes: [GalleryScene] = [
         GalleryScene("mock-main", size: CGSize(width: 1440, height: 900)) { theme in
             MockMainWindow(theme: theme)
+        },
+        GalleryScene("mock-theme-switch", size: CGSize(width: 1440, height: 900)) { theme in
+            MockMainWindow(theme: theme, showsThemeHUD: true)
         }
     ]
 }
 
 /// Frames z7betm (Oldest House) and c4F9HF (Noctis): five projects, three tabs, no panel.
+/// c4F9HF also shows the theme HUD, which `showsThemeHUD` holds open.
 private struct MockMainWindow: View {
     let theme: GalleryTheme
+    var showsThemeHUD = false
 
     var body: some View {
         WorkspaceRootView(
             state: state, config: WorkspaceFixtures.config, dispatch: { _ in }, onCommand: { _ in },
-            content: { Color.clear }, panel: { EmptyView() }
+            showsThemeHUD: showsThemeHUD, content: { Color.clear }, panel: { EmptyView() }
         )
     }
 
@@ -49,7 +54,8 @@ private struct MockMainWindow: View {
             selectedProject: selected,
             selectedTab: [selected: tabs[0].id],
             panels: [selected: PanelState(isOpen: false)],
-            theme: theme == .oldestHouse ? WorkspaceFixtures.oldestHouse : WorkspaceFixtures.noctis
+            theme: ThemeCatalog.defaults.first { $0.ghostty == theme.name } ?? WorkspaceFixtures.noctis,
+            themes: ThemeCatalog.defaults
         )
     }
 

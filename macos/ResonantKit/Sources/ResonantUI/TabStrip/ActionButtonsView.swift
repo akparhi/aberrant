@@ -6,18 +6,20 @@ public struct ActionButtonsView: View {
     private let theme: ThemePair
     private let iconsOnly: Bool
     private let panelOpen: Bool
+    private let themeCycling: Bool
     private let onCommand: (ResonantCommand) -> Void
     @Environment(\.chromeTheme) private var chrome
     @Environment(\.resonantMenuItems) private var menuItems
 
     public init(
         launchers: [Launcher], theme: ThemePair, iconsOnly: Bool, panelOpen: Bool = false,
-        onCommand: @escaping (ResonantCommand) -> Void
+        themeCycling: Bool = false, onCommand: @escaping (ResonantCommand) -> Void
     ) {
         self.launchers = launchers
         self.theme = theme
         self.iconsOnly = iconsOnly
         self.panelOpen = panelOpen
+        self.themeCycling = themeCycling
         self.onCommand = onCommand
     }
 
@@ -34,6 +36,7 @@ public struct ActionButtonsView: View {
                     .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     .frame(width: 14)
             }
+            .buttonStyle(ActionButtonStyle(iconsOnly: iconsOnly, isOn: false, isActive: themeCycling))
             .accessibilityIdentifier(AccessibilityID.themeButton)
             button(nil, command: .togglePanel, actionName: "Toggle panel") {
                 Image(systemName: SymbolAllowlist.panel)
@@ -72,6 +75,8 @@ public struct ActionButtonsView: View {
 private struct ActionButtonStyle: ButtonStyle {
     let iconsOnly: Bool
     let isOn: Bool
+    /// While the theme HUD shows, the theme button carries an accent ring (mock c4F9HF).
+    var isActive = false
     @Environment(\.chromeTheme) private var chrome
     @State private var hovered = false
 
@@ -83,6 +88,11 @@ private struct ActionButtonStyle: ButtonStyle {
             .frame(height: 28)
             .background((isOn || hovered || configuration.isPressed ? chrome.selection : chrome.raised).swiftUIColor)
             .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                if isActive {
+                    RoundedRectangle(cornerRadius: 6).strokeBorder(chrome.accent.swiftUIColor, lineWidth: 1)
+                }
+            }
             .contentShape(RoundedRectangle(cornerRadius: 6))
             .onHover { hovered = $0 }
     }
