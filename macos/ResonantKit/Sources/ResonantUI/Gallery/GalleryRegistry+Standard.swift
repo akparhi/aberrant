@@ -20,5 +20,6 @@ extension GalleryRegistry {
         + GalleryScene.panelContainerScenes
         + GalleryScene.filesScenes
         + GalleryScene.diffUnifiedScenes
+        + GalleryScene.diffSplitScenes
     )
 }
