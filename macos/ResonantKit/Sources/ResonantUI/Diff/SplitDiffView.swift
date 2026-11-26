@@ -1,6 +1,23 @@
 import ResonantCore
 import SwiftUI
 
+/// The caption above one side of a split diff: "HEAD a1f3c09", "Working tree unsaved changes".
+public struct SplitDiffSide: Sendable {
+    public enum Detail: Sendable {
+        /// An abbreviated commit SHA, set in monospace.
+        case commit(String)
+        case note(String)
+    }
+
+    public let title: String
+    public let detail: Detail?
+
+    public init(_ title: String, detail: Detail? = nil) {
+        self.title = title
+        self.detail = detail
+    }
+}
+
 public struct SplitDiffView: View {
     private enum Content {
         case binary
@@ -8,17 +25,17 @@ public struct SplitDiffView: View {
     }
 
     private let content: Content
-    private let oldTitle: String
-    private let newTitle: String
+    private let old: SplitDiffSide
+    private let new: SplitDiffSide
     @Environment(\.chromeTheme) private var chrome
 
-    public init(diff: GitDiff, oldTitle: String, newTitle: String) {
+    public init(diff: GitDiff, old: SplitDiffSide, new: SplitDiffSide) {
         switch diff.content {
         case .binary: content = .binary
         case .text(let hunks): content = .text(hunks.flatMap(SplitDiffRow.rows(in:)))
         }
-        self.oldTitle = oldTitle
-        self.newTitle = newTitle
+        self.old = old
+        self.new = new
     }
 
     public var body: some View {
@@ -34,11 +51,10 @@ public struct SplitDiffView: View {
                             row(rows[index])
                         }
                     } header: {
-                        VStack(spacing: 0) {
-                            columns(side(oldTitle), side(newTitle)).frame(height: 25)
-                            divider.frame(height: 1)
-                        }
-                        .background(chrome.background.swiftUIColor)
+                        columns(header(old), header(new))
+                            .frame(height: 26)
+                            .overlay(alignment: .bottom) { divider.frame(height: 1) }
+                            .background(chrome.background.swiftUIColor)
                     }
                 }
             }
@@ -75,14 +91,22 @@ public struct SplitDiffView: View {
         }
     }
 
-    private func side(_ title: String) -> some View {
-        Text(title)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-            .lineLimit(1)
-            .padding(.leading, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
+    private func header(_ side: SplitDiffSide) -> some View {
+        HStack(spacing: 6) {
+            Text(side.title)
+                .textStyle(.detailStrong)
+                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .accessibilityAddTraits(.isHeader)
+            switch side.detail {
+            case .commit(let sha): Text(verbatim: sha).textStyle(.monoDetail)
+            case .note(let note): Text(note).textStyle(.detail)
+            case nil: EmptyView()
+            }
+        }
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+        .lineLimit(1)
+        .padding(.leading, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     private func cell(_ line: SplitDiffRow.Line?) -> DiffLineView {

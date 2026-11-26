@@ -8,25 +8,28 @@ public enum DiffLayout: Sendable {
 public struct DiffTabView: View {
     private let diff: GitDiff
     private let staged: Bool?
+    private let headCommit: String?
     @State private var layout: DiffLayout
     @Environment(\.chromeTheme) private var chrome
 
     /// `staged` names the side of the index the diff shows; nil leaves it out of the header.
-    public init(diff: GitDiff, staged: Bool? = nil, layout: DiffLayout = .unified) {
+    /// `headCommit` is HEAD's abbreviated SHA, shown beside "HEAD" in the split layout.
+    public init(diff: GitDiff, staged: Bool? = nil, headCommit: String? = nil, layout: DiffLayout = .unified) {
         self.diff = diff
         self.staged = staged
+        self.headCommit = headCommit
         _layout = State(initialValue: layout)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            Rectangle().fill(chrome.border.swiftUIColor).frame(height: 1)
+                .overlay(alignment: .bottom) { Rectangle().fill(chrome.border.swiftUIColor).frame(height: 1) }
 
             Group {
                 switch layout {
                 case .unified: DiffTextView(diff: diff)
-                case .split: SplitDiffView(diff: diff, oldTitle: sides.old, newTitle: sides.new)
+                case .split: SplitDiffView(diff: diff, old: sides.old, new: sides.new)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -38,7 +41,6 @@ public struct DiffTabView: View {
     private var header: some View {
         HStack(spacing: 8) {
             ChromeIcon(.file)
-                .font(.system(size: 13))
                 .frame(width: 14, height: 14)
                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 .accessibilityHidden(true)
@@ -47,28 +49,28 @@ public struct DiffTabView: View {
                 HStack(spacing: 8) {
                     if split > path.startIndex {
                         Text(path[..<split])
+                            .textStyle(.tab)
                             .foregroundStyle(chrome.faintForeground.swiftUIColor)
                             .truncationMode(.head)
                     }
                     Text(path[split...])
-                        .fontWeight(.medium)
+                        .textStyle(.tabActive)
                         .foregroundStyle(chrome.strongForeground.swiftUIColor)
                         .layoutPriority(1)
                 }
-                .font(.system(size: 12.5))
                 .lineLimit(1)
             }
             if case .text(let hunks) = diff.content {
                 let lines = hunks.flatMap(\.lines)
                 Text(verbatim: "+\(lines.count { $0.kind == .addition })")
                     .foregroundStyle(chrome.success.swiftUIColor)
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .textStyle(.monoSecondary)
                 Text(verbatim: "−\(lines.count { $0.kind == .deletion })")
                     .foregroundStyle(chrome.danger.swiftUIColor)
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .textStyle(.monoSecondary)
             }
             Text(summary)
-                .font(.system(size: 11.5))
+                .textStyle(.secondary)
                 .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 .lineLimit(1)
             Spacer(minLength: 8)
@@ -84,14 +86,15 @@ public struct DiffTabView: View {
         }
         .padding(.leading, 16)
         .padding(.trailing, 12)
-        .frame(height: 39)
+        .frame(height: 40)
     }
 
-    private var sides: (old: String, new: String) {
-        switch staged {
-        case nil: ("Before", "After")
-        case false: ("HEAD", "Working tree")
-        case true: ("HEAD", "Staged")
+    private var sides: (old: SplitDiffSide, new: SplitDiffSide) {
+        let head = SplitDiffSide("HEAD", detail: headCommit.map { .commit($0) })
+        return switch staged {
+        case nil: (SplitDiffSide("Before"), SplitDiffSide("After"))
+        case false: (head, SplitDiffSide("Working tree", detail: .note("unsaved changes")))
+        case true: (head, SplitDiffSide("Staged"))
         }
     }
 
@@ -110,7 +113,7 @@ public struct DiffTabView: View {
             layout = option
         } label: {
             Text(title)
-                .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
+                .textStyle(selected ? .groupLabel : .secondary)
                 .foregroundStyle((selected ? chrome.strongForeground : chrome.mutedForeground).swiftUIColor)
                 .padding(.horizontal, 9)
                 .frame(height: 22)

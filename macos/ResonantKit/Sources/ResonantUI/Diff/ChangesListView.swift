@@ -72,11 +72,11 @@ public struct ChangesListView<PullRequestRow: View>: View {
                 .frame(width: 13, height: 13)
                 .foregroundStyle(chrome.faintForeground.swiftUIColor)
             Text(branch)
-                .font(.system(size: 11.5, design: .monospaced))
+                .textStyle(.monoSecondary)
                 .truncationMode(.middle)
             if let base = worktree.baseBranch {
                 Text("→ \(base)")
-                    .font(.system(size: 11))
+                    .textStyle(.detail)
                     .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     .truncationMode(.middle)
             }
@@ -101,16 +101,16 @@ public struct ChangesListView<PullRequestRow: View>: View {
                 if isCollapsed { collapsedTitles.remove(title) } else { collapsedTitles.insert(title) }
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "arrowtriangle.down.fill")
-                        .font(.system(size: 10))
+                    Caret()
+                        .frame(width: 8, height: 4.4)
                         .rotationEffect(.degrees(isCollapsed ? -90 : 0))
                         .frame(width: 12, height: 12)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     Text(title)
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .textStyle(.groupLabel)
                         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     Text(changes.count, format: .number)
-                        .font(.system(size: 11))
+                        .textStyle(.detail)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 }
                 .padding(.leading, 6)
@@ -152,24 +152,24 @@ public struct ChangesListView<PullRequestRow: View>: View {
         let (badge, kind, color) = statusLabel(change.kind)
         return HStack(spacing: 0) {
             Text(badge)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .textStyle(.monoStatus)
                 .foregroundStyle(color.swiftUIColor)
                 .frame(width: 14, alignment: .leading)
             Text(name)
-                .font(.system(size: 12.5))
+                .textStyle(.tab)
                 .foregroundStyle(nameColor(change, isSelected: isSelected).swiftUIColor)
                 .truncationMode(.middle)
                 .layoutPriority(1)
             if let split {
                 Text(path[..<split])
-                    .font(.system(size: 11.5))
+                    .textStyle(.secondary)
                     .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     .truncationMode(.head)
                     .padding(.leading, 6)
             }
             Spacer(minLength: 6)
             lineCounts(change.lineCounts)
-                .font(.system(size: 11, design: .monospaced))
+                .textStyle(.monoDetail)
                 .fixedSize()
         }
         .lineLimit(1)
@@ -189,7 +189,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
     @ViewBuilder
     private func lineCounts(_ counts: GitLineCounts?) -> some View {
         if let counts {
-            HStack(spacing: 6) {
+            HStack(spacing: 7) {
                 Text(verbatim: "+\(counts.additions)")
                     .foregroundStyle((counts.additions > 0 ? chrome.success : chrome.faintForeground).swiftUIColor)
                 Text(verbatim: "−\(counts.deletions)")
@@ -210,6 +210,18 @@ public struct ChangesListView<PullRequestRow: View>: View {
         case .renamed: ("R", "Renamed", chrome.accent)
         case .copied: ("C", "Copied", chrome.accent)
         case .unmerged: ("U", "Unmerged", chrome.danger)
+        }
+    }
+}
+
+/// Phosphor's caret-down-fill as the mock draws it: an 8 x 4.4 pt downward triangle.
+private struct Caret: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            path.closeSubpath()
         }
     }
 }
