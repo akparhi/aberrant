@@ -102,15 +102,18 @@ private final class ProjectFiles: ObservableObject {
         self.root = root
         self.git = git
         self.publishCount = publishCount
-        tree = FileTreeModel(root: root)
+        let tree = FileTreeModel(root: root)
+        self.tree = tree
         watch = Task { [weak self] in
             // Watching starts before the first status read, so a change during that read still arrives.
-            let gitDirectories = await Self.gitDirectories(containing: root, git: git)
-            let events = (try? FileWatcher.changes(in: [root] + gitDirectories)) ?? (try? FileWatcher.changes(in: [root]))
+            let gitPaths = await Self.gitPaths(containing: root, git: git)
+            let events = (try? FileWatcher.changes(in: [root] + gitPaths.watched, excluding: gitPaths.excluded))
+                ?? (try? FileWatcher.changes(in: [root]))
             await self?.refresh()
             guard let events else { return }
-            for await _ in events {
+            for await change in events {
                 onDiskChange()
+                await tree.diskChanged(change)
                 await self?.refresh()
             }
         }
@@ -157,13 +160,16 @@ private final class ProjectFiles: ObservableObject {
 
 extension ProjectFiles {
     /// Where staging, commits and checkouts land. A linked worktree keeps its index and HEAD outside the project, and
-    /// a project below the repository root has none of git's files inside it.
-    fileprivate static func gitDirectories(containing root: URL, git: any GitService) async -> [URL] {
-        guard let worktree = try? await git.worktree(containing: root) else { return [] }
-        // yagni: watches all of the git directory when it is the common one, objects included; filter by path if the
-        // refreshes during fetches and gc ever cost.
-        return [worktree.gitDirectory, worktree.commonDirectory?.appendingPathComponent("refs", isDirectory: true)]
-            .compactMap { $0 }
+    /// a project below the repository root has none of git's files inside it. Objects never change the status, and
+    /// fetches and gc write many.
+    fileprivate static func gitPaths(
+        containing root: URL, git: any GitService
+    ) async -> (watched: [URL], excluded: [URL]) {
+        guard let worktree = try? await git.worktree(containing: root) else { return ([], []) }
+        let common = worktree.commonDirectory
+        return ([worktree.gitDirectory, common?.appendingPathComponent("refs", isDirectory: true),
+                 common?.appendingPathComponent("packed-refs", isDirectory: false)].compactMap { $0 },
+                [common?.appendingPathComponent("objects", isDirectory: true)].compactMap { $0 })
     }
 
     /// Git paths are relative to the worktree, and the tree's to the project, which can sit below the worktree root.

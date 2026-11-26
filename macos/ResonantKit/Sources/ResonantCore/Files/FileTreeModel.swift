@@ -17,10 +17,65 @@ public actor FileTreeModel {
         case invalidDirectory(RepoPath)
     }
 
+    /// The listings a disk change may have altered, to be read again if loaded.
+    public enum Stale: Equatable, Sendable {
+        case all
+        /// nil is the project root.
+        case directories(Set<RepoPath?>)
+
+        public func includes(_ directory: RepoPath?) -> Bool {
+            switch self {
+            case .all: true
+            case .directories(let directories): directories.contains(directory)
+            }
+        }
+    }
+
     private let root: URL
+    /// FSEvents reports real paths, which can differ from `root` (`/private/var` for `/var`).
+    private let realRoot: String
+    private var listeners: [UUID: AsyncStream<Stale>.Continuation] = [:]
 
     public init(root: URL) {
         self.root = root
+        realRoot = FileWatcher.realPath(root) ?? root.standardizedFileURL.path
+    }
+
+    /// Emits the listings each later disk change makes stale, until the consuming task is cancelled.
+    public func staleListings() -> AsyncStream<Stale> {
+        let (stream, continuation) = AsyncStream<Stale>.makeStream()
+        let id = UUID()
+        listeners[id] = continuation
+        continuation.onTermination = { [weak self] _ in
+            Task { await self?.removeListener(id) }
+        }
+        return stream
+    }
+
+    /// Tells listeners which listings `change` made stale: each changed path's parent, and the path itself in case it
+    /// was a loaded directory that is gone now. Changes outside the project or under `.git` stale nothing.
+    public func diskChanged(_ change: FileWatcher.Change) {
+        let stale: Stale
+        switch change {
+        case .unknown:
+            stale = .all
+        case .paths(let paths):
+            var directories: Set<RepoPath?> = []
+            for path in paths where path.hasPrefix(realRoot + "/") {
+                let components = path.dropFirst(realRoot.count + 1).split(separator: "/")
+                guard !components.isEmpty, !components.contains(".git") else { continue }
+                directories.insert(RepoPath(rawValue: components.joined(separator: "/")))
+                directories.insert(components.count == 1
+                    ? nil : RepoPath(rawValue: components.dropLast().joined(separator: "/")))
+            }
+            guard !directories.isEmpty else { return }
+            stale = .directories(directories)
+        }
+        for listener in listeners.values { listener.yield(stale) }
+    }
+
+    private func removeListener(_ id: UUID) {
+        listeners[id] = nil
     }
 
     /// Lists immediate children. Pass nil to list the project root.
