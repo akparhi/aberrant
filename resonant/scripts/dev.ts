@@ -2,6 +2,7 @@ import { existsSync, lstatSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { repoRoot, toolEnv, zigCommand } from "./env";
+import { prepareWorktreeBuild, sharedXcodeArgs } from "./worktree";
 
 async function run(command: string[], cwd: string, env = toolEnv) {
   const child = Bun.spawn(command, { cwd, env, stdout: "inherit", stderr: "inherit" });
@@ -15,6 +16,7 @@ async function build(root: string, app: string) {
   const phase = existsSync(app) ? "incremental" : "clean";
   const start = performance.now();
 
+  await prepareWorktreeBuild(root);
   if (lstatSync(framework, { throwIfNoEntry: false })?.isSymbolicLink()) {
     if (!existsSync(framework) || !existsSync(join(root, "zig-out/share/ghostty"))) {
       throw new Error(`Restore the cached GhosttyKit framework and zig-out/share in ${root}.`);
@@ -25,7 +27,7 @@ async function build(root: string, app: string) {
   await run([
     "/usr/bin/xcodebuild", "-project", "Ghostty.xcodeproj", "-scheme", "Ghostty",
     "-configuration", "Debug", "-derivedDataPath", join(macos, "build/DerivedData"),
-    `SYMROOT=${join(macos, "build")}`, "build",
+    ...await sharedXcodeArgs(), `SYMROOT=${join(macos, "build")}`, "build",
   ], macos);
   if (!existsSync(app)) throw new Error(`Build succeeded but ${app} is missing`);
   process.stdout.write(`${phase} build: ${((performance.now() - start) / 1000).toFixed(2)} s\n${app}\n`);
