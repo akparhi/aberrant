@@ -3,7 +3,7 @@ import SwiftUI
 
 extension GalleryScene {
     static let panelBarsScenes: [GalleryScene] = [
-        GalleryScene("panel-bars", size: CGSize(width: 680, height: 168)) { _ in
+        GalleryScene("panel-bars", size: CGSize(width: 680, height: 180)) { _ in
             HStack(alignment: .top, spacing: 16) {
                 PanelBarsFixture(hasSession: true)
                 PanelBarsFixture(hasSession: false)
@@ -36,7 +36,7 @@ private struct PanelBarsFixture: View {
                     .font(.caption)
                     .padding(8)
             }
-            Divider()
+            PanelDivider()
             AreaModeBar(selection: state.panels[project]?.lower ?? .todos,
                         todos: hasSession ? .available(TodoFixtures.published) : .empty) { mode in
                 _ = reduce(&workspace, .setLowerMode(project, mode))

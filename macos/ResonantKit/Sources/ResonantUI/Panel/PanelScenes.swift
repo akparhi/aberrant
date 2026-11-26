@@ -3,7 +3,7 @@ import SwiftUI
 
 extension GalleryScene {
     static let panelContainerScenes: [GalleryScene] = [
-        GalleryScene("panel", size: CGSize(width: 1444, height: 450)) { _ in
+        GalleryScene("panel", size: CGSize(width: 1672, height: 948)) { _ in
             PanelGallery()
         },
     ]
@@ -14,18 +14,25 @@ private struct PanelGallery: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            sample("35% upper", split: 0.35)
-            sample("60% upper", split: 0.60)
-            sample("75% upper", split: 0.75)
-            sample("Upper collapsed", split: 0.60, collapsed: [.upper])
-            sample("Lower collapsed", split: 0.60, collapsed: [.lower])
+            sample("PRs and Todos", upper: .pullRequests, lower: .todos)
+            sample("Files and Notes", upper: .files, lower: .notes)
+            sample("Lower collapsed", upper: .pullRequests, lower: .todos, collapsed: [.lower])
+            sample("Upper collapsed", upper: .files, lower: .todos, collapsed: [.upper])
+            sample("35% upper", upper: .changes, lower: .notes, split: 0.35)
         }
         .padding(12)
         .background(chrome.raised.swiftUIColor)
     }
 
-    private func sample(_ label: String, split: Double, collapsed: Set<PanelArea> = []) -> some View {
-        PanelGallerySample(label: label, state: PanelState(isOpen: true, collapsed: collapsed, split: split, width: 274))
+    /// The mocks' split: a 490 pt upper area over a 900 pt panel with a 7 pt divider.
+    private static let mockSplit = 490.0 / 893
+
+    private func sample(
+        _ label: String, upper: UpperMode, lower: LowerMode, split: Double = mockSplit, collapsed: Set<PanelArea> = []
+    ) -> some View {
+        PanelGallerySample(label: label, state: PanelState(
+            isOpen: true, upper: upper, lower: lower, collapsed: collapsed, split: split, width: 320
+        ))
     }
 }
 
@@ -37,6 +44,7 @@ private struct PanelGallerySample: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label)
+                .frame(height: 16)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(chrome.foreground.swiftUIColor)
             RightPanelView(
@@ -45,8 +53,8 @@ private struct PanelGallerySample: View {
                 onCollapseChange: setCollapsed,
                 upper: { collapsed in
                     VStack(alignment: .leading, spacing: 0) {
-                        AreaModeBar(options: [(.files, "Files", nil), (.changes, "Changes", "2"),
-                                               (.pullRequests, "PRs", "1")], selection: state.upper)
+                        AreaModeBar(options: [(.files, "Files", nil), (.changes, "Changes", "6"),
+                                               (.pullRequests, "PRs", "2")], selection: state.upper)
                         PanelLoader(isCollapsed: collapsed) {
                             rows(["Package.swift", "Sources/Panel.swift", "Tests/PanelTests.swift"])
                         }
@@ -54,13 +62,14 @@ private struct PanelGallerySample: View {
                 },
                 lower: { collapsed in
                     VStack(alignment: .leading, spacing: 0) {
-                        AreaModeBar(options: [(.todos, "Todos", "1/3"), (.notes, "Notes", nil)], selection: state.lower)
+                        AreaModeBar(options: [(.todos, "Todos", "3 / 6"), (.notes, "Notes", nil)], selection: state.lower)
                         PanelLoader(isCollapsed: collapsed) {
                             rows(["Review layout", "Verify both themes", "Check keyboard resizing"])
                         }
                     }
                 }
             )
+            .frame(height: 900)
         }
     }
 

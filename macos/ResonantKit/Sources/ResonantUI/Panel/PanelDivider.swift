@@ -2,6 +2,8 @@ import ResonantCore
 import SwiftUI
 
 public struct PanelDivider: View {
+    static let height: CGFloat = 7
+
     private let split: Double
     private let onAdjust: ((Double) -> Void)?
     @Environment(\.chromeTheme) private var chrome
@@ -20,13 +22,7 @@ public struct PanelDivider: View {
 
     public var body: some View {
         if let onAdjust {
-            let active = hovered || focused
-            Color.clear
-                .overlay {
-                    Rectangle()
-                        .fill((active ? chrome.accent : chrome.border).swiftUIColor)
-                        .frame(height: focused ? 2 : 1)
-                }
+            bar(active: hovered || focused)
                 .contentShape(Rectangle())
                 .modifier(PanelResizePointer())
                 .onHover { hovered = $0 }
@@ -49,8 +45,18 @@ public struct PanelDivider: View {
                     }
                 }
         } else {
-            Rectangle().fill(chrome.border.swiftUIColor).frame(height: 1)
+            bar(active: false)
         }
+    }
+
+    private func bar(active: Bool) -> some View {
+        chrome.background.swiftUIColor
+            .overlay(alignment: .top) { chrome.border.swiftUIColor.frame(height: 1) }
+            .overlay(alignment: .bottom) { chrome.border.swiftUIColor.frame(height: 1) }
+            .overlay {
+                Capsule().fill((active ? chrome.accent : chrome.raised).swiftUIColor).frame(width: 28, height: 3)
+            }
+            .frame(height: Self.height)
     }
 }
 
