@@ -28,12 +28,7 @@ public struct SessionIcon: View {
                 startPoint: .top, endPoint: .bottom
             ), size: 14)
         default:
-            Image(systemName: SymbolAllowlist.terminal)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 13, height: 13)
-                .frame(width: 14, height: 14)
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            brand("SessionShell", ink: chrome.mutedForeground.swiftUIColor, size: 14)
         }
     }
 

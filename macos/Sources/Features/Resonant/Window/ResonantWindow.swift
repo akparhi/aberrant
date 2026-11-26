@@ -6,10 +6,16 @@ import AppKit
 final class ResonantWindow: NSWindow {
     static let titleRowHeight: CGFloat = 38
 
-    /// Horizontal centers of the traffic lights, in points from the window's left edge.
-    private static let trafficLights: [(NSWindow.ButtonType, CGFloat)] = [
-        (.closeButton, 26), (.miniaturizeButton, 46), (.zoomButton, 66),
-    ]
+    private static let trafficLights: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+    private static let trafficLightPitch: CGFloat = 20
+    /// The close button's center in points from the window's left edge: beside the full sidebar (z7betm) and
+    /// inside the 72 pt rail (Ix2xk).
+    private static let firstCenterX: (sidebar: CGFloat, rail: CGFloat) = (26, 18)
+
+    /// Follows the workspace state, which the window cannot observe itself.
+    var isSidebarCollapsed = false {
+        didSet { if isSidebarCollapsed != oldValue { placeTrafficLights() } }
+    }
 
     /// The mock's lights are 12 pt; AppKit's are 14 pt. A 12 pt frame over native-size bounds scales AppKit's own
     /// drawing, so hover glyphs, Option-zoom, the fullscreen menu and the inactive and disabled looks stay native.
@@ -50,8 +56,10 @@ final class ResonantWindow: NSWindow {
               let nativeSize = nativeTrafficLightSize else { return }
 
         let diameter = Self.trafficLightDiameter
-        for (type, centerX) in Self.trafficLights {
+        let firstCenterX = isSidebarCollapsed ? Self.firstCenterX.rail : Self.firstCenterX.sidebar
+        for (index, type) in Self.trafficLights.enumerated() {
             guard let button = standardWindowButton(type) else { continue }
+            let centerX = firstCenterX + CGFloat(index) * Self.trafficLightPitch
             let center = titlebar.convert(NSPoint(x: centerX, y: frame.height - Self.titleRowHeight / 2), from: nil)
             let target = NSRect(
                 x: (center.x - diameter / 2).rounded(),
