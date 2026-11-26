@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 import { builtApp } from "../scripts/launch";
@@ -141,11 +142,7 @@ async function firstLaunch() {
   const home = mkdtempSync("/tmp/rsn-first-");
   let child: ReturnType<typeof Bun.spawn> | undefined;
   try {
-    const env = {
-      ...toolEnv, RESONANT_HOME: home, XDG_CONFIG_HOME: join(home, "config"), XDG_DATA_HOME: join(home, "data"),
-      XDG_STATE_HOME: join(home, "state"), XDG_CACHE_HOME: join(home, "cache"), CFFIXED_USER_HOME: join(home, "user"),
-      LLVM_PROFILE_FILE: join(home, "%p.profraw"), GHOSTTY_CONFIG_PATH: undefined, RESONANT_HARNESS_TOKEN: undefined,
-    };
+    const env = appEnv(home);
     const settings = join(home, "config/config");
     child = Bun.spawn([executable], { cwd: home, env, stdout: "ignore", stderr: "ignore" });
     await until(() => existsSync(settings), Boolean, "the first launch to write the resonant config", 30_000);

@@ -10,6 +10,7 @@ import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
 import { holdUiLock } from "../scripts/ui-lock";
@@ -193,18 +194,7 @@ async function control(socketPath: string, inspect: (call: Call) => Promise<void
 
 /** Launches the app on `home`, brings it forward, runs `inspect`, then quits it through NSApp.terminate. */
 async function launch(home: string, probePath: string, inspect: (call: Call, probe: Probe) => Promise<void>) {
-  const env: Record<string, string | undefined> = {
-    ...toolEnv,
-    RESONANT_HOME: home,
-    RESONANT_HARNESS_TOKEN: token,
-    XDG_CONFIG_HOME: join(home, "config"),
-    XDG_DATA_HOME: join(home, "data"),
-    XDG_STATE_HOME: join(home, "state"),
-    XDG_CACHE_HOME: join(home, "cache"),
-    CFFIXED_USER_HOME: join(home, "user"),
-    LLVM_PROFILE_FILE: join(home, "%p.profraw"),
-    GHOSTTY_CONFIG_PATH: undefined,
-  };
+  const env = appEnv(home, { token });
   const child = Bun.spawn([join(app, "Contents/MacOS/ghostty")], { cwd: home, env, stdout: "ignore", stderr: "ignore" });
   const probe: Probe = (...args) => {
     const result = Bun.spawnSync([probePath, String(args[0]), String(child.pid), ...args.slice(1).map(String)]);

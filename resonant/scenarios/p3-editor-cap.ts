@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
 import { holdUiLock } from "../scripts/ui-lock";
@@ -124,18 +125,7 @@ async function control(socketPath: string, inspect: (call: Call) => Promise<void
 
 /** Launches the app on `home`, runs `inspect`, then kills it, so the relaunch sees only what was saved as it went. */
 async function launch(home: string, inspect: (call: Call, window: number) => Promise<void>) {
-  const env: Record<string, string | undefined> = {
-    ...toolEnv,
-    RESONANT_HOME: home,
-    RESONANT_HARNESS_TOKEN: token,
-    GHOSTTY_CONFIG_PATH: undefined,
-    XDG_CONFIG_HOME: join(home, "config"),
-    XDG_DATA_HOME: join(home, "data"),
-    XDG_STATE_HOME: join(home, "state"),
-    XDG_CACHE_HOME: join(home, "cache"),
-    CFFIXED_USER_HOME: join(home, "user"),
-    LLVM_PROFILE_FILE: join(home, "%p.profraw"),
-  };
+  const env = appEnv(home, { token });
   const previous = frontmostPid();
   const child = Bun.spawn([join(app, "Contents/MacOS/ghostty")], { cwd: home, env, stdout: "ignore", stderr: "ignore" });
   try {

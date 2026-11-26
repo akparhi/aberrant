@@ -1,6 +1,7 @@
 // ui: background
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 import { builtApp } from "../scripts/launch";
@@ -40,8 +41,7 @@ function validates(theme: string) {
     mkdirSync(join(home, "config/ghostty"), { recursive: true });
     writeFileSync(config, `theme = ${theme}\n`);
     const result = Bun.spawnSync([join(app, "Contents/MacOS/ghostty"), "+validate-config", `--config-file=${config}`], {
-      env: { ...toolEnv, XDG_CONFIG_HOME: join(home, "config"), CFFIXED_USER_HOME: join(home, "user"),
-        LLVM_PROFILE_FILE: join(home, "%p.profraw") },
+      env: appEnv(home, { resonantHome: false }),
     });
     return result.exitCode === 0;
   } finally {

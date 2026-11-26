@@ -1,6 +1,7 @@
 // ui: focus
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 import { builtApp } from "../scripts/launch";
@@ -152,8 +153,7 @@ const userConfigMarkers = [
 /** Headless control: Ghostty's CLI does read the planted files with the harness's environment. */
 function defaultLookupReads(home: string) {
   const result = Bun.spawnSync([join(builtApp(repoRoot, "Debug"), "Contents/MacOS/ghostty"), "+show-config"], {
-    env: { ...toolEnv, XDG_CONFIG_HOME: join(home, "config"), CFFIXED_USER_HOME: join(home, "user"),
-      LLVM_PROFILE_FILE: join(home, "%p.profraw") },
+    env: appEnv(home, { resonantHome: false }),
   });
   const shown = result.stdout.toString();
   return userConfigMarkers.every(({ line }) => shown.includes(line.split("=").at(-1)!));
