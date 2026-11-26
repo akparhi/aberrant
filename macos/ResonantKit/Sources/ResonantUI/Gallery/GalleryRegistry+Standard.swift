@@ -48,5 +48,6 @@ extension GalleryRegistry {
         + GalleryScene.mockScenes
         + GalleryScene.editorScenes
         + GalleryScene.emptyProjectScenes
+        + GalleryScene.colorSwatchScenes
     )
 }
