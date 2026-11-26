@@ -235,7 +235,7 @@ private struct ChangesArea: View {
             context.controls.panelHeaderRow()
             PanelLoader(isCollapsed: context.isCollapsed) {
                 if let files {
-                    ChangesBody(store: store, files: files, staging: files.staging, project: context.project)
+                    ChangesBody(store: store, files: files, project: context.project, staging: files.staging)
                 }
             }
         }
