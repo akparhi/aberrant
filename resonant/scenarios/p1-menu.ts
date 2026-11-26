@@ -2,9 +2,12 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
+import { builtApp } from "../scripts/launch";
 
 // Reads the menu bar through accessibility, then writes resonant.json, adds a Ghostty keybind on ⌥⌘K and reloads
 // with SIGUSR2, because the harness cannot place resonant.json before launch.
+// The same reload plants keybinds on the launchers' shortcuts in the two files Ghostty's own lookup reads, inside the
+// isolated home. The app must not read them, so a collision on ⇧⌘C or ⇧⌘X would mean the user's config leaks in.
 
 const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 
@@ -138,6 +141,22 @@ async function menuLog(pid: number, wanted: string[]) {
   return messages;
 }
 
+/** Files Ghostty's default lookup reads on macOS, relative to the harness's isolated home. */
+const userConfigMarkers = [
+  { file: "user/Library/Application Support/com.mitchellh.ghostty/config.ghostty", line: "keybind = shift+super+c=text:app-support-marker" },
+  { file: "config/ghostty/config", line: "keybind = shift+super+x=text:legacy-xdg-marker" },
+];
+
+/** Headless control: Ghostty's CLI does read the planted files with the harness's environment. */
+function defaultLookupReads(home: string) {
+  const result = Bun.spawnSync([join(builtApp(repoRoot, "Debug"), "Contents/MacOS/ghostty"), "+show-config"], {
+    env: { ...toolEnv, XDG_CONFIG_HOME: join(home, "config"), CFFIXED_USER_HOME: join(home, "user"),
+      LLVM_PROFILE_FILE: join(home, "%p.profraw") },
+  });
+  const shown = result.stdout.toString();
+  return userConfigMarkers.every(({ line }) => shown.includes(line.split("=").at(-1)!));
+}
+
 const collision = (id: string, binding: string, glyphs: string) =>
   `${id}: ${binding} (${glyphs}) is also a Ghostty keybind`;
 
@@ -148,16 +167,20 @@ async function main() {
     await withInstance({}, async instance => {
       const results: boolean[] = [];
 
-      // Ghostty's File > Split Down keeps ⇧⌘D; AX shows a duplicate key equivalent only on the first item.
       const initial = await waitForMenuBar(probe, instance.pid, bar => Object.keys(bar.Workspace ?? {}).length > 0);
-      results.push(checkKeys("defaults, no resonant.json", initial.Workspace, expectedMenu([], { "Show Changes": "" })));
-      results.push(check(initial.File?.["Split Down"] === "⇧⌘D", "Ghostty's Split Down holds ⇧⌘D, shadowing Show Changes"));
+      results.push(checkKeys("defaults, no resonant.json", initial.Workspace, expectedMenu([], {})));
+      results.push(check(initial.File?.["Split Down"] !== "⇧⌘D", "defaults.ghostty frees ⇧⌘D from Ghostty's Split Down"));
 
       writeFileSync(join(instance.home, "config/resonant.json"), JSON.stringify({
         launchers: [{ name: "Claude", run: "claude" }, { name: "Codex", run: "codex" }],
         shortcuts: { showFiles: "shift+super+y", showChanges: "", nextTab: "alt+super+n", noSuchCommand: "shift+super+q" },
       }, null, 2));
       appendFileSync(join(instance.home, "config/ghostty/config.ghostty"), "keybind = alt+super+k=toggle_command_palette\n");
+      for (const { file, line } of userConfigMarkers) {
+        mkdirSync(join(instance.home, file, ".."), { recursive: true });
+        writeFileSync(join(instance.home, file), `${line}\n`);
+      }
+      results.push(check(defaultLookupReads(instance.home), "Ghostty's default lookup reads both planted user config files"));
       process.kill(instance.pid, "SIGUSR2");
 
       const reloaded = await waitForMenuBar(probe, instance.pid, bar => "Launch Codex" in (bar.Workspace ?? {}));
@@ -165,16 +188,17 @@ async function main() {
         expectedMenu(["Claude", "Codex"], { "Show Files": "⇧⌘Y", "Show Changes": "", "Next Tab": "⌥⌘N" })));
 
       const wanted = [
-        collision("showChanges", "shift+super+d", "⇧⌘D"),
-        collision("selectProject.1", "super+1", "⌘1"),
         collision("cycleTheme", "alt+super+k", "⌥⌘K"),
         "unknown command \"noSuchCommand\"",
       ];
       const messages = await menuLog(instance.pid, wanted);
       for (const text of wanted) results.push(check(messages.some(message => message.includes(text)), `log resonant/menu: ${text}`));
       const reload = messages.findLastIndex(message => message.includes("noSuchCommand"));
-      results.push(check(!messages.slice(0, reload).some(message => message.includes("cycleTheme")),
-        "⌥⌘K is reported only after the Ghostty keybind is added"));
+      const collisions = messages.filter(message => message.includes("is also a Ghostty keybind"));
+      results.push(check(!messages.slice(0, reload).some(message => message.includes("is also a Ghostty keybind")),
+        "no Ghostty collision at launch, ⌥⌘K reported only after the keybind is added"));
+      results.push(check(collisions.every(message => message.includes("cycleTheme:")),
+        `no other collision after reload, so no planted user config was read (${collisions.length} reported, all cycleTheme)`));
 
       const captures = join(repoRoot, ".tmp/verify/p1-12");
       mkdirSync(captures, { recursive: true });
