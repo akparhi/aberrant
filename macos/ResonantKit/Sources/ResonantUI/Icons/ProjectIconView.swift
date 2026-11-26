@@ -14,13 +14,18 @@ public struct ProjectIconView: View {
     public var body: some View {
         Group {
             if let image {
-                image.resizable().scaledToFit()
+                image.renderingMode(.original).resizable().scaledToFit()
             } else {
-                Text(project.name.prefix(1).uppercased()).font(.caption)
+                Text(project.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1).uppercased())
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .foregroundStyle(chrome.surface.swiftUIColor)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(chrome.accent.swiftUIColor)
             }
         }
         .frame(width: 18, height: 18)
-        .background(chrome.raised.swiftUIColor, in: IconMask())
         .clipShape(IconMask())
         .accessibilityHidden(true)
     }
