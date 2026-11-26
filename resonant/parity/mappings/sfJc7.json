@@ -1,0 +1,24 @@
+{
+ "frame": "sfJc7",
+ "scene": "panel-mock",
+ "theme": "oldest-house",
+ "origin": "KmCok",
+ "nodes": {
+  "qsIh9/UKxSk": { "label": "Files", "role": "AXStaticText" },
+  "qsIh9/Nvczn": { "label": "Changes", "role": "AXStaticText" },
+  "qsIh9/lNIk8": { "label": "6", "role": "AXStaticText" },
+  "qsIh9/Ww651": { "label": "PRs", "role": "AXStaticText" },
+  "qsIh9/GOc59": { "label": "2", "role": "AXStaticText" },
+  "Yuf8C": { "label": "Collapse upper panel" },
+  "fn7RF": { "label": "Panel divider" },
+  "Grhtv/i4I1i": { "label": "Todos", "role": "AXStaticText" },
+  "Grhtv/QPOL3": { "label": "3 / 6", "role": "AXStaticText" },
+  "Grhtv/dEOGo": { "label": "Notes", "role": "AXStaticText" },
+  "eVd8Z": { "label": "Collapse lower panel" }
+ },
+ "ignore": {
+  "HDbzB": "PR list content belongs to MP-10; panel-mock leaves the upper area empty",
+  "N3FQG": "Todos body belongs to MP-13; panel-mock leaves the lower area empty"
+ },
+ "regions": ["VnixY", "fn7RF", "B1j7I"]
+}

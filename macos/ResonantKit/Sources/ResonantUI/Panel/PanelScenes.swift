@@ -6,7 +6,32 @@ extension GalleryScene {
         GalleryScene("panel", size: CGSize(width: 1672, height: 948)) { _ in
             PanelGallery()
         },
+        GalleryScene("panel-mock", size: CGSize(width: 320, height: 900)) { _ in
+            PanelMock()
+        },
     ]
+}
+
+/// Frame sfJc7's right panel with the area contents left out: PRs over Todos, a 450 pt upper area.
+private struct PanelMock: View {
+    var body: some View {
+        RightPanelView(
+            state: PanelState(isOpen: true, upper: .pullRequests, lower: .todos, split: 450.0 / 893, width: 320),
+            onSplitChange: { _ in },
+            onCollapseChange: { _, _ in },
+            upper: { _ in
+                AreaModeBar<UpperMode>(
+                    options: [(.files, "Files", nil), (.changes, "Changes", "6"), (.pullRequests, "PRs", "2")],
+                    selection: .pullRequests
+                )
+                .panelHeaderRow()
+            },
+            lower: { _ in
+                AreaModeBar<LowerMode>(options: [(.todos, "Todos", "3 / 6"), (.notes, "Notes", nil)], selection: .todos)
+                    .panelHeaderRow()
+            }
+        )
+    }
 }
 
 private struct PanelGallery: View {
@@ -55,6 +80,7 @@ private struct PanelGallerySample: View {
                     VStack(alignment: .leading, spacing: 0) {
                         AreaModeBar(options: [(.files, "Files", nil), (.changes, "Changes", "6"),
                                                (.pullRequests, "PRs", "2")], selection: state.upper)
+                            .panelHeaderRow()
                         PanelLoader(isCollapsed: collapsed) {
                             rows(["Package.swift", "Sources/Panel.swift", "Tests/PanelTests.swift"])
                         }
@@ -63,6 +89,7 @@ private struct PanelGallerySample: View {
                 lower: { collapsed in
                     VStack(alignment: .leading, spacing: 0) {
                         AreaModeBar(options: [(.todos, "Todos", "3 / 6"), (.notes, "Notes", nil)], selection: state.lower)
+                            .panelHeaderRow()
                         PanelLoader(isCollapsed: collapsed) {
                             rows(["Review layout", "Verify both themes", "Check keyboard resizing"])
                         }

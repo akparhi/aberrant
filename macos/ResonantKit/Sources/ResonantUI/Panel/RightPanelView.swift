@@ -83,7 +83,7 @@ public struct RightPanelView<Upper: View, Lower: View>: View {
                     } label: {
                         Caret()
                             .fill(chrome.mutedForeground.swiftUIColor)
-                            .frame(width: 7.5, height: 3.75)
+                            .frame(width: 8, height: 4.4)
                             .rotationEffect(.degrees(collapsed ? -90 : 0))
                             .frame(width: 22, height: 22)
                             .contentShape(Rectangle())
@@ -99,7 +99,7 @@ public struct RightPanelView<Upper: View, Lower: View>: View {
     }
 }
 
-/// Phosphor's caret-down-fill as the mocks draw it: a 7.5 x 3.75 pt downward triangle.
+/// Phosphor's caret-down-fill as the mocks draw it: an 8 x 4.4 pt downward triangle.
 private struct Caret: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in

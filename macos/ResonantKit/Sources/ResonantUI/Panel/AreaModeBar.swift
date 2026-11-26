@@ -25,8 +25,7 @@ extension LowerMode: PanelMode {
     }
 }
 
-/// An area's 38 pt header row: the segmented control, with room on the trailing edge for the collapse button
-/// `RightPanelView` overlays.
+/// An area's segmented control. Place it in the area's header row with `panelHeaderRow()`.
 public struct AreaModeBar<Mode: PanelMode>: View {
     public typealias Option = (mode: Mode, label: String, count: String?)
 
@@ -63,9 +62,6 @@ public struct AreaModeBar<Mode: PanelMode>: View {
             RoundedRectangle(cornerRadius: 7).strokeBorder(chrome.border.swiftUIColor)
                 .allowsHitTesting(false)
         }
-        .padding(.leading, 12)
-        .padding(.trailing, PanelHeader.trailingInset)
-        .frame(height: PanelHeader.height)
     }
 
     private func segment(_ option: Option) -> some View {
@@ -109,6 +105,15 @@ enum PanelHeader {
     static let trailingInset: CGFloat = 42
 }
 
+extension View {
+    /// Lays the view out as an area's 38 pt header row, leaving room for the collapse button `RightPanelView` overlays.
+    public func panelHeaderRow() -> some View {
+        padding(.leading, 12)
+            .padding(.trailing, PanelHeader.trailingInset)
+            .frame(height: PanelHeader.height)
+    }
+}
+
 extension AreaModeBar where Mode == UpperMode {
     public init(
         workspace: WorkspaceState, project: ProjectID, changedFileCount: Int?, onSelect: @escaping (UpperMode) -> Void
@@ -138,7 +143,7 @@ extension AreaModeBar where Mode == LowerMode {
     public init(selection: LowerMode, todos: TodoSourceState, onSelect: @escaping (LowerMode) -> Void) {
         let count: String?
         if case .available(let list) = todos {
-            count = "\(list.items.count { $0.status == .completed }) / \(list.items.count)"
+            count = "\(list.items.count { $0.status != .pending }) / \(list.items.count)"
         } else {
             count = nil
         }

@@ -31,6 +31,7 @@ private struct PanelBarsFixture: View {
             AreaModeBar(workspace: state, project: project, changedFileCount: changedFileCount) { mode in
                 _ = reduce(&workspace, .setUpperMode(project, mode))
             }
+            .panelHeaderRow()
             PanelLoader(isCollapsed: !hasSession) {
                 Text("Upper area content")
                     .font(.caption)
@@ -41,6 +42,7 @@ private struct PanelBarsFixture: View {
                         todos: hasSession ? .available(TodoFixtures.published) : .empty) { mode in
                 _ = reduce(&workspace, .setLowerMode(project, mode))
             }
+            .panelHeaderRow()
         }
         .background(chrome.surface.swiftUIColor)
     }

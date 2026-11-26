@@ -50,9 +50,10 @@ public struct PanelDivider: View {
     }
 
     private func bar(active: Bool) -> some View {
+        // The mocks centre each 1 pt rule on the divider's edge, so half of it overlaps the area beside it.
         chrome.background.swiftUIColor
-            .overlay(alignment: .top) { chrome.border.swiftUIColor.frame(height: 1) }
-            .overlay(alignment: .bottom) { chrome.border.swiftUIColor.frame(height: 1) }
+            .overlay(alignment: .top) { chrome.border.swiftUIColor.frame(height: 1).offset(y: -0.5) }
+            .overlay(alignment: .bottom) { chrome.border.swiftUIColor.frame(height: 1).offset(y: 0.5) }
             .overlay {
                 Capsule().fill((active ? chrome.accent : chrome.raised).swiftUIColor).frame(width: 28, height: 3)
             }
