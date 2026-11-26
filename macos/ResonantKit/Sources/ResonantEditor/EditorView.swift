@@ -6,11 +6,21 @@ private struct EditorChromeKey: EnvironmentKey {
     static let defaultValue: ChromeTheme? = nil
 }
 
+private struct EditorFontsKey: EnvironmentKey {
+    static let defaultValue = EditorFonts.systemMono
+}
+
 public extension EnvironmentValues {
     /// Colors the gutter like the surrounding chrome; nil derives it from the syntax theme.
     var editorChrome: ChromeTheme? {
         get { self[EditorChromeKey.self] }
         set { self[EditorChromeKey.self] = newValue }
+    }
+
+    /// The code and line-number fonts; the host passes the bundled mock fonts, which this target cannot load itself.
+    var editorFonts: EditorFonts {
+        get { self[EditorFontsKey.self] }
+        set { self[EditorFontsKey.self] = newValue }
     }
 }
 
@@ -18,6 +28,7 @@ public struct EditorView: EditorInterface {
     @Binding private var text: String
     @Binding private var viewState: EditorViewState
     @Environment(\.editorChrome) private var chrome
+    @Environment(\.editorFonts) private var fonts
     private let theme: SyntaxTheme
     private let fileExtension: String?
 
@@ -34,27 +45,41 @@ public struct EditorView: EditorInterface {
     }
 
     public var body: some View {
-        EditorSurface(text: $text, viewState: $viewState, theme: theme, chrome: chrome, fileExtension: fileExtension)
+        EditorSurface(text: $text, viewState: $viewState, theme: theme, chrome: chrome, fonts: fonts,
+                      fileExtension: fileExtension)
     }
 }
 
-@MainActor
+// NSFont is immutable, so sharing one across actors is safe.
+public struct EditorFonts: Equatable, @unchecked Sendable {
+    public let text: NSFont
+    public let gutter: NSFont
+
+    public init(text: NSFont, gutter: NSFont) {
+        self.text = text
+        self.gutter = gutter
+    }
+
+    static let systemMono = EditorFonts(
+        text: .monospacedSystemFont(ofSize: 13, weight: .regular), gutter: .monospacedSystemFont(ofSize: 12, weight: .regular)
+    )
+
+    /// TextKit 2 sits glyphs on the bottom of a fixed-height line and ignores the height once a baseline offset
+    /// is set, so the text container moves up by this much and rows are drawn back down to center the glyphs.
+    var glyphLift: CGFloat { (EditorMetrics.lineHeight - (text.ascender - text.descender)) / 2 }
+
+    var attributes: [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.minimumLineHeight = EditorMetrics.lineHeight
+        paragraph.maximumLineHeight = EditorMetrics.lineHeight
+        return [.font: text, .paragraphStyle: paragraph]
+    }
+}
+
 enum EditorMetrics {
     static let lineHeight: CGFloat = 21
     static let topInset: CGFloat = 8
     static let codeInset: CGFloat = 12
-    // yagni: system mono until MP-15 bundles the mock's JetBrains Mono.
-    static let textFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-    static let gutterFont = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-    /// TextKit 2 sits glyphs on the bottom of a fixed-height line and ignores the height once a baseline offset
-    /// is set, so the text container moves up by this much and rows are drawn back down to center the glyphs.
-    static let glyphLift = (lineHeight - (textFont.ascender - textFont.descender)) / 2
-    static let attributes: [NSAttributedString.Key: Any] = {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.minimumLineHeight = lineHeight
-        paragraph.maximumLineHeight = lineHeight
-        return [.font: textFont, .paragraphStyle: paragraph]
-    }()
 }
 
 struct EditorSurface: NSViewRepresentable {
@@ -62,6 +87,7 @@ struct EditorSurface: NSViewRepresentable {
     let viewState: Binding<EditorViewState>
     let theme: SyntaxTheme
     let chrome: ChromeTheme?
+    let fonts: EditorFonts
     let fileExtension: String?
 
     func makeCoordinator() -> Coordinator { Coordinator(highlighter: fileExtension.flatMap(Highlighter.init)) }
@@ -84,16 +110,13 @@ struct EditorSurface: NSViewRepresentable {
         editor.autoresizingMask = .width
         editor.textContainer?.widthTracksTextView = true
         editor.textContainer?.lineFragmentPadding = 0
-        editor.textContainerInset = NSSize(width: EditorGutter.width + EditorMetrics.codeInset,
-                                           height: EditorMetrics.topInset - EditorMetrics.glyphLift)
-        editor.font = EditorMetrics.textFont
         scroll.documentView = editor
         context.coordinator.connect(editor, to: scroll)
         return scroll
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        context.coordinator.update(text: text, state: viewState, theme: theme, chrome: chrome)
+        context.coordinator.update(text: text, state: viewState, theme: theme, chrome: chrome, fonts: fonts)
     }
 
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
@@ -115,7 +138,8 @@ final class EditorTextView: NSTextView {
     private var gutterColor = NSColor.secondaryLabelColor
     private var activeGutterColor = NSColor.labelColor
     private var activeLineColor = NSColor.clear
-    private(set) var baseAttributes = EditorMetrics.attributes
+    private var fonts = EditorFonts.systemMono
+    private(set) var baseAttributes: [NSAttributedString.Key: Any] = [:]
 
     override func didChangeText() {
         gutter.update(string)
@@ -141,7 +165,7 @@ final class EditorTextView: NSTextView {
         let selectedLine = gutter.line(containing: selectedRange().location)
         let origin = textContainerOrigin
         manager.enumerateTextLayoutFragments(from: viewport.location, options: [.ensuresExtraLineFragment]) { fragment in
-            let frame = fragment.layoutFragmentFrame.offsetBy(dx: origin.x, dy: origin.y + EditorMetrics.glyphLift)
+            let frame = fragment.layoutFragmentFrame.offsetBy(dx: origin.x, dy: origin.y + fonts.glyphLift)
             if frame.minY >= rect.maxY { return false }
             if frame.maxY <= rect.minY { return true }
             let offset = manager.offset(from: manager.documentRange.location, to: fragment.rangeInElement.location)
@@ -151,34 +175,38 @@ final class EditorTextView: NSTextView {
             }
             var firstRow = frame
             firstRow.size.height = fragment.textLineFragments.first?.typographicBounds.height ?? frame.height
-            gutter.draw(line, trailing: numberEdge, row: firstRow, font: EditorMetrics.gutterFont,
+            gutter.draw(line, trailing: numberEdge, row: firstRow, font: fonts.gutter,
                         color: line == selectedLine ? activeGutterColor : gutterColor)
             if let extra = fragment.textLineFragments.last, extra.characterRange.length == 0, line < gutter.lineCount {
                 let frame = extra.typographicBounds.offsetBy(dx: frame.minX, dy: frame.minY)
                 if line + 1 == selectedLine {
                     CurrentLine.draw(in: rect, fragment: frame, color: activeLineColor)
                 }
-                gutter.draw(line + 1, trailing: numberEdge, row: frame, font: EditorMetrics.gutterFont,
+                gutter.draw(line + 1, trailing: numberEdge, row: frame, font: fonts.gutter,
                             color: line + 1 == selectedLine ? activeGutterColor : gutterColor)
             }
             return true
         }
     }
 
-    func apply(_ theme: SyntaxTheme, chrome: ChromeTheme?) {
+    func apply(_ theme: SyntaxTheme, chrome: ChromeTheme?, fonts: EditorFonts) {
+        self.fonts = fonts
+        font = fonts.text
+        textContainerInset = NSSize(width: EditorGutter.width + EditorMetrics.codeInset,
+                                    height: EditorMetrics.topInset - fonts.glyphLift)
         let foreground = NSColor(theme.foreground)
         backgroundColor = NSColor(theme.background)
         textColor = foreground
         insertionPointColor = foreground
-        baseAttributes = EditorMetrics.attributes.merging([.foregroundColor: foreground]) { $1 }
+        baseAttributes = fonts.attributes.merging([.foregroundColor: foreground]) { $1 }
         typingAttributes = baseAttributes
         let derivedNumbers = foreground.blended(withFraction: 0.42, of: backgroundColor) ?? foreground
         gutterBackground = chrome.map { NSColor($0.surface) } ?? backgroundColor
         gutterBorder = chrome.map { NSColor($0.border) } ?? derivedNumbers.withAlphaComponent(0.12)
-        gutterColor = chrome.map { NSColor($0.mutedForeground) } ?? derivedNumbers
-        activeGutterColor = chrome.map { NSColor($0.foreground) } ?? foreground
-        activeLineColor = NSColor(theme.background, mixedWith: theme.foreground, by: 0.02)
-        selectedTextAttributes = [.backgroundColor: foreground.withAlphaComponent(0.22)]
+        gutterColor = chrome.map { NSColor($0.faintForeground) } ?? derivedNumbers
+        activeGutterColor = chrome.map { NSColor($0.strongForeground) } ?? foreground
+        activeLineColor = chrome.map { NSColor($0.hover) } ?? NSColor(theme.background, mixedWith: theme.foreground, by: 0.02)
+        selectedTextAttributes = [.backgroundColor: chrome.map { NSColor($0.textSelection) } ?? foreground.withAlphaComponent(0.22)]
         needsDisplay = true
     }
 }

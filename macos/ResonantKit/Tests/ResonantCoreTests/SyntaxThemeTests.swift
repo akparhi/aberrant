@@ -3,10 +3,11 @@ import Testing
 
 struct SyntaxThemeTests {
     private static let tokens: [SyntaxTheme.Token] = [
-        .plain, .keyword, .string, .number, .comment, .type, .function, .variable, .constant, .operatorSymbol, .punctuation,
+        .plain, .keyword, .string, .number, .comment, .type, .function, .variable, .member, .constant, .operatorSymbol,
+        .punctuation,
     ]
 
-    @Test(arguments: palettes)
+    @Test(arguments: palettes.filter { !$0.isMocked })
     func everyTokenIsReadableOnTheBackground(_ fixture: Fixture) throws {
         let palette = try fixture.palette()
         let theme = deriveSyntax(from: palette)
@@ -23,6 +24,28 @@ struct SyntaxThemeTests {
 
         #expect(theme[.comment] != theme[.plain])
         #expect(theme[.keyword] != theme[.string])
+    }
+
+    @Test func mockedThemeUsesTheMockColorsExactly() throws {
+        let fixture = try #require(Self.palettes.first { $0.description == "Oldest House" })
+        let theme = deriveSyntax(from: try fixture.palette())
+
+        let expected: [SyntaxTheme.Token: UInt32] = [
+            .plain: 0xD6C1A6, .keyword: 0xE47AA8, .type: 0xE6A748, .number: 0x5FBFB2, .member: 0x9291E6,
+            .function: 0xD6C1A6, .comment: 0x7A6C60, .punctuation: 0xA39282, .operatorSymbol: 0xA39282,
+        ]
+        for (token, hex) in expected {
+            #expect(theme[token] == ThemeColor(hex: hex), "\(token)")
+        }
+    }
+
+    @Test func derivedThemeColorsTypesWithAnsiThreeAndNumbersWithAnsiSix() throws {
+        let fixture = try #require(Self.palettes.first { $0.description == "One Dark Modern Pro" })
+        let theme = deriveSyntax(from: try fixture.palette())
+
+        #expect(theme[.type] == ThemeColor(hex: 0xD18F52))
+        #expect(theme[.number] == ThemeColor(hex: 0x42B3C2))
+        #expect(theme[.member] == ThemeColor(hex: 0x4AA5F0))
     }
 
     @Test(arguments: [0x757575, 0xFEFEFE] as [UInt32])
@@ -44,6 +67,8 @@ struct SyntaxThemeTests {
         let background: UInt32
         let foreground: UInt32
         let ansi: [UInt32]
+
+        var isMocked: Bool { description == "Oldest House" || description == "Noctis" }
 
         func palette() throws -> TerminalPalette {
             try #require(TerminalPalette(

@@ -66,6 +66,7 @@ private struct EditorFixture: View {
             EditorView(text: .constant(text), theme: deriveSyntax(from: theme.terminal),
                        viewState: .constant(EditorViewState()), fileExtension: URL(fileURLWithPath: name).pathExtension)
                 .environment(\.editorChrome, theme.chrome)
+                .environment(\.editorFonts, EditorFonts(text: TextStyle.code.nsFont, gutter: TextStyle.gutter.nsFont))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

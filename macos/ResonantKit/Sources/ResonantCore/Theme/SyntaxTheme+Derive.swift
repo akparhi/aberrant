@@ -1,5 +1,10 @@
-/// Derives token colors from the palette's ANSI hues, each with at least 4.5:1 contrast on the background.
+/// Derives token colors from the palette's ANSI hues, each with at least 4.5:1 contrast on the background. The mocked
+/// themes return the mock's colors exactly instead, with comments in `faintForeground` below that floor by design.
 public func deriveSyntax(from palette: TerminalPalette) -> SyntaxTheme {
+    let chrome = deriveChrome(from: palette)
+    if chrome == .oldestHouse || chrome == .noctis {
+        return designedSyntax(palette, chrome: chrome)
+    }
     let background = palette.background
     let black = ThemeColor(hex: 0x000000)
     let white = ThemeColor(hex: 0xFFFFFF)
@@ -17,14 +22,35 @@ public func deriveSyntax(from palette: TerminalPalette) -> SyntaxTheme {
         .plain: foreground,
         .keyword: token(palette[ansi: 5]),
         .string: token(palette[ansi: 2]),
-        .number: token(palette[ansi: 3]),
+        .number: token(palette[ansi: 6]),
         .comment: muted(0.4),
-        .type: token(palette[ansi: 6]),
+        .type: token(palette[ansi: 3]),
         .function: token(palette[ansi: 4]),
         .variable: foreground,
+        .member: token(palette[ansi: 4]),
         .constant: token(palette[ansi: 1]),
         .operatorSymbol: muted(0.15),
         .punctuation: muted(0.25),
+    ])
+}
+
+/// Mock s0vi9: ANSI hues as the palette has them, punctuation and operators in `mutedForeground`, calls such as
+/// `.overlay(...)` in plain text.
+private func designedSyntax(_ palette: TerminalPalette, chrome: ChromeTheme) -> SyntaxTheme {
+    func hue(_ index: Int) -> ThemeColor { palette[ansi: index] ?? chrome.foreground }
+    return SyntaxTheme(background: palette.background, foreground: chrome.foreground, colors: [
+        .plain: chrome.foreground,
+        .keyword: hue(5),
+        .string: hue(2),
+        .number: hue(6),
+        .comment: chrome.faintForeground,
+        .type: hue(3),
+        .function: chrome.foreground,
+        .variable: chrome.foreground,
+        .member: hue(4),
+        .constant: hue(1),
+        .operatorSymbol: chrome.mutedForeground,
+        .punctuation: chrome.mutedForeground,
     ])
 }
 

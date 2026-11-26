@@ -1,6 +1,6 @@
 public struct SyntaxTheme: Equatable, Sendable {
     public enum Token: Sendable {
-        case plain, keyword, string, number, comment, type, function, variable, constant, operatorSymbol, punctuation
+        case plain, keyword, string, number, comment, type, function, variable, member, constant, operatorSymbol, punctuation
     }
 
     public let background: ThemeColor

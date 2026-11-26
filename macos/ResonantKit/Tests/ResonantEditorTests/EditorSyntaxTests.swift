@@ -26,6 +26,19 @@ struct EditorSyntaxTests {
         #expect(color(in: storage, at: storage.length - 1) == red)
     }
 
+    @Test func swiftColorsMemberAccessButNotArgumentLabelsOrCalls() throws {
+        let highlighter = try #require(Highlighter(fileExtension: "swift"))
+        let source = "VStack(alignment: .leading) { Text(project.name).overlay(x) }" as NSString
+        let storage = NSTextStorage(string: source as String)
+        let theme = SyntaxTheme(background: ThemeColor(hex: 0), foreground: ThemeColor(hex: 0xFFFFFF), colors: [.member: ThemeColor(hex: 0xFF0000)])
+        highlighter.apply(to: storage, theme: theme)
+
+        #expect(color(in: storage, at: source.range(of: "leading").location) == red)
+        #expect(color(in: storage, at: source.range(of: "name").location) == red)
+        #expect(color(in: storage, at: source.range(of: "alignment").location) == white)
+        #expect(color(in: storage, at: source.range(of: "overlay").location) == white)
+    }
+
     @Test func largeDocumentsUsePlainForeground() throws {
         let highlighter = try #require(Highlighter(fileExtension: "swift"))
         let source = "//" + String(repeating: "é", count: 500_000)
