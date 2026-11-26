@@ -41,10 +41,11 @@ final class AgentTodos {
         shown?.update(session, foreground: { [host] in Self.foregroundProcesses(host.surfaces(of: tab.id)) })
     }
 
-    /// The Todos segment counts the list while Notes is shown, so the sources live while the lower area is expanded.
+    /// The panel's active session (D36), so a file tab keeps its terminal's lists. The Todos segment counts the list
+    /// while Notes is shown, so the sources live while the lower area is expanded.
     private static func shownTab(_ state: WorkspaceState) -> Tab? {
         guard let project = state.selectedProject, let panel = state.panels[project], panel.isOpen,
-              !panel.collapsed.contains(.lower), let id = state.selectedTab[project] else { return nil }
+              !panel.collapsed.contains(.lower), let id = activeSession(state, project) else { return nil }
         return state.tabs[project]?.first { $0.id == id }
     }
 
