@@ -97,6 +97,29 @@ extension Reducer {
             #expect(status() == .idle)
         }
 
+        @Test func keyedToolStatusChangesOnlyItsAgent() throws {
+            var state = workspace()
+            _ = reduce(&state, .agentEvent(tab, .started(AgentInstance(key: claude, agent: "claude"))))
+            _ = reduce(&state, .agentEvent(tab, .started(AgentInstance(key: codex, agent: "codex"))))
+
+            _ = reduce(&state, .signal(tab, claude, .setStatus(.needsInput, detail: "pick a branch")))
+            _ = reduce(&state, .signal(tab, codex, .setStatus(.working, detail: nil)))
+            let session = try terminal(in: state)
+            #expect(session.foregroundAgent(matching: claude)?.activity.status == .needsInput)
+            #expect(session.foregroundAgent(matching: claude)?.activity.detail == "pick a branch")
+            #expect(session.foregroundAgent(matching: codex)?.activity.status == .working)
+
+            let unhooked = AgentKey(rawValue: "43573:1800000002")
+            _ = reduce(&state, .signal(tab, unhooked, .setStatus(.idle, detail: nil)))
+            #expect(try terminal(in: state).agents == session.agents)
+        }
+
+        @Test func keyedToolStatusFromAnUnattachedAgentSetsTheTab() {
+            var state = workspace()
+            _ = reduce(&state, .signal(tab, codex, .setStatus(.working, detail: nil)))
+            #expect(projectStatus(state.tabs[project, default: []]) == .working)
+        }
+
         private func workspace(visible: Bool = false) -> WorkspaceState {
             WorkspaceState(
                 tabs: [project: [Tab(id: tab, project: project, content: .terminal(TerminalSession()))]],

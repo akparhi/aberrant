@@ -10,12 +10,14 @@ struct AgentAncestry {
     let key: AgentKey
     let version: String?
 
-    static func nearest(_ agent: Agent) -> Self? {
+    /// The closest ancestor process that is one of `agents`, keyed by its pid and start time.
+    static func nearest(_ agents: Agent...) -> Self? {
         guard var child = ProcessIdentity(getpid()) else { return nil }
         var seen: Set<pid_t> = [child.pid]
         while child.parent > 1, seen.insert(child.parent).inserted,
               let parent = ProcessIdentity(child.parent), parent.started <= child.started {
-            if let path = executablePath(parent.pid), let match = match(agent, path: path),
+            if let path = executablePath(parent.pid),
+               let match = agents.lazy.compactMap({ Self.match($0, path: path) }).first,
                let current = ProcessIdentity(parent.pid), current.started == parent.started {
                 let (seconds, microseconds) = parent.started
                 return Self(key: AgentKey(rawValue: "\(parent.pid):\(seconds):\(microseconds)"), version: match.version)

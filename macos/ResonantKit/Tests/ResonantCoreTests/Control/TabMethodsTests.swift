@@ -20,6 +20,8 @@ enum Methods {
             (.statusSet, .object(["status": .string("needs_input"), "detail": .string("Review needed")]),
              .status(fixtureTab, nil, .setStatus(.needsInput, detail: "Review needed"))),
             (.statusSet, .object(["status": .string("working")]), .status(fixtureTab, nil, .setStatus(.working, detail: nil))),
+            (.statusSet, .object(["status": .string("working"), "agent_key": .string("43571:1800000000:12")]),
+             .status(fixtureTab, AgentKey(rawValue: "43571:1800000000:12"), .setStatus(.working, detail: nil))),
             (.statusClear, nil, .status(fixtureTab, nil, .setStatus(.idle, detail: nil))),
             (.notify, .object(["title": .string("Build"), "body": .string("Finished")]),
              .notification(.notify(fixtureTab, title: "Build", body: "Finished"))),
@@ -32,6 +34,8 @@ enum Methods {
         static let rejected: [(ControlMethod, JSONRPC.Value)] = [
             (.statusSet, .object(["status": .string("busy")])),
             (.statusSet, .object(["status": .string("idle"), "detail": .null])),
+            (.statusSet, .object(["status": .string("idle"), "agent_key": .string("")])),
+            (.statusSet, .object(["status": .string("idle"), "agent_key": .integer(43571)])),
             (.statusClear, .object(["detail": .string("extra")])),
             (.notify, .object(["title": .string("Build")])),
             (.tabRename, .object(["title": .string("Spoof"), "tab_id": .string("another-tab")])),

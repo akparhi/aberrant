@@ -21,6 +21,8 @@ enum McpCommand {
 
     private struct Bridge {
         let environment: [String: String]
+        /// The agent that spawned this bridge, so its set_status changes that agent alone in a shared tab.
+        let agent = AgentAncestry.nearest(.claude, .codex)?.key
         var client: SocketClient?
         var reportedNotRunning = false
 
@@ -35,7 +37,11 @@ enum McpCommand {
                     guard let client, let entry = entries.first(where: { $0.mcp?.name == name }) else {
                         throw JSONRPC.RPCError(code: .invalidParams)
                     }
-                    return try client.call(entry.method, params: .object(arguments))
+                    var params = arguments
+                    if entry.method == .statusSet {
+                        params["agent_key"] = agent.map { .string($0.rawValue) }
+                    }
+                    return try client.call(entry.method, params: .object(params))
                 }
             } catch SocketClient.Failure.instanceChanged {
                 client = nil
