@@ -14,12 +14,14 @@ struct NotesEditor: NSViewRepresentable {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
 
-        let text = NSTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
+        let text = NotesTextView(usingTextLayoutManager: false)
+        text.frame = NSRect(origin: .zero, size: scroll.contentSize)
         text.autoresizingMask = [.width]
         text.isVerticallyResizable = true
         text.isHorizontallyResizable = false
         text.textContainer?.widthTracksTextView = true
         text.textContainer?.lineFragmentPadding = 0
+        text.textContainerInset = NSSize(width: NotesTextView.overhang, height: 0)
         text.drawsBackground = false
         text.isRichText = false
         text.allowsUndo = true
@@ -34,7 +36,7 @@ struct NotesEditor: NSViewRepresentable {
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        guard let text = scroll.documentView as? NSTextView else { return }
+        guard let text = scroll.documentView as? NotesTextView else { return }
         context.coordinator.update(text, content: $content, chrome: chrome)
     }
 
@@ -48,7 +50,7 @@ struct NotesEditor: NSViewRepresentable {
             self.chrome = chrome
         }
 
-        func update(_ text: NSTextView, content: Binding<String>, chrome: ChromeTheme) {
+        func update(_ text: NotesTextView, content: Binding<String>, chrome: ChromeTheme) {
             self.content = content
             let themeChanged = self.chrome != chrome
             self.chrome = chrome
@@ -59,45 +61,198 @@ struct NotesEditor: NSViewRepresentable {
                 let length = incoming.utf16.count
                 let start = min(selection.location, length)
                 text.setSelectedRange(NSRange(location: start, length: min(selection.length, length - start)))
-                style(text)
+                text.restyle(chrome)
             } else if themeChanged || text.typingAttributes[.font] == nil {
-                style(text)
+                text.restyle(chrome)
             }
         }
 
         func textDidChange(_ notification: Notification) {
-            guard let text = notification.object as? NSTextView else { return }
-            if !text.hasMarkedText() { style(text) }
+            guard let text = notification.object as? NotesTextView else { return }
+            if !text.hasMarkedText() { text.restyle(chrome) }
             content.wrappedValue = text.string
         }
+    }
+}
 
-        private func style(_ text: NSTextView) {
-            guard let storage = text.textStorage else { return }
-            let source = storage.string
-            let base: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 12),
-                .foregroundColor: NSColor(chrome.foreground.swiftUIColor),
-            ]
-            text.insertionPointColor = NSColor(chrome.accent.swiftUIColor)
-            storage.beginEditing()
-            storage.setAttributes(base, range: NSRange(location: 0, length: storage.length))
-            for heading in source.matches(of: #/(?m)^#{1,6}[ \t]+[^\r\n]+/#) {
-                let size: CGFloat = heading.output.hasPrefix("##") ? 13 : 15
-                storage.addAttribute(.font, value: NSFont.systemFont(ofSize: size, weight: .semibold),
-                                     range: NSRange(heading.range, in: source))
-            }
-            for task in source.matches(of: #/(?m)^[ \t]*[-*+] \[[xX]\][^\r\n]*/#) {
-                storage.addAttribute(.foregroundColor, value: NSColor(chrome.mutedForeground.swiftUIColor),
-                                     range: NSRange(task.range, in: source))
-            }
-            for code in source.matches(of: #/`[^`\r\n]+`/#) {
-                storage.addAttributes([
-                    .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
-                    .backgroundColor: NSColor(chrome.raised.swiftUIColor),
-                ], range: NSRange(code.range, in: source))
-            }
-            storage.endEditing()
-            text.typingAttributes = base
+/// Styles markdown source in place: the text stays the file's bytes, and list markers and code
+/// backticks are hidden and replaced by drawn bullets, checkboxes and code pills.
+final class NotesTextView: NSTextView {
+    private enum Decoration {
+        case bullet(marker: NSRange)
+        case task(marker: NSRange, done: Bool)
+        case code(span: NSRange)
+    }
+
+    private enum Metric {
+        static let paragraphGap: CGFloat = 8
+        static let bulletMarkerWidth: CGFloat = 14
+        static let bulletInset: CGFloat = 1.5
+        static let bulletSize: CGFloat = 4
+        static let doneMarkerWidth: CGFloat = 21
+        static let openMarkerWidth: CGFloat = 20
+        static let codePadding: CGFloat = 4
+        static let checkedBoxSize: CGFloat = 13
+        static let openBoxSize: CGFloat = 12
+    }
+
+    /// Room beside the text for checkbox strokes that straddle the text edge.
+    static let overhang: CGFloat = 2
+
+    private var decorations: [Decoration] = []
+    private var palette = Palette(chrome: .oldestHouse)
+
+    private struct Palette {
+        let heading: NSColor
+        let body: NSColor
+        let faint: NSColor
+        let done: NSColor
+        let codeFill = NSColor.white.withAlphaComponent(0x0D / 255)
+        let boxFill: NSColor
+
+        init(chrome: ChromeTheme) {
+            heading = NSColor(chrome.foreground.swiftUIColor)
+            body = NSColor(chrome.foreground.swiftUIColor)
+            faint = NSColor(chrome.mutedForeground.swiftUIColor)
+            done = NSColor(chrome.success.swiftUIColor)
+            boxFill = NSColor(chrome.background.swiftUIColor)
         }
+    }
+
+    private static let bodyFont = NSFont.systemFont(ofSize: 12)
+    private static let codeFont = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+
+    private static func paragraph(lineHeight: CGFloat) -> NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.minimumLineHeight = lineHeight
+        style.maximumLineHeight = lineHeight
+        style.paragraphSpacing = Metric.paragraphGap
+        return style
+    }
+
+    func restyle(_ chrome: ChromeTheme) {
+        guard let storage = textStorage else { return }
+        palette = Palette(chrome: chrome)
+        let source = storage.string
+        let base: [NSAttributedString.Key: Any] = [
+            .font: Self.bodyFont,
+            .foregroundColor: palette.body,
+            .paragraphStyle: Self.paragraph(lineHeight: 15),
+        ]
+        insertionPointColor = NSColor(chrome.accent.swiftUIColor)
+        decorations = []
+        storage.beginEditing()
+        storage.setAttributes(base, range: NSRange(location: 0, length: storage.length))
+        for heading in source.matches(of: #/(?m)^(#{1,6})[ \t]+[^\r\n]*/#) {
+            let isTitle = heading.output.1.count == 1
+            storage.addAttributes([
+                .font: NSFont.systemFont(ofSize: isTitle ? 15 : 13, weight: isTitle ? .bold : .semibold),
+                .foregroundColor: palette.heading,
+                .paragraphStyle: Self.paragraph(lineHeight: isTitle ? 18 : 16),
+            ], range: NSRange(heading.range, in: source))
+        }
+        for task in source.matches(of: #/(?m)^([ \t]*[-*+] \[([ xX])\] )([^\r\n]*)/#) {
+            let marker = NSRange(task.output.1.startIndex..<task.output.1.endIndex, in: source)
+            let done = task.output.2 != " "
+            hide(marker, width: done ? Metric.doneMarkerWidth : Metric.openMarkerWidth, in: storage)
+            if done {
+                storage.addAttribute(.foregroundColor, value: palette.faint,
+                                     range: NSRange(task.output.3.startIndex..<task.output.3.endIndex, in: source))
+            }
+            decorations.append(.task(marker: marker, done: done))
+        }
+        for bullet in source.matches(of: #/(?m)^[ \t]*[-*+] (?!\[[ xX]\] )/#) {
+            let marker = NSRange(bullet.range, in: source)
+            hide(marker, width: Metric.bulletMarkerWidth, in: storage)
+            decorations.append(.bullet(marker: marker))
+        }
+        for code in source.matches(of: #/`[^`\r\n]+`/#) {
+            let span = NSRange(code.range, in: source)
+            storage.addAttributes([.font: Self.codeFont, .foregroundColor: palette.heading], range: span)
+            hide(NSRange(location: span.location, length: 1), width: Metric.codePadding, in: storage)
+            hide(NSRange(location: NSMaxRange(span) - 1, length: 1), width: Metric.codePadding, in: storage)
+            decorations.append(.code(span: span))
+        }
+        storage.endEditing()
+        typingAttributes = base
+        needsDisplay = true
+    }
+
+    /// Makes `range` invisible and kerns it so the whole range advances exactly `width`.
+    /// The kern is spread over every character because TextKit clamps a negative kern at one glyph's advance.
+    private func hide(_ range: NSRange, width: CGFloat, in storage: NSTextStorage) {
+        let advance = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(storage.attributedSubstring(from: range)), nil, nil, nil)
+        storage.addAttributes([.foregroundColor: NSColor.clear, .kern: (width - advance) / CGFloat(range.length)], range: range)
+    }
+
+    override func drawBackground(in rect: NSRect) {
+        super.drawBackground(in: rect)
+        for decoration in decorations {
+            switch decoration {
+            case let .bullet(marker):
+                guard let box = lineBox(of: marker) else { continue }
+                let size = Metric.bulletSize
+                let center = box.minY + box.baseline - Self.bodyFont.xHeight / 2
+                palette.body.setFill()
+                NSBezierPath(ovalIn: NSRect(x: box.minX + Metric.bulletInset, y: center - size / 2, width: size, height: size)).fill()
+            case let .task(marker, done):
+                guard let box = lineBox(of: marker) else { continue }
+                if done {
+                    let size = Metric.checkedBoxSize
+                    drawSymbol("checkmark.square.fill", in: NSRect(x: box.minX, y: box.midY - size / 2, width: size, height: size))
+                } else {
+                    let size = Metric.openBoxSize
+                    let outline = NSRect(x: box.minX, y: box.midY - size / 2, width: size, height: size)
+                    let path = NSBezierPath(roundedRect: outline, xRadius: 3, yRadius: 3)
+                    path.lineWidth = 1.5
+                    palette.boxFill.setFill()
+                    path.fill()
+                    palette.faint.setStroke()
+                    path.stroke()
+                }
+            case let .code(span):
+                guard let box = lineBox(of: span) else { continue }
+                palette.codeFill.setFill()
+                NSBezierPath(roundedRect: box.rect, xRadius: 3, yRadius: 3).fill()
+            }
+        }
+    }
+
+    private func drawSymbol(_ name: String, in rect: NSRect) {
+        let config = NSImage.SymbolConfiguration(pointSize: rect.height, weight: .regular)
+            .applying(.init(paletteColors: [palette.boxFill, palette.done]))
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else { return }
+        image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    }
+
+    private struct LineBox {
+        let rect: NSRect
+        let baseline: CGFloat
+        var minX: CGFloat { rect.minX }
+        var minY: CGFloat { rect.minY }
+        var midY: CGFloat { rect.midY }
+    }
+
+    /// The horizontal extent of `range` on its first line, spanning that line's full height.
+    private func lineBox(of range: NSRange) -> LineBox? {
+        guard let layout = layoutManager, let container = textContainer, range.length > 0 else { return nil }
+        let glyphs = layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        guard glyphs.length > 0 else { return nil }
+        var used = NSRange()
+        let line = layout.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: &used)
+        let span = layout.boundingRect(forGlyphRange: NSIntersectionRange(glyphs, used), in: container)
+        let origin = textContainerOrigin
+        let rect = NSRect(x: span.minX + origin.x, y: line.minY + origin.y, width: span.width, height: line.height - paragraphGap(in: line, glyphs: glyphs))
+        let baseline = layout.location(forGlyphAt: glyphs.location).y
+        return LineBox(rect: rect, baseline: baseline)
+    }
+
+    /// Paragraph spacing is folded into the last line fragment's height; strip it so boxes hug the line.
+    private func paragraphGap(in line: NSRect, glyphs: NSRange) -> CGFloat {
+        guard let layout = layoutManager,
+              let style = textStorage?.attribute(.paragraphStyle, at: layout.characterIndexForGlyph(at: glyphs.location),
+                                                 effectiveRange: nil) as? NSParagraphStyle else { return 0 }
+        return line.height - style.maximumLineHeight > 0.5 ? style.paragraphSpacing : 0
     }
 }

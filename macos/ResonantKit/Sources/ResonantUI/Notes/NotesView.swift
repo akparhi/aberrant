@@ -15,18 +15,27 @@ public struct NotesView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("scratchpad.md").fontDesign(.monospaced)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("scratchpad.md")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 Spacer(minLength: 4)
-                Label(status.title, systemImage: status.icon)
+                // The mock's 11 pt icon box holds a 9 pt glyph; SF Symbols fill their point size.
+                Image(systemName: status.icon)
+                    .font(.system(size: 9))
+                    .frame(width: 11, height: 11)
+                    .foregroundStyle(status.tint)
+                Text(status.title)
+                    .font(.system(size: 10.5))
                     .foregroundStyle(status.tint)
             }
-            .font(.system(size: 11))
-            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            .frame(height: 15)
             NotesEditor(content: $content, chrome: chrome)
+                .padding(.horizontal, -NotesTextView.overhang)
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
         .background(chrome.surface.swiftUIColor)
     }
 
