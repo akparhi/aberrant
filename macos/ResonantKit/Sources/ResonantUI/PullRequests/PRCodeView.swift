@@ -39,7 +39,7 @@ public struct PRCodeView: View {
                 Text("\(files.filter(\.isViewed).count) / \(fileCount) viewed")
                     .font(.system(size: 11))
             }
-            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            .foregroundStyle(chrome.faintForeground.swiftUIColor)
             .padding(.horizontal, 12)
             .frame(height: 26)
             .padding(.top, 8)
@@ -87,7 +87,7 @@ public struct PRCodeView: View {
                 HStack(spacing: 8) {
                     Text(verbatim: file.path.directoryAndName.name)
                         .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
-                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                        .foregroundStyle((isSelected ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,7 +120,7 @@ private struct ViewedTickStyle: ToggleStyle {
                 .scaledToFit()
                 .frame(width: 10, height: 10)
                 .frame(width: 13, height: 13)
-                .foregroundStyle((configuration.isOn ? chrome.success : chrome.mutedForeground).swiftUIColor)
+                .foregroundStyle((configuration.isOn ? chrome.success : chrome.faintForeground).swiftUIColor)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

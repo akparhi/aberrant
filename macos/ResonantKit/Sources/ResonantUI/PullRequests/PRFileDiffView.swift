@@ -84,12 +84,12 @@ public struct PRFileDiffHeader: View {
                 if !directory.isEmpty {
                     Text(verbatim: directory)
                         .font(.system(size: 12.5))
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .truncationMode(.head)
                 }
                 Text(verbatim: name)
                     .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
+                    .foregroundStyle(chrome.strongForeground.swiftUIColor)
                     .layoutPriority(1)
             }
             .lineLimit(1)
@@ -99,7 +99,7 @@ public struct PRFileDiffHeader: View {
             PRLineCounts(additions: file.additions, deletions: file.deletions, size: 11.5)
             Text("\(fileNumber) of \(fileCount) files · \(viewedCount) viewed")
                 .font(.system(size: 11.5))
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

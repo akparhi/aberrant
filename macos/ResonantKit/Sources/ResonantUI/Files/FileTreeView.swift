@@ -150,7 +150,7 @@ public struct FileTreeView: View {
                 .contentShape(Rectangle().inset(by: -4))
         }
         .buttonStyle(.plain)
-        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
         .accessibilityLabel(label)
         .help(label)
     }

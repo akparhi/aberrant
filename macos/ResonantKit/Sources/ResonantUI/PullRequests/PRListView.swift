@@ -60,7 +60,7 @@ private struct PRListRow: View {
                     PRNumberLabel(state: request.summary.state, number: link.ref.number)
                     Text(request.summary.title)
                         .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                        .foregroundStyle(chrome.strongForeground.swiftUIColor)
                 } else {
                     Text(verbatim: "#\(link.ref.number)")
                         .font(.system(size: 10, weight: .semibold))
@@ -84,6 +84,7 @@ private struct PRListRow: View {
                 }
             }
             .frame(height: 15)
+            .foregroundStyle(chrome.faintForeground.swiftUIColor)
 
             HStack(spacing: 0) {
                 checks.fixedSize()
@@ -117,7 +118,7 @@ private struct PRListRow: View {
             .font(.system(size: 10, weight: .medium))
             .padding(.horizontal, 6)
             .frame(height: 16)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 4))
+            .background(chrome.wash.swiftUIColor, in: RoundedRectangle(cornerRadius: 4))
             .fixedSize()
     }
 

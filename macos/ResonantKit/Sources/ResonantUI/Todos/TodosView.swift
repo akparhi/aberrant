@@ -162,7 +162,7 @@ private struct SubagentsRow: View {
             } label: {
                 HStack(spacing: 6) {
                     Caret()
-                        .fill(chrome.mutedForeground.swiftUIColor)
+                        .fill(chrome.faintForeground.swiftUIColor)
                         .frame(width: 3.5, height: 7)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                         .frame(width: 10, height: 10)
@@ -172,7 +172,7 @@ private struct SubagentsRow: View {
                     Text(calls.map(\.name).joined(separator: " · "))
                         .font(.system(size: 11))
                         .lineLimit(1)
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 }
                 .frame(height: 13)
                 .padding(.top, 2)
@@ -186,7 +186,7 @@ private struct SubagentsRow: View {
                 ForEach(calls) { call in
                     Text(call.name)
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .frame(height: 13)
                         .padding(.top, 2)
                         .padding(.leading, 16)
@@ -215,7 +215,7 @@ private struct TodoRow: View {
                         .font(.system(size: 10.5, design: .monospaced))
                         .lineLimit(1)
                         .fixedSize()
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     Text(todo.status == .inProgress ? todo.activeText ?? todo.text : todo.text)
                         .font(.system(size: 12, weight: todo.status == .inProgress ? .semibold : .regular))
                         .foregroundStyle(titleColor.swiftUIColor)
@@ -233,7 +233,7 @@ private struct TodoRow: View {
                             .foregroundStyle(chrome.attention.swiftUIColor)
                         Text("blocked by \(blockers)")
                             .font(.system(size: 10.5))
-                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                            .foregroundStyle(chrome.faintForeground.swiftUIColor)
                     }
                     .frame(height: 13)
                 }
@@ -246,8 +246,9 @@ private struct TodoRow: View {
 
     private var titleColor: ThemeColor {
         switch todo.status {
-        case .completed: chrome.mutedForeground
-        case .inProgress, .pending: chrome.foreground
+        case .completed: chrome.faintForeground
+        case .inProgress: chrome.strongForeground
+        case .pending: chrome.foreground
         }
     }
 
@@ -257,7 +258,7 @@ private struct TodoRow: View {
         case .pending:
             Circle()
                 .fill(chrome.background.swiftUIColor)
-                .overlay(Circle().stroke(chrome.mutedForeground.swiftUIColor, lineWidth: 1.5))
+                .overlay(Circle().stroke(chrome.faintForeground.swiftUIColor, lineWidth: 1.5))
                 .frame(width: 13, height: 13)
         case .inProgress:
             StatusIndicatorView(status: .working, size: 12)

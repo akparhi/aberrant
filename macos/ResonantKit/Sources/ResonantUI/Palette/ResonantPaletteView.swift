@@ -40,7 +40,7 @@ public struct ResonantPaletteView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 14, height: 14)
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 .accessibilityHidden(true)
             TextField("", text: $query)
                 .textFieldStyle(.plain)
@@ -51,7 +51,7 @@ public struct ResonantPaletteView: View {
                 .overlay(alignment: .leading) {
                     if query.isEmpty {
                         Text("Search commands…")
-                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                            .foregroundStyle(chrome.faintForeground.swiftUIColor)
                             .allowsHitTesting(false)
                     }
                 }
@@ -60,7 +60,7 @@ public struct ResonantPaletteView: View {
                 .onSubmit { if let entry = matches.first { onCommand(entry.command) } }
             Text("esc")
                 .font(.system(size: 11))
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
         }
         .padding(.horizontal, 14)
         .frame(height: 42)
@@ -104,14 +104,14 @@ public struct ResonantPaletteView: View {
             HStack(spacing: 10) {
                 Text(entry.title)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
+                    .foregroundStyle((isSelected ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if let keys = entry.shortcutKeys {
-                    Text(keys.joined(separator: " + "))
+                if let shortcut = entry.shortcut {
+                    Text(verbatim: shortcut)
                         .font(.system(size: 11))
                         .tracking(0.4)
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .foregroundStyle((isSelected ? chrome.mutedForeground : chrome.faintForeground).swiftUIColor)
                 }
             }
             .padding(.horizontal, 10)

@@ -14,11 +14,11 @@ struct PaletteTests {
     @Test func displaysLauncherNameAndConfiguredShortcut() throws {
         let id = LauncherID(rawValue: "agent")
         let launcher = Launcher(id: id, name: "Research Agent", run: "agent")
-        let config = ResonantConfig(launchers: [launcher], shortcuts: ["launch.agent": "ctrl+shift+super+r"])
+        let config = ResonantConfig(launchers: [launcher], shortcuts: ["launch.agent": "super+shift+ctrl+r"])
         let entries = PaletteCommand.all(in: config)
         let launch = try #require(entries.first { $0.command == .launch(id) })
         #expect(launch.title == "Launch Research Agent")
-        #expect(launch.shortcutKeys == ["Ctrl", "Shift", "Cmd", "R"])
+        #expect(launch.shortcut == "⌃⇧⌘R")
     }
 
     @Test func leavesUnboundCommandsDiscoverableWithoutInventingShortcuts() throws {
@@ -26,7 +26,7 @@ struct PaletteTests {
         let tab = try #require(entries.first { $0.command == .selectTab(9) })
         let terminal = try #require(entries.first { $0.command == .newTerminal })
         #expect(tab.title == "Select Tab 9")
-        #expect(tab.shortcutKeys == nil)
-        #expect(terminal.shortcutKeys == nil)
+        #expect(tab.shortcut == nil)
+        #expect(terminal.shortcut == nil)
     }
 }

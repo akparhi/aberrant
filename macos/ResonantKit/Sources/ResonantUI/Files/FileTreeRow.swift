@@ -35,7 +35,7 @@ struct FileTreeRow: View {
                 .foregroundStyle(status.map { chrome[keyPath: FileStatusBadge($0).color] }.map(\.swiftUIColor) ?? .clear)
                 .accessibilityHidden(true)
         }
-        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
         .padding(.leading, 6 + CGFloat(depth) * Self.indent)
         .padding(.trailing, 8)
         .frame(height: Self.height)
@@ -49,7 +49,11 @@ struct FileTreeRow: View {
     }
 
     private var name: some View {
-        let nameColor = entry.unstaged == .deleted || entry.staged == .deleted ? chrome.mutedForeground : chrome.foreground
+        let nameColor = if entry.unstaged == .deleted || entry.staged == .deleted {
+            chrome.faintForeground
+        } else {
+            isSelected ? chrome.strongForeground : chrome.foreground
+        }
         let folder = searching ? entry.path.rawValue.lastIndex(of: "/").map { String(entry.path.rawValue[..<$0]) } : nil
         return (Text(verbatim: entry.name).foregroundColor(nameColor.swiftUIColor)
             + Text(verbatim: folder.map { "  \($0)" } ?? "").foregroundColor(chrome.mutedForeground.swiftUIColor))
@@ -60,8 +64,7 @@ struct FileTreeRow: View {
 
     private var rowFill: ThemeColor? {
         if isSelected { return chrome.selection }
-        // yagni: closest token until MP-01 adds a hover fill (#221d19 in s0vi9).
-        return isHovered ? chrome.raised : nil
+        return isHovered ? chrome.hover : nil
     }
 
     private var icon: String {
@@ -91,7 +94,7 @@ struct FileStatusBadge {
         case .modified: ("M", "Modified", \.attention)
         case .deleted: ("D", "Deleted", \.danger)
         case .typeChanged: ("T", "Type changed", \.attention)
-        case .untracked: ("?", "Untracked", \.merged)
+        case .untracked: ("?", "Untracked", \.untracked)
         case .renamed: ("R", "Renamed", \.accent)
         case .copied: ("C", "Copied", \.accent)
         case .unmerged: ("U", "Unmerged", \.danger)
