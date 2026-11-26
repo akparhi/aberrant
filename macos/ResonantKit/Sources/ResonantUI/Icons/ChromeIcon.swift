@@ -14,7 +14,9 @@ public struct ChromeIcon: View {
     }
 
     public var body: some View {
-        Image(systemName: symbol).foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        Image(systemName: symbol)
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
     }
 
     private var symbol: String {

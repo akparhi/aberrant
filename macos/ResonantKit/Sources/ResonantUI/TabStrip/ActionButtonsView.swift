@@ -6,6 +6,7 @@ public struct ActionButtonsView: View {
     private let theme: ThemePair
     private let iconsOnly: Bool
     private let onCommand: (ResonantCommand) -> Void
+    @Environment(\.resonantMenuItems) private var menuItems
 
     public init(
         launchers: [Launcher], theme: ThemePair, iconsOnly: Bool,
@@ -18,30 +19,52 @@ public struct ActionButtonsView: View {
     }
 
     public var body: some View {
-        if iconsOnly {
-            buttons.labelStyle(.iconOnly)
-        } else {
-            buttons.labelStyle(.titleAndIcon)
+        HStack(spacing: 6) {
+            ForEach(launchers, id: \.id) { launcher in
+                button(launcher.name, command: .launch(launcher.id)) { SessionIcon(launcher: launcher.id) }
+            }
+            button(theme.ghostty, command: .cycleTheme, actionName: "Cycle theme") { ChromeIcon(.theme) }
+                .accessibilityIdentifier(AccessibilityID.themeButton)
         }
+        .buttonStyle(ActionButtonStyle(iconsOnly: iconsOnly))
     }
 
-    private var buttons: some View {
-        HStack {
-            ForEach(launchers, id: \.id) { launcher in
-                Button {
-                    onCommand(.launch(launcher.id))
-                } label: {
-                    Label { Text(launcher.name) } icon: { SessionIcon(launcher: launcher.id) }
-                }
-                .help(launcher.name)
+    @ViewBuilder private func button<Icon: View>(
+        _ title: String, command: ResonantCommand, actionName: String? = nil, @ViewBuilder icon: () -> Icon
+    ) -> some View {
+        let name = actionName ?? title
+        let button = Button {
+            onCommand(command)
+        } label: {
+            HStack(spacing: 6) {
+                icon().frame(width: 14)
+                if !iconsOnly { Text(title).lineLimit(1) }
             }
-            Button {
-                onCommand(.cycleTheme)
-            } label: {
-                Label { Text(theme.ghostty) } icon: { ChromeIcon(.theme) }
-            }
-            .help("Cycle theme")
-            .accessibilityIdentifier(AccessibilityID.themeButton)
         }
+        .accessibilityLabel(name)
+
+        if let menuItem = menuItems[command] {
+            button.modifier(ShortcutTooltip(menuItem: menuItem))
+        } else {
+            button.help(name)
+        }
+    }
+}
+
+private struct ActionButtonStyle: ButtonStyle {
+    let iconsOnly: Bool
+    @Environment(\.chromeTheme) private var chrome
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12))
+            .foregroundStyle(chrome.foreground.swiftUIColor)
+            .padding(.horizontal, iconsOnly ? 6 : 10)
+            .frame(height: 28)
+            .background((hovered || configuration.isPressed ? chrome.selection : chrome.raised).swiftUIColor)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .contentShape(RoundedRectangle(cornerRadius: 5))
+            .onHover { hovered = $0 }
     }
 }
