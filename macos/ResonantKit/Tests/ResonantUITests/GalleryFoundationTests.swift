@@ -12,8 +12,8 @@ struct GalleryFoundationTests {
         #expect(bitmap.pixelsWide * 206 == bitmap.pixelsHigh * 420)
 
         let (surface, accent, foreground): (UInt32, UInt32, UInt32) = switch theme {
-        case .oldestHouse: (0x171411, 0xE8823F, 0xEAD6BC)
-        case .noctis: (0x031B1E, 0x40D4E7, 0xD8EBED)
+        case .oldestHouse: (0x171411, 0xE8823F, 0xD6C1A6)
+        case .noctis: (0x031B1E, 0x40D4E7, 0xB2CACD)
         }
         #expect(contains(surface, in: CGRect(x: 0, y: 0, width: 0.03, height: 0.03), bitmap: bitmap))
         #expect(contains(accent, in: CGRect(x: 0.03, y: 0.12, width: 0.07, height: 0.14), bitmap: bitmap), "SF Symbol")
