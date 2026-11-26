@@ -11,7 +11,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "ResonantCore"),
-        .target(name: "ResonantUI", dependencies: ["ResonantCore", "ResonantEditor", "ResonantMarkdown"]),
+        .target(name: "ResonantUI", dependencies: ["ResonantCore", "ResonantEditor", "ResonantMarkdown"], resources: [.process("Gallery/Resources")]),
         .target(name: "ResonantEditor", dependencies: ["ResonantCore"]),
         .target(name: "ResonantMarkdown", dependencies: ["ResonantCore"]),
         .executableTarget(name: "resonant", dependencies: ["ResonantCore"]),
