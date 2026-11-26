@@ -4,6 +4,7 @@ import SwiftUI
 public struct SidebarRailView: View {
     private let projects: [Project]
     private let selectedProject: ProjectID?
+    private let details: [ProjectID: ProjectRowView.Details]
     private let onSelect: (ProjectID) -> Void
     private let onAddProject: () -> Void
     @Environment(\.chromeTheme) private var chrome
@@ -12,28 +13,96 @@ public struct SidebarRailView: View {
         projects: [Project], selectedProject: ProjectID?,
         onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void
     ) {
+        self.init(projects: projects, selectedProject: selectedProject, details: [:],
+                  onSelect: onSelect, onAddProject: onAddProject)
+    }
+
+    public init(
+        projects: [Project], selectedProject: ProjectID?, details: [ProjectID: ProjectRowView.Details],
+        onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void
+    ) {
         self.projects = projects
         self.selectedProject = selectedProject
+        self.details = details
         self.onSelect = onSelect
         self.onAddProject = onAddProject
     }
 
     public var body: some View {
-        VStack {
-            ForEach(projects, id: \.id) { project in
-                Button {
-                    onSelect(project.id)
-                } label: {
-                    ProjectIconView(project: project)
-                        .padding(4)
-                        .background(project.id == selectedProject ? chrome.selection.swiftUIColor : chrome.surface.swiftUIColor)
+        ScrollView {
+            LazyVStack(spacing: 6) {
+                ForEach(projects, id: \.id, content: projectButton)
+                Button(action: onAddProject) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(project.name)
-                .help(project.name)
+                .accessibilityLabel("Add Project")
+                .help("Add Project")
             }
-            Button("+", action: onAddProject).accessibilityLabel("Add Project")
+            .padding(.vertical, 10)
         }
+        .scrollIndicators(.hidden)
+        .frame(width: 72)
+        .background(chrome.surface.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.sidebar)
+    }
+
+    private func projectButton(_ project: Project) -> some View {
+        let detail = details[project.id]
+        let selected = project.id == selectedProject
+        let status = detail.flatMap { $0.tabCount > 0 ? $0.status : nil }
+        let activity = activityLabel(count: detail?.tabCount, status: status)
+        return Button {
+            onSelect(project.id)
+        } label: {
+            ProjectIconView(project: project, image: detail?.icon)
+                .scaleEffect(4.0 / 3.0)
+                .frame(width: 40, height: 40)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 10).fill(chrome.selection.swiftUIColor)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if let status {
+                        StatusIndicatorView(status: status, size: 9)
+                            .padding(2)
+                            .background(chrome.surface.swiftUIColor, in: Circle())
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .leading) {
+            if selected {
+                Capsule()
+                    .fill(chrome.accent.swiftUIColor)
+                    .frame(width: 3)
+                    .padding(.vertical, 10)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel(project.name)
+        .accessibilityValue(activity ?? "")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .help(activity.map { "\(project.name)\n\($0)" } ?? project.name)
+    }
+
+    private func activityLabel(count: Int?, status: AgentStatus?) -> String? {
+        guard let count else { return nil }
+        guard let status else { return "No tabs" }
+        let label = switch status {
+        case .idle: "Idle"
+        case .working: "Working"
+        case .needsInput: "Needs input"
+        }
+        return "\(label) · \(count == 1 ? "1 tab" : "\(count) tabs")"
     }
 }
