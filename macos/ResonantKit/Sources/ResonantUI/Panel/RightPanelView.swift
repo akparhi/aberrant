@@ -82,7 +82,7 @@ public struct RightPanelView<Upper: View, Lower: View>: View {
                         onCollapseChange(area, !collapsed)
                     } label: {
                         Caret()
-                            .fill(chrome.mutedForeground.swiftUIColor)
+                            .fill(chrome.faintForeground.swiftUIColor)
                             .frame(width: 8, height: 4.4)
                             .rotationEffect(.degrees(collapsed ? -90 : 0))
                             .frame(width: 22, height: 22)

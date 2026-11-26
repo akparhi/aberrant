@@ -11,7 +11,7 @@ extension UpperMode: PanelMode {
         switch self {
         case .files: Image(systemName: "list.bullet.indent")
         case .changes: Image(systemName: "plusminus")
-        case .pullRequests: IconLoader.image(named: "PullRequest/git-pull-request") ?? Image(systemName: "arrow.triangle.branch")
+        case .pullRequests: Image("PullRequest/git-pull-request", bundle: .module)
         }
     }
 }
@@ -66,19 +66,19 @@ public struct AreaModeBar<Mode: PanelMode>: View {
 
     private func segment(_ option: Option) -> some View {
         let isSelected = option.mode == selection
-        let text = (isSelected ? chrome.foreground : chrome.mutedForeground).swiftUIColor
+        let text = (isSelected ? chrome.strongForeground : chrome.mutedForeground).swiftUIColor
         return HStack(spacing: 5) {
             option.mode.icon
                 .resizable()
                 .scaledToFit()
                 .frame(width: 13, height: 13)
-                .foregroundStyle((isSelected ? chrome.accent : chrome.mutedForeground).swiftUIColor)
+                .foregroundStyle((isSelected ? chrome.accent : chrome.faintForeground).swiftUIColor)
                 .accessibilityHidden(true)
             Text(option.label)
-                .font(.system(size: 12, weight: .medium))
+                .textStyle(.control)
             if let count = option.count {
                 Text(count)
-                    .font(.system(size: 10, weight: .semibold))
+                    .textStyle(.countBadge)
                     .monospacedDigit()
                     .padding(.horizontal, 5)
                     .frame(height: 15)

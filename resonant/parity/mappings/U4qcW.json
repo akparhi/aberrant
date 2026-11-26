@@ -1,6 +1,6 @@
 {
  "frame": "U4qcW",
- "scene": "panel-mock",
+ "scene": "panel-mock-changes",
  "theme": "noctis",
  "origin": "t711F",
  "nodes": {
@@ -14,8 +14,7 @@
  "ignore": {
   "Tffw1": "The panel-mock scene leaves the upper area empty; the changes scene draws the PR block and list standalone",
   "kZTWa": "The panel-mock scene leaves the upper area empty; the changes scene draws the PR block and list standalone",
-  "W4dA6": "The panel-mock scene leaves the lower area empty and draws a 450 pt upper area, not the mock 490 pt",
-  "qXQOU": "The panel-mock divider sits at y 450, not the mock 490"
+  "W4dA6": "The panel-mock-changes scene leaves the lower area empty"
  },
  "regions": ["Dc68N"]
 }
