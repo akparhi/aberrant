@@ -5,7 +5,7 @@ import { launchDebugApp } from "./launch";
 import { prepareWorktreeBuild, sharedXcodeArgs } from "./worktree";
 
 async function run(command: string[], cwd: string, signal?: AbortSignal) {
-  const child = Bun.spawn(command, { cwd, env: toolEnv, signal, stdout: "inherit", stderr: "inherit" });
+  const child = Bun.spawn(command, { cwd, env: toolEnv, signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit" });
   const code = await child.exited;
   if (!signal?.aborted && code !== 0) throw new Error(`${command.join(" ")} exited with ${code}`);
 }
@@ -64,7 +64,7 @@ exit(1)
 
 async function captureWindow(root: string, scratch: string, pid: number, signal: AbortSignal) {
   const lookup = Bun.spawn(["/usr/bin/swift", "-e", findWindow, String(pid)], {
-    cwd: root, env: toolEnv, signal, stderr: "inherit", timeout: 30_000,
+    cwd: root, env: toolEnv, signal, killSignal: "SIGKILL", stderr: "inherit", timeout: 30_000,
   });
   const [output, code] = await Promise.all([new Response(lookup.stdout).text(), lookup.exited]);
   if (signal.aborted) return;

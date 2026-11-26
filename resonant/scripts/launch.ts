@@ -39,7 +39,7 @@ export async function launchDebugApp({ root, app, homePrefix, inspect }: {
     };
     const configArg = `--config-file=${config}`;
     const validation = Bun.spawn([executable, "+validate-config", configArg], {
-      cwd: root, env, signal: shutdown.signal, stdout: "inherit", stderr: "inherit",
+      cwd: root, env, signal: shutdown.signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit",
     });
     const validationCode = await validation.exited;
     if (shutdown.signal.aborted) return;
