@@ -42,5 +42,6 @@ extension GalleryRegistry {
         + GalleryScene.prSummaryScenes
         + GalleryScene.changesPrRowScenes
         + GalleryScene.prChipScenes
+        + GalleryScene.prBannerScenes
     )
 }
