@@ -74,13 +74,13 @@ public struct MergeButton<Leading: View>: View {
             Button {
                 phase = .confirming(method)
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     MergeGlyph()
                     Text(method.title)
                         .textStyle(.bodyStrong)
                 }
-                .padding(.leading, 12)
-                .padding(.trailing, 10)
+                .padding(.leading, 10)
+                .padding(.trailing, 8)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -97,7 +97,7 @@ public struct MergeButton<Leading: View>: View {
             } label: {
                 Image(systemName: "arrowtriangle.down.fill")
                     .font(.system(size: 7))
-                    .frame(width: 26)
+                    .frame(width: 24)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
             }

@@ -62,7 +62,7 @@ public struct PRHeaderView: View {
             .textStyle(.countBadge)
             .foregroundStyle(stateTint.swiftUIColor)
             .padding(.horizontal, 6)
-            .frame(height: 16)
+            .frame(height: 20)
             .background(stateTint.swiftUIColor.opacity(PRStateTint.washOpacity), in: .rect(cornerRadius: 4))
     }
 
@@ -83,7 +83,7 @@ public struct PRHeaderView: View {
         }
         .textStyle(.monoDetail)
         .lineLimit(1)
-        .frame(height: 15)
+        .frame(height: 18)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -117,7 +117,7 @@ public struct PRHeaderView: View {
                 .lineLimit(1)
                 .foregroundStyle(chrome.faintForeground.swiftUIColor)
         }
-        .frame(height: 15)
+        .frame(height: 18)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
     }
 

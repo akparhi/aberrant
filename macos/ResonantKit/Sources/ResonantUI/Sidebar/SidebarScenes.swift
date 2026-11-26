@@ -88,7 +88,7 @@ private struct SidebarGallery: View {
     private func column(_ sidebar: SidebarView) -> some View {
         sidebar
             .padding(.top, 38)
-            .frame(width: 260, alignment: .leading)
+            .frame(width: SidebarView.width, alignment: .leading)
             .background(chrome.surface.swiftUIColor)
     }
 }

@@ -36,7 +36,7 @@ public struct PRConversationView: View {
                 }
             }
             composer
-                .padding(.top, 23)
+                .padding(.top, 15)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -88,7 +88,7 @@ public struct PRConversationView: View {
                     age(of: comment)
                 }
                 .lineLimit(1)
-                MarkdownView(markdown: comment.body, chrome: chrome)
+                MarkdownView(markdown: comment.body, chrome: chrome, paragraphLine: TextStyle.comment.lineBox)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -117,7 +117,7 @@ public struct PRConversationView: View {
             age(of: review)
         }
         .padding(.horizontal, 8)
-        .frame(height: 26)
+        .frame(height: 29)
         .background(style.tint.swiftUIColor.opacity(PRStateTint.washOpacity), in: .rect(cornerRadius: 6))
         .accessibilityElement(children: .contain)
     }

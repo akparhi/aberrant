@@ -20,7 +20,7 @@ public struct PRSummaryView: View {
                 Text("No description provided.")
                     .foregroundStyle(chrome.faintForeground.swiftUIColor)
             } else {
-                ResonantMarkdown.MarkdownView(markdown: markdown, chrome: chrome)
+                ResonantMarkdown.MarkdownView(markdown: markdown, chrome: chrome, paragraphLine: TextStyle.prose.lineBox)
             }
         }
         .textStyle(.body)

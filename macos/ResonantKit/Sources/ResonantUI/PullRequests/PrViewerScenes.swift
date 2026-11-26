@@ -77,7 +77,7 @@ private struct PrViewerScene: View {
         PRViewerView(request: request, onOpenOnGitHub: {}, onPopOut: {}, initialSection: section, content: .init { section in
             switch section {
             case .summary:
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
                     PRSummaryView(markdown: request.body)
                     PRChecksView(checks: request.checks, onFix: { _ in })
                     PRConversationView(comments: PrViewerMock.comments(), onSubmit: { _ in })

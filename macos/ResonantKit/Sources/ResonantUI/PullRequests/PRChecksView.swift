@@ -57,7 +57,7 @@ public struct PRChecksView: View {
                         .textStyle(.captionAction)
                         .foregroundStyle(chrome.foreground.swiftUIColor)
                         .padding(.horizontal, 7)
-                        .frame(height: 18)
+                        .frame(height: 22)
                         .background(chrome.raised.swiftUIColor, in: .rect(cornerRadius: 4))
                         .contentShape(Rectangle())
                 }

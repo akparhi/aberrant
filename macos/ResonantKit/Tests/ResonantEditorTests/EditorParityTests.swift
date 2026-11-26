@@ -4,7 +4,7 @@ import ResonantEditor
 import SwiftUI
 import Testing
 
-/// The s0vi9 mock's editor: 21 pt rows and syntax colors in the file tab.
+/// The s0vi9 mock's editor: 25 pt rows and syntax colors in the file tab.
 @MainActor
 struct EditorParityTests {
     private let theme = SyntaxTheme(background: ThemeColor(hex: 0x1E1A17), foreground: ThemeColor(hex: 0xD6C1A6), colors: [
@@ -21,7 +21,7 @@ struct EditorParityTests {
         #expect(color(in: storage, at: call) == NSColor(srgbRed: 0xE6 / 255, green: 0xA7 / 255, blue: 0x48 / 255, alpha: 1))
     }
 
-    @Test func linesAre21PointsApart() throws {
+    @Test func linesAre25PointsApart() throws {
         let editor = try #require(textView(in: host(fileExtension: nil)))
         let layout = try #require(editor.textLayoutManager)
         var tops: [CGFloat] = []
@@ -30,7 +30,7 @@ struct EditorParityTests {
             return true
         }
         #expect(tops.count >= 3)
-        #expect(zip(tops, tops.dropFirst()).allSatisfy { $1 - $0 == 21 })
+        #expect(zip(tops, tops.dropFirst()).allSatisfy { $1 - $0 == 25 })
     }
 
     private func host(fileExtension: String?) -> NSView {

@@ -7,7 +7,7 @@ struct DiffLineView: View {
         case context, addition, deletion, hunk, filler
     }
 
-    static let height: CGFloat = 19
+    static let height: CGFloat = 23
 
     let kind: Kind
     var number: Int?

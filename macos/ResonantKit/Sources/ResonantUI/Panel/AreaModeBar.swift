@@ -81,7 +81,7 @@ public struct AreaModeBar<Mode: PanelMode>: View {
                     .textStyle(.countBadge)
                     .monospacedDigit()
                     .padding(.horizontal, 5)
-                    .frame(height: 15)
+                    .frame(height: 19)
                     .background(chrome.wash.swiftUIColor, in: .rect(cornerRadius: 4))
             }
         }

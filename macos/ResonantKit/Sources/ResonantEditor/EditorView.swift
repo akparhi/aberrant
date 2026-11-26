@@ -61,7 +61,7 @@ public struct EditorFonts: Equatable, @unchecked Sendable {
     }
 
     static let systemMono = EditorFonts(
-        text: .monospacedSystemFont(ofSize: 13, weight: .regular), gutter: .monospacedSystemFont(ofSize: 12, weight: .regular)
+        text: .monospacedSystemFont(ofSize: 16, weight: .regular), gutter: .monospacedSystemFont(ofSize: 14.5, weight: .regular)
     )
 
     /// TextKit 2 sits glyphs on the bottom of a fixed-height line and ignores the height once a baseline offset
@@ -77,7 +77,7 @@ public struct EditorFonts: Equatable, @unchecked Sendable {
 }
 
 enum EditorMetrics {
-    static let lineHeight: CGFloat = 21
+    static let lineHeight: CGFloat = 25
     static let topInset: CGFloat = 8
     static let codeInset: CGFloat = 12
 }

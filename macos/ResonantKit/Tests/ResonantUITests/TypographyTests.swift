@@ -17,15 +17,14 @@ struct TypographyTests {
         #expect(style.nsFont.pointSize == style.size)
     }
 
-    /// Heights of the matching text nodes in `resonant/parity/specs` (vSBsl, UogPC). AppKit's own lines are
-    /// 14, 14, 15 and 15 pt tall for these four.
+    /// Heights of the matching text nodes in `resonant/parity/specs` (vSBsl, UogPC).
     @available(macOS 26, *)
     @MainActor
     @Test(arguments: [
-        (TextStyle.monoDetail, "scratchpad.md", CGFloat(15)),
-        (TextStyle.detail, "New commits pushed", 13),
-        (TextStyle.comment, "Fixing swift-test, then merging.", 17),
-        (TextStyle.comment, "First line\nSecond line", 34),
+        (TextStyle.monoDetail, "scratchpad.md", CGFloat(18)),
+        (TextStyle.detail, "New commits pushed", 16),
+        (TextStyle.comment, "Fixing swift-test, then merging.", 20),
+        (TextStyle.comment, "First line\nSecond line", 40),
     ])
     func textIsAsTallAsTheMockLines(style: TextStyle, text: String, mockHeight: CGFloat) {
         let view = NSHostingView(rootView: Text(verbatim: text).textStyle(style).fixedSize())

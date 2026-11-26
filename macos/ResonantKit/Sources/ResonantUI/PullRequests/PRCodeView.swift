@@ -89,7 +89,7 @@ public struct PRCodeView: View {
                         .textStyle(isSelected ? .bodyStrong : .body)
                         .foregroundStyle((isSelected ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     PRLineCounts(additions: file.additions, deletions: file.deletions, style: .monoCaption)
                 }

@@ -205,7 +205,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
                 Text(path[..<split])
                     .textStyle(.secondary)
                     .foregroundStyle(chrome.faintForeground.swiftUIColor)
-                    .truncationMode(.head)
+                    .truncationMode(.tail)
                     .padding(.leading, 6)
             }
             Spacer(minLength: 6)
