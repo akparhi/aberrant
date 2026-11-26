@@ -12,7 +12,6 @@ const forkDirectories = [
   "macos/GhosttyUITests/Resonant/",
 ];
 const forkFiles = new Set([".github/workflows/resonant.yml", "mise.toml"]);
-const budgets = new Map(Object.entries(seams));
 
 function forkOwned(path: string): boolean {
   return forkFiles.has(path) || forkDirectories.some((directory) => path.startsWith(directory));
@@ -25,12 +24,21 @@ async function git(...args: string[]): Promise<string> {
 }
 
 try {
+  const args = Bun.argv.slice(2);
+  const list = args.length === 1 && args[0] === "--list";
+  if (args.length && !list) throw new Error("Usage: bun resonant/scripts/check-fork-surface.ts [--list]");
+
+  const budgets = new Map<string, number | "generated">();
+  for (const [path, seam] of Object.entries(seams)) {
+    const budget = typeof seam === "object" ? seam?.budget : seam;
+    if (budget !== "generated" && (typeof budget !== "number" || !Number.isSafeInteger(budget) || budget < 0)) {
+      throw new Error(`Invalid line budget: ${path}`);
+    }
+    budgets.set(path, budget);
+  }
   await git("rev-parse", "--verify", upstream).catch(() => {
     throw new Error("Missing upstream/main. Run git fetch upstream main before checking the fork.");
   });
-  for (const [path, budget] of budgets) {
-    if (!Number.isSafeInteger(budget) || budget < 0) throw new Error(`Invalid line budget: ${path}`);
-  }
 
   const base = (await git("merge-base", "HEAD", upstream)).trim();
   const snapshots = [
@@ -47,6 +55,7 @@ try {
     git("ls-files", "--others", "--exclude-standard", "-z"),
   ]);
   const violations: string[] = [];
+  const inventory: string[] = [];
   for (const { name, diff } of diffs) {
     const lineBudgets = new Map<string, number>();
     const records = diff.split("\0").values();
@@ -61,15 +70,18 @@ try {
         const context = `${path}: [${name}]`;
         if (budget === undefined) violations.push(`${context} not listed in resonant/SEAMS.json`);
         else if (status === "D") violations.push(`${context} upstream files may not be deleted or renamed`);
-        else if (oldMode !== newMode) violations.push(`${context} line-budget seam does not permit mode changes (${oldMode} -> ${newMode})`);
-        else lineBudgets.set(path, budget);
+        else if (oldMode !== newMode) violations.push(`${context} upstream files may not change mode (${oldMode} -> ${newMode})`);
+        else if (budget !== "generated") lineBudgets.set(path, budget);
       } else {
         const firstTab = record.indexOf("\t");
         const secondTab = record.indexOf("\t", firstTab + 1);
         const path = record.slice(secondTab + 1);
+        const lines = Number(record.slice(0, firstTab)) + Number(record.slice(firstTab + 1, secondTab));
+        if (list && name === "working tree" && !forkOwned(path)) {
+          inventory.push(`${Number.isFinite(lines) ? lines : "binary"}\t${path}`);
+        }
         const budget = lineBudgets.get(path);
         if (budget === undefined) continue;
-        const lines = Number(record.slice(0, firstTab)) + Number(record.slice(firstTab + 1, secondTab));
         if (!Number.isFinite(lines)) violations.push(`${path}: [${name}] binary changes cannot be checked against a line budget`);
         else if (lines > budget) violations.push(`${path}: [${name}] ${lines} changed lines exceed the budget of ${budget}`);
       }
@@ -78,10 +90,11 @@ try {
   for (const path of untracked.split("\0").filter(Boolean)) {
     if (!forkOwned(path)) violations.push(`${path}: new file outside fork-owned paths`);
   }
+  if (inventory.length > 0) process.stdout.write(`${inventory.join("\n")}\n`);
   if (violations.length > 0) {
     throw new Error(`Fork surface violations against ${base}:\n${violations.join("\n")}`);
   }
-  process.stdout.write(`Fork surface check passed (merge base ${base}).\n`);
+  if (!list) process.stdout.write(`Fork surface check passed (merge base ${base}).\n`);
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
   process.exitCode = 1;
