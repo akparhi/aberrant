@@ -49,6 +49,8 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
       XDG_DATA_HOME: join(home, "data"),
       XDG_STATE_HOME: join(home, "state"),
       XDG_CACHE_HOME: join(home, "cache"),
+      // Foundation resolves ~/Library from this, so Ghostty's Application Support config is the empty <home>/user one.
+      CFFIXED_USER_HOME: join(home, "user"),
       LLVM_PROFILE_FILE: join(home, "%p.profraw"),
     };
     delete env.RESONANT_HARNESS_TOKEN;
@@ -63,7 +65,8 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
     const previousFrontmostPid = inspect ? frontmostPid() : undefined;
     const appEnv = harnessToken ? { ...env, RESONANT_HARNESS_TOKEN: harnessToken } : env;
     const output = harnessToken ? "ignore" : "inherit";
-    const child = Bun.spawn([executable, "--config-default-files=false", configArg], {
+    // GHOSTTY_CONFIG_PATH replaces Ghostty's default-file lookup; a --config-file here would load the fixture twice.
+    const child = Bun.spawn([executable], {
       cwd: root, env: appEnv, stdout: output, stderr: output,
     });
     let escalation: ReturnType<typeof setTimeout> | undefined;

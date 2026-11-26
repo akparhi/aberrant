@@ -11,7 +11,7 @@ fi
 case "$SCENARIO" in
   ignore-term) trap '' TERM ;;
 esac
-printf '%s\\n' "$GHOSTTY_CONFIG_PATH" "$XDG_CONFIG_HOME" "${"$"}{2#--config-file=}" "$RESONANT_HOME" > "$PROBE/launch"
+printf '%s\\n' "$GHOSTTY_CONFIG_PATH" "$XDG_CONFIG_HOME" "$#" "$RESONANT_HOME" > "$PROBE/launch"
 printf '%s\\n' "$$" > "$PROBE/pid"
 case "$SCENARIO" in
   self-kill) kill -KILL "$$" ;;
@@ -77,7 +77,7 @@ for (const args of launchers) {
           while (!existsSync(pidFile) && child.exitCode === null && performance.now() < deadline) await Bun.sleep(20);
           const fixturePid = Number(readFileSync(pidFile, "utf8"));
           expect(fixturePid).toBeGreaterThan(1);
-          const [config, configHome, configArg, reportedHome] = readFileSync(join(probe, "launch"), "utf8").trimEnd().split("\n");
+          const [config, configHome, argumentCount, reportedHome] = readFileSync(join(probe, "launch"), "utf8").trimEnd().split("\n");
           home = reportedHome || configHome;
           if (scenario === "ignore-term") child.kill("SIGTERM");
           const code = await exitWithin(child.exited, 4000);
@@ -85,8 +85,8 @@ for (const args of launchers) {
           expect(alive(fixturePid)).toBe(false);
           expect(existsSync(home)).toBe(false);
           expect(config).not.toBe(inherited);
-          expect(config).toBe(configArg);
-          expect(readFileSync(join(probe, "validation"), "utf8")).toBe(`${config}\n${configHome}\n${configArg}\n`);
+          expect(argumentCount).toBe("0");
+          expect(readFileSync(join(probe, "validation"), "utf8")).toBe(`${config}\n${configHome}\n${config}\n`);
         } finally {
           if (alive(-child.pid)) process.kill(-child.pid, "SIGKILL");
           await child.exited;
