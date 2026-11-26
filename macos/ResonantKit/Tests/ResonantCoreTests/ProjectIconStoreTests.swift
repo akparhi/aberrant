@@ -18,6 +18,18 @@ struct ProjectIconStoreTests {
         }
     }
 
+    @Test func iconLinkedFromIndexHtmlWinsOverTheConventionalFile() async throws {
+        try await withProject { root in
+            try Data("conventional".utf8).write(to: root.appendingPathComponent("favicon.ico"))
+            try FileManager.default.createDirectory(at: root.appendingPathComponent("public/brand"),
+                                                    withIntermediateDirectories: true)
+            try Data("linked".utf8).write(to: root.appendingPathComponent("public/brand/mark.svg"))
+            try Data(#"<link rel="icon" href="/brand/mark.svg?v=2">"#.utf8).write(to: root.appendingPathComponent("index.html"))
+            let store = ProjectIconStore()
+            #expect(await store.icon(for: ProjectID(rawValue: UUID().uuidString), root: root) == .image(Data("linked".utf8)))
+        }
+    }
+
     @Test func projectWithoutAnIconGetsTheTile() async throws {
         try await withProject { root in
             let store = ProjectIconStore()

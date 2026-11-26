@@ -59,6 +59,10 @@ final class Composition: ObservableObject {
     let panelAreas = PanelAreas()
     /// The right panel's content. P3-15p fills it.
     var panel = AnyView(EmptyView())
+    /// Records notifications instead of posting them while the harness drives the app.
+    var notificationRecorder: RecordedNotificationDelivery?
+    /// The static files launchers point agents at; nil when they could not be written.
+    var launchFiles: AgentLaunchFiles.Paths?
 
     private let ghostty: Ghostty.App
     private let configFile: URL
@@ -99,7 +103,8 @@ final class Composition: ObservableObject {
         installRootView()
         loadIcons()
         let launch = restore.launch(store.state)
-        store.adopt(launch.state, effects: launch.effects)
+        store.adopt(launch.state, effects: [])
+        for effect in launch.effects { apply(effect, restored: true) }
     }
 
     func saveWorkspace() {
@@ -175,10 +180,12 @@ final class Composition: ObservableObject {
         send(.setUpperMode(project, mode))
     }
 
-    private func apply(_ effect: Effect) {
+    private func apply(_ effect: Effect, restored: Bool = false) {
         switch effect {
         case .materialize(let id):
-            if let tab = store.tab(id) { controller.host.create(tab) }
+            if let tab = store.tab(id) {
+                controller.host.create(tab, base: surfaceConfiguration(for: tab, runsLauncher: !restored))
+            }
             passiveSignals?.sync()
         case .show(let id):
             // Restored tabs other than terminals materialize on first select.
@@ -216,6 +223,7 @@ final class Composition: ObservableObject {
     /// host holds; the other actions probe the host or the app.
     func debugPerform(action: String, target: String) throws -> JSONRPC.Value {
         let tab = UUID(uuidString: target).map(TabID.init(rawValue:))
+        if let routed = notificationRecorder?.debugPerform(action: action, tab: tab) { return routed }
         switch (action, tab) {
         case ("create-terminal", let tab?):
             createHidden(tab, .terminal(TerminalSession()))

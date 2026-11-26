@@ -67,11 +67,16 @@ final class SessionHost: TabContentHost {
     }
 
     func create(_ tab: Tab) {
+        create(tab, base: nil)
+    }
+
+    /// `base` carries the tab's first surface's directory and launcher command; splits start from their parent.
+    func create(_ tab: Tab, base: Ghostty.SurfaceConfiguration?) {
         guard bodies[tab.id] == nil else { return }
         switch tab.content {
         case .terminal:
             guard let app = controller.ghostty.app else { return }
-            let surface = Ghostty.SurfaceView(app, baseConfig: environment.configuration(for: tab.id, base: nil))
+            let surface = Ghostty.SurfaceView(app, baseConfig: environment.configuration(for: tab.id, base: base))
             setVisible(false, surface)
             bodies[tab.id] = .terminal(HostedTerminal(surface))
         case .file, .diff, .pullRequest:
