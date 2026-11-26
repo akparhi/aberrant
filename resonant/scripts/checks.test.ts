@@ -118,6 +118,9 @@ const systemFontCases = [
   { name: "chrome icon sizing", source: "ChromeIcon(.file)\n    .font(.system(size: 12))", exitCode: 0 },
   { name: "text", source: 'Text("Hi")\n    .font(.system(size: 12))', exitCode: 1 },
   { name: "monospaced text", source: 'Text("Hi").font(.system(.caption, design: .monospaced))', exitCode: 1 },
+  { name: "semantic font", source: 'Text("Hi").font(.caption)', exitCode: 1 },
+  { name: "semantic font with weight", source: 'Text("Hi").font(.callout.weight(.semibold))', exitCode: 1 },
+  { name: "semantic font on symbol", source: 'Image(systemName: "plus")\n    .font(.caption)', exitCode: 0 },
   { name: "container of text", source: 'HStack { Text("a") }\n    .font(.system(.callout))', exitCode: 1 },
 ];
 

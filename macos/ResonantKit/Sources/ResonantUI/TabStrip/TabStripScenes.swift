@@ -93,7 +93,7 @@ private struct TabStripGallery: View {
             strip(tabs, selection: tabs[1].id)
                 .frame(width: 360, alignment: .leading)
         }
-        .font(.caption)
+        .textStyle(.caption)
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

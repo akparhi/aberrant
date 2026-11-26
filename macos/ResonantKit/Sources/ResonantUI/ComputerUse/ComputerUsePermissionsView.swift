@@ -12,14 +12,14 @@ public struct ComputerUsePermissionsView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Computer Use").font(.callout.weight(.semibold))
+            Text("Computer Use").textStyle(.groupLabel)
             permission("Accessibility", granted: accessibilityGranted)
             permission("Screen Recording", granted: screenRecordingGranted)
 
             if !accessibilityGranted || !screenRecordingGranted {
                 Divider().overlay(chrome.border.swiftUIColor)
                 Text("In System Settings → Privacy & Security, enable the missing permissions for Resonant Computer Use.")
-                    .font(.caption)
+                    .textStyle(.caption)
                     .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -36,7 +36,7 @@ public struct ComputerUsePermissionsView: View {
             Label(granted ? "Granted" : "Missing", systemImage: granted ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .foregroundStyle((granted ? chrome.success : chrome.attention).swiftUIColor)
         }
-        .font(.caption)
+        .textStyle(.caption)
         .accessibilityElement(children: .combine)
     }
 }

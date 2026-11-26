@@ -17,7 +17,7 @@ private struct PRStateGallery: View {
                     PRStateIcon(state: state)
                         .accessibilityHidden(true)
                     Text(state.rawValue.capitalized)
-                        .font(.callout)
+                        .textStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
             }

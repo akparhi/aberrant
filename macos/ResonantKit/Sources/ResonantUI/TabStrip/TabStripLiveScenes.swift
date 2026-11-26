@@ -67,7 +67,7 @@ private struct TabStripLiveGallery: View {
             strip(tabs, selection: tabs[3].id)
         }
         .environment(\.resonantMenuItems, GalleryScene.tabStripLiveMenuItems)
-        .font(.caption)
+        .textStyle(.caption)
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

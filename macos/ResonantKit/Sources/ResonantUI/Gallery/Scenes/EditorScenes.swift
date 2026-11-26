@@ -62,7 +62,7 @@ private struct EditorFixture: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(name).font(.callout.weight(.semibold)).foregroundStyle(theme.chrome.foreground.swiftUIColor)
+            Text(name).textStyle(.groupLabel).foregroundStyle(theme.chrome.foreground.swiftUIColor)
             EditorView(text: .constant(text), theme: deriveSyntax(from: theme.terminal),
                        viewState: .constant(EditorViewState()), fileExtension: URL(fileURLWithPath: name).pathExtension)
                 .environment(\.editorChrome, theme.chrome)

@@ -26,7 +26,7 @@ private struct PrFooterGallery: View {
     private func footer(_ title: String, request: PullRequest) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.caption)
+                .textStyle(.caption)
                 .padding(.horizontal, 12)
             PRActionsView(request: request, onApprove: { _ in }, onMerge: { _, _ in }, onReadyForReview: {})
         }

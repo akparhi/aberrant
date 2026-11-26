@@ -25,7 +25,7 @@ private struct PanelBarsFixture: View {
         let changedFileCount = Set(status.staged.map(\.path) + status.unstaged.map(\.path)).count
         VStack(alignment: .leading, spacing: 0) {
             Text(hasSession ? "File tab with a linked session" : "No active session")
-                .font(.caption)
+                .textStyle(.caption)
                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 .padding(8)
             AreaModeBar(workspace: state, project: project, changedFileCount: changedFileCount) { mode in
@@ -34,7 +34,7 @@ private struct PanelBarsFixture: View {
             .panelHeaderRow()
             PanelLoader(isCollapsed: !hasSession) {
                 Text("Upper area content")
-                    .font(.caption)
+                    .textStyle(.caption)
                     .padding(8)
             }
             PanelDivider()

@@ -51,13 +51,15 @@ function checkSwift(source: string): number[] {
   return violations;
 }
 
-/// Lines of `.font(.system(` on text. Symbol sizing is allowed: the modifier chain it ends belongs to an
+/// Lines of `.font(.system(` or a semantic font (`.caption`, `.body`) on text. Symbol sizing is allowed: the modifier chain it ends belongs to an
 /// `Image(systemName:)` or `ChromeIcon(`. Text uses `TextStyle` from ResonantUI/Theme/Typography.swift.
+const systemFont = /\.font\(\s*\.(?:system\(|(?:largeTitle|title[23]?|headline|subheadline|body|callout|footnote|caption[2]?)\b)/;
+
 function checkSystemFonts(source: string): number[] {
   const lines = source.split("\n").map((line) => line.replace(/\/\/.*$/, ""));
   const violations: number[] = [];
   lines.forEach((line, index) => {
-    if (!/\.font\(\s*\.system\(/.test(line)) return;
+    if (!systemFont.test(line)) return;
     let root = index;
     while (root > 0 && lines[root].trimStart().startsWith(".")) root -= 1;
     if (!/systemName:|ChromeIcon\(/.test(lines.slice(root, index + 1).join("\n"))) violations.push(index + 1);
@@ -75,7 +77,9 @@ for (const path of paths) {
   for (const line of checkSwift(source)) {
     violations.push(`${path}:${line}: modifier glyph in chrome; show shortcuts in a tooltip or menu`);
   }
-  for (const line of checkSystemFonts(source)) {
+  // yagni: ResonantEditor sits below ResonantUI, so it cannot see TextStyle; move the type down to lift this.
+  const belowTextStyle = path.includes("/ResonantEditor/");
+  for (const line of belowTextStyle ? [] : checkSystemFonts(source)) {
     violations.push(`${path}:${line}: system font on text; use a TextStyle token (ResonantUI/Theme/Typography.swift)`);
   }
 }
