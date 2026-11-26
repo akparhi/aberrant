@@ -1,3 +1,4 @@
+// ui: focus
 // Checks the workspace window's 38 pt title row: that no system titlebar or title is drawn, where the row drags the
 // window, and that the traffic lights keep the mock's 12 pt size and centers (z7betm) through clicks, keystrokes,
 // focus changes, drags, a resize and a fullscreen round trip, in two launches, with AppKit's glyphs on hover.
@@ -9,9 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
-
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-const lockHeld = "RESONANT_UI_LOCK_HELD";
+import { holdUiLock } from "../scripts/ui-lock";
 
 /** Centers of the close, minimize and zoom buttons in points from the window's top-left, as the mock draws them. */
 const expectedCenters = [[26, 19], [46, 19], [66, 19]] as const;
@@ -421,21 +420,16 @@ async function scenario(scratch: string) {
   process.stdout.write("Traffic-light centers match across launches\n");
 }
 
-if (process.env[lockHeld] !== "1") {
-  const child = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, [lockHeld]: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await child.exited;
-} else {
-  const scratch = mkdtempSync(join(tmpdir(), "resonant-titlebar-"));
-  try {
-    await Bun.$`mkdir -p ${shots}`.quiet();
-    await scenario(scratch);
-    process.stdout.write("p1-window-titlebar passed\n");
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
-    process.exitCode = 1;
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
+await holdUiLock();
+
+const scratch = mkdtempSync(join(tmpdir(), "resonant-titlebar-"));
+try {
+  await Bun.$`mkdir -p ${shots}`.quiet();
+  await scenario(scratch);
+  process.stdout.write("p1-window-titlebar passed\n");
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+  process.exitCode = 1;
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
 }

@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { toolEnv } from "./env";
+import { heldUiMode } from "./ui-lock";
 
 function frontmostPid() {
   const front = Bun.spawnSync(["/usr/bin/lsappinfo", "front"]);
@@ -9,6 +10,12 @@ function frontmostPid() {
   const info = Bun.spawnSync(["/usr/bin/lsappinfo", "info", "-only", "pid", front.stdout.toString().trim()]);
   return info.success ? info.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1] : undefined;
 }
+
+/**
+ * The Swift app skips its launch-time activation for any source but `cli` and `zig_run`, while the Zig core treats
+ * only `app` as a desktop launch. An unknown value keeps CLI config defaults and launches without taking focus.
+ */
+export const backgroundLaunchSource = "background";
 
 export type BuildConfiguration = "Debug" | "Release";
 
@@ -69,7 +76,8 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
     if (validationCode !== 0) throw new Error(`Fixture config is invalid (${validation.signalCode ?? validationCode})`);
 
     const previousFrontmostPid = inspect ? frontmostPid() : undefined;
-    const appEnv = harnessToken ? { ...env, RESONANT_HARNESS_TOKEN: harnessToken } : env;
+    const appEnv: NodeJS.ProcessEnv = harnessToken ? { ...env, RESONANT_HARNESS_TOKEN: harnessToken } : { ...env };
+    if (heldUiMode() === "background") appEnv.GHOSTTY_MAC_LAUNCH_SOURCE = backgroundLaunchSource;
     const output = harnessToken ? "ignore" : "inherit";
     // The app finds the fixture as its resonant config; a --config-file here would load it twice.
     const child = Bun.spawn([executable], {

@@ -1,3 +1,4 @@
+// ui: focus
 // A tab's own shell renames the tab and publishes a list with `resonant todos set`; the lower area shows it under a
 // caption naming the session and the source. Then a note typed into the Notes area autosaves to the project's
 // gitignored scratchpad, and `resonant notes append` with the tab's token lands in the same editor.
@@ -11,9 +12,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-const lockHeld = "RESONANT_UI_LOCK_HELD";
 const app = builtApp(repoRoot, "Debug");
 const cli = join(app, "Contents/MacOS/resonant");
 const token = randomBytes(32).toString("hex");
@@ -365,23 +365,18 @@ async function scenario(scratch: string) {
   });
 }
 
-if (process.env[lockHeld] !== "1") {
-  const child = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, [lockHeld]: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await child.exited;
-} else {
-  const scratch = mkdtempSync(join(tmpdir(), "resonant-lower-"));
-  const returnTo = frontmostPid();
-  try {
-    await scenario(scratch);
-    process.stdout.write("p6-lower-area passed\n");
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
-    process.exitCode = 1;
-  } finally {
-    const probePath = join(scratch, "probe");
-    if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
-    rmSync(scratch, { recursive: true, force: true });
-  }
+await holdUiLock();
+
+const scratch = mkdtempSync(join(tmpdir(), "resonant-lower-"));
+const returnTo = frontmostPid();
+try {
+  await scenario(scratch);
+  process.stdout.write("p6-lower-area passed\n");
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+  process.exitCode = 1;
+} finally {
+  const probePath = join(scratch, "probe");
+  if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
+  rmSync(scratch, { recursive: true, force: true });
 }

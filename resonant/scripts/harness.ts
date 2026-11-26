@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "./env";
 import { builtApp, launchDebugApp, type BuildConfiguration } from "./launch";
+import { holdUiLock } from "./ui-lock";
 
 const protocol = 1;
 const maximumRequestBytes = 1_048_576;
@@ -149,11 +150,12 @@ export type HarnessInstance = {
   withControl(inspect: (control: Control) => Promise<void>): Promise<void>;
 };
 
-/** Hold the per-user UI lock for the whole callback. The app and its isolated home are cleaned up when it returns. */
+/** Takes the UI lock until the process exits (see ui-lock.ts). The app and its isolated home are cleaned up when the callback returns. */
 export async function withInstance({ configuration = "Debug", token = randomBytes(32).toString("hex") }: {
   configuration?: BuildConfiguration;
   token?: string;
 }, inspect: (instance: HarnessInstance) => Promise<void>) {
+  await holdUiLock();
   await launchDebugApp({
     root: repoRoot,
     app: builtApp(repoRoot, configuration),

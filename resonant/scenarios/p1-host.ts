@@ -1,9 +1,11 @@
+// ui: focus
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
+import { holdUiLock } from "../scripts/ui-lock";
 
 type Surface = { id: string; visible: boolean; pid: number };
 type TabState = { kind: "terminal" | "content"; focus: string | null; surfaces: Surface[] };
@@ -21,14 +23,8 @@ type State = {
   showMs: number | null;
 };
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 // Step 10 covers the screen and moves focus between apps, so the run holds the UI lock.
-if (process.env.RESONANT_UI_LOCKED !== "1") {
-  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exit(await locked.exited);
-}
+await holdUiLock();
 
 const captures = join(repoRoot, ".tmp/verify/p1-09a");
 mkdirSync(captures, { recursive: true });

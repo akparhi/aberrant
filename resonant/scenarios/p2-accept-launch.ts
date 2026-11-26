@@ -1,3 +1,4 @@
+// ui: background
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -6,7 +7,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
-import { builtApp } from "../scripts/launch";
+import { backgroundLaunchSource, builtApp } from "../scripts/launch";
 import {
   Agent, agentRun, buildFakeAgents, claudeLaunch, codexLaunch, configure, findTab, pass, underUiLock, workspace,
   type Ready, type Snapshot,
@@ -244,7 +245,8 @@ async function restoredLauncherTypesNothing() {
       cwd: home, stdout: "ignore", stderr: "ignore",
       env: { ...toolEnv, RESONANT_HOME: home, RESONANT_HARNESS_TOKEN: token, XDG_CONFIG_HOME: join(home, "config"),
         XDG_DATA_HOME: join(home, "data"), XDG_STATE_HOME: join(home, "state"), XDG_CACHE_HOME: join(home, "cache"),
-        CFFIXED_USER_HOME: join(home, "user"), LLVM_PROFILE_FILE: join(home, "%p.profraw"), GHOSTTY_CONFIG_PATH: undefined },
+        CFFIXED_USER_HOME: join(home, "user"), LLVM_PROFILE_FILE: join(home, "%p.profraw"), GHOSTTY_CONFIG_PATH: undefined,
+        GHOSTTY_MAC_LAUNCH_SOURCE: backgroundLaunchSource },
     });
     returnFocus(child.pid, previous);
     await control(join(home, "state/control.sock"), token, async call => {
@@ -322,4 +324,4 @@ async function control(socketPath: string, token: string, inspect: (call: (metho
   }
 }
 
-await underUiLock(import.meta.path, main);
+await underUiLock(main);

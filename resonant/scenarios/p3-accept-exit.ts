@@ -1,3 +1,4 @@
+// ui: focus
 // The P3 exit criteria the other P3 scenarios leave open. The Show Files and Show Changes menu items carry ⇧⌘E and
 // ⇧⌘D and open the selected project's panel only. A second single click replaces the preview tab and a keystroke pins
 // it. The editor colors Swift from the active theme and follows a theme change, and a file over 1 MB opens without
@@ -13,9 +14,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-const lockHeld = "RESONANT_UI_LOCK_HELD";
 const app = builtApp(repoRoot, "Debug");
 const token = randomBytes(32).toString("hex");
 const shots = join(repoRoot, ".tmp/verify/p3-15b");
@@ -411,23 +411,18 @@ async function scenario(scratch: string) {
   });
 }
 
-if (process.env[lockHeld] !== "1") {
-  const child = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, [lockHeld]: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await child.exited;
-} else {
-  const scratch = mkdtempSync(join(tmpdir(), "resonant-accept-"));
-  const returnTo = frontmostPid();
-  try {
-    await scenario(scratch);
-    process.stdout.write("p3-accept-exit passed\n");
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
-    process.exitCode = 1;
-  } finally {
-    const probePath = join(scratch, "probe");
-    if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
-    rmSync(scratch, { recursive: true, force: true });
-  }
+await holdUiLock();
+
+const scratch = mkdtempSync(join(tmpdir(), "resonant-accept-"));
+const returnTo = frontmostPid();
+try {
+  await scenario(scratch);
+  process.stdout.write("p3-accept-exit passed\n");
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+  process.exitCode = 1;
+} finally {
+  const probePath = join(scratch, "probe");
+  if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
+  rmSync(scratch, { recursive: true, force: true });
 }

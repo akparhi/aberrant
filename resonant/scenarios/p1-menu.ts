@@ -1,15 +1,16 @@
+// ui: focus
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
 // Reads the menu bar through accessibility, then appends resonant keys and a Ghostty keybind on ⌥⌘K to the resonant
 // config and reloads with SIGUSR2, because the harness places only the base fixture before launch.
 // The same reload plants keybinds on the launchers' shortcuts in the files Ghostty's own lookup reads, inside the
 // isolated home. The app must not read them, so a collision on ⇧⌘C, ⇧⌘X or ⌘9 would mean the user's config leaks in.
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 
 // Bun escapes non-ASCII inside String.raw, so the glyphs use Swift's \u{} form.
 const menuProbe = String.raw`
@@ -224,16 +225,11 @@ async function main() {
   }
 }
 
-if (process.env.RESONANT_UI_LOCKED !== "1") {
-  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await locked.exited;
-} else {
-  try {
-    await main();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "p1-menu failed");
-    process.exitCode = 1;
-  }
+await holdUiLock();
+
+try {
+  await main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "p1-menu failed");
+  process.exitCode = 1;
 }

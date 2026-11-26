@@ -1,3 +1,4 @@
+// ui: focus
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -6,11 +7,11 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
 // Opens six clean files and expects three live editors (D18), makes four dirty and expects all four live, opens a
 // live and a stale diff, then kills the app and relaunches on the same home, where every tab must come back.
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 const app = builtApp(repoRoot, "Debug");
 const captures = join(repoRoot, ".tmp/verify/p3-14");
 const token = randomBytes(32).toString("hex");
@@ -263,16 +264,11 @@ async function main() {
   }
 }
 
-if (process.env.RESONANT_UI_LOCKED !== "1") {
-  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await locked.exited;
-} else {
-  try {
-    await main();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "Scenario failed");
-    process.exitCode = 1;
-  }
+await holdUiLock();
+
+try {
+  await main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "Scenario failed");
+  process.exitCode = 1;
 }

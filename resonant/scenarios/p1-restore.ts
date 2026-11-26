@@ -1,3 +1,4 @@
+// ui: focus
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -6,11 +7,11 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
 // Launches on one home: twice with AppKit persistence on (window-save-state = always), then once with it off.
 // workspace.json brings the workspace window's tabs back every time; AppKit brings back only the stock window.
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 const app = builtApp(repoRoot, "Debug");
 const token = randomBytes(32).toString("hex");
 const project = "restore";
@@ -208,16 +209,11 @@ async function main() {
   }
 }
 
-if (process.env.RESONANT_UI_LOCKED !== "1") {
-  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await locked.exited;
-} else {
-  try {
-    await main();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "Scenario failed");
-    process.exitCode = 1;
-  }
+await holdUiLock();
+
+try {
+  await main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "Scenario failed");
+  process.exitCode = 1;
 }

@@ -1,12 +1,13 @@
+// ui: focus
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
 // Seam S2 load order (defaults.ghostty, resonant's config, its includes, theme.ghostty), read back through menu key equivalents, which Ghostty sets from the final config.
 // Each fixture theme binds the command palette to its own key, so the palette's shortcut names the winning theme.
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
 const fromInclude = "shift+cmd+K";
 const fromThemeFile = "shift+cmd+J";
 
@@ -178,16 +179,11 @@ async function main() {
   if (results.includes(false)) throw new Error("Config load order is wrong");
 }
 
-if (process.env.RESONANT_UI_LOCKED !== "1") {
-  const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await locked.exited;
-} else {
-  try {
-    await main();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "Scenario failed");
-    process.exitCode = 1;
-  }
+await holdUiLock();
+
+try {
+  await main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "Scenario failed");
+  process.exitCode = 1;
 }

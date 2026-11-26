@@ -1,3 +1,4 @@
+// ui: background
 /**
  * Shared fixture for the P2 acceptance scenarios, and the fake agent they launch.
  *
@@ -15,20 +16,13 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { holdUiLock } from "../scripts/ui-lock";
 
 export const pass = (check: string, detail: string) => process.stdout.write(`PASS ${check}: ${detail}\n`);
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-
-/** Runs `main` holding the per-user UI lock, re-entering this script under `lockf` unless the lock is already held. */
-export async function underUiLock(script: string, main: () => Promise<void>) {
-  if (process.env.RESONANT_UI_LOCKED !== "1") {
-    const locked = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, script], {
-      env: { ...process.env, RESONANT_UI_LOCKED: "1" }, stdout: "inherit", stderr: "inherit",
-    });
-    process.exitCode = await locked.exited;
-    return;
-  }
+/** Runs `main` holding the UI lock in the mode the entry script's `// ui:` header declares. */
+export async function underUiLock(main: () => Promise<void>) {
+  await holdUiLock();
   try {
     await main();
   } catch (error) {

@@ -35,7 +35,7 @@ const releaseMarker = /^\/\/ gate: release$/m;
 const releaseBuild: Step = { name: "App build (Release)", command: [bun, "resonant/scripts/dev.ts", "build", "--release"] };
 const appSteps: Step[] = [
   { name: "App build", command: [bun, "resonant/scripts/dev.ts", "build"] },
-  { name: "App smoke", command: ["/usr/bin/lockf", "-k", uiLock, bun, "resonant/scripts/dev.ts", "smoke"] },
+  { name: "App smoke", command: [bun, "resonant/scripts/ui-lock.ts", "background", bun, "resonant/scripts/dev.ts", "smoke"] },
 ];
 
 function reportOutput(command: string[]) {
@@ -127,13 +127,7 @@ function selectScenarios(args: string[]): Step[] {
   const files = [...new Bun.Glob(phase ? `${value}-*.ts` : `${value}.ts`).scanSync({ cwd: directory })].sort();
   if (files.length === 0) throw new Error(`No scenarios found for ${value}`);
 
-  const scenarios = files.map((file) => {
-    const command = [bun, join(directory, file)];
-    if (file.endsWith("-ui.ts")) {
-      command.unshift("/usr/bin/lockf", "-k", uiLock);
-    }
-    return { name: `Scenario ${file.slice(0, -3)}`, command };
-  });
+  const scenarios = files.map((file) => ({ name: `Scenario ${file.slice(0, -3)}`, command: [bun, join(directory, file)] }));
   const release = files.some((file) => releaseMarker.test(readFileSync(join(directory, file), "utf8")));
   return release ? [releaseBuild, ...scenarios] : scenarios;
 }
