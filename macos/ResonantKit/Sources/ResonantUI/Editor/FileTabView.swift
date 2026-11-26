@@ -43,6 +43,7 @@ public struct FileTabView<Editor: View>: View {
 
             editor
                 .environment(\.editorChrome, chrome)
+                .environment(\.editorFonts, EditorFonts(text: TextStyle.code.nsFont, gutter: TextStyle.gutter.nsFont))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .overlay(alignment: .topTrailing) {
                     HStack(spacing: 8) {

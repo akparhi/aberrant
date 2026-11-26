@@ -12,6 +12,7 @@ extension EditorSurface {
         private var appliedState: EditorViewState?
         private var theme: SyntaxTheme?
         private var chrome: ChromeTheme?
+        private var fonts: EditorFonts?
         private let highlighter: Highlighter?
         private let documentUndo = UndoManager()
         private var updating = false
@@ -29,18 +30,20 @@ extension EditorSurface {
                                                    name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         }
 
-        func update(text: Binding<String>, state: Binding<EditorViewState>, theme: SyntaxTheme, chrome: ChromeTheme?) {
+        func update(text: Binding<String>, state: Binding<EditorViewState>, theme: SyntaxTheme, chrome: ChromeTheme?,
+                    fonts: EditorFonts) {
             guard let editor, let scroll else { return }
             self.text = text
             self.state = state
             updating = true
             defer { updating = false }
-            let restyled = self.theme != theme || self.chrome != chrome
+            let restyled = self.theme != theme || self.chrome != chrome || self.fonts != fonts
             if restyled {
-                editor.apply(theme, chrome: chrome)
+                editor.apply(theme, chrome: chrome, fonts: fonts)
                 scroll.backgroundColor = editor.backgroundColor
                 self.theme = theme
                 self.chrome = chrome
+                self.fonts = fonts
             }
             let replaced = editor.string != text.wrappedValue
             if replaced {

@@ -53,6 +53,7 @@ public final class Highlighter {
         case "type", "constructor": return .type
         case "function", "method": return .function
         case "variable", "parameter", "property", "field": return .variable
+        case "member": return .member
         case "constant", "boolean": return .constant
         case "operator": return .operatorSymbol
         case "punctuation": return .punctuation

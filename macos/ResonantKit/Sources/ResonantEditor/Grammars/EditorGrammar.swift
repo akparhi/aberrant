@@ -16,10 +16,11 @@ import TreeSitterZig
 struct EditorGrammar {
     let language: Language
     private let queryBundles: [String]
+    private let extraQuery: String
 
     init?(fileExtension: String) {
         switch fileExtension.lowercased() {
-        case "swift": self.init(tree_sitter_swift(), "Swift")
+        case "swift": self.init(tree_sitter_swift(), "Swift", extraQuery: Self.swiftMemberAccess)
         case "zig": self.init(tree_sitter_zig(), "Zig")
         case "ts", "mts", "cts": self.init(tree_sitter_typescript(), "TypeScript", inheritsJavaScript: true)
         case "tsx": self.init(tree_sitter_tsx(), "TypeScript", target: "TSX", inheritsJavaScript: true)
@@ -35,10 +36,12 @@ struct EditorGrammar {
         }
     }
 
-    private init(_ pointer: OpaquePointer, _ package: String, target: String? = nil, inheritsJavaScript: Bool = false) {
+    private init(_ pointer: OpaquePointer, _ package: String, target: String? = nil, inheritsJavaScript: Bool = false,
+                 extraQuery: String = "") {
         language = Language(pointer)
         let bundleName = "TreeSitter\(package)_TreeSitter\(target ?? package).bundle"
         queryBundles = inheritsJavaScript ? ["TreeSitterJavaScript_TreeSitterJavaScript.bundle", bundleName] : [bundleName]
+        self.extraQuery = extraQuery
     }
 
     func highlightsQuery() -> Query? {
@@ -48,8 +51,18 @@ struct EditorGrammar {
             data.append(query)
             data.append(0x0A)
         }
+        data.append(Data(extraQuery.utf8))
         return try? Query(language: language, data: data)
     }
+
+    /// Upstream tags argument labels and stored properties `variable.member` too; the mock colours only member access
+    /// (`project.name`, `.leading`). Appended last so it wins, then calls are re-tagged so `.overlay(...)` stays a function.
+    private static let swiftMemberAccess = """
+        (navigation_suffix (simple_identifier) @member.access)
+        (prefix_expression operation: "." target: (simple_identifier) @member.access)
+        (call_expression (navigation_expression (navigation_suffix (simple_identifier) @function.call)))
+        (call_expression (prefix_expression operation: "." target: (simple_identifier) @function.call))
+        """
 
     private static func highlightsURL(bundleName: String) -> URL? {
         let hostingBundle = Bundle(for: Highlighter.self)
