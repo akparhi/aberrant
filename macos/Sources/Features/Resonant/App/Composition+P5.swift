@@ -227,7 +227,7 @@ private struct PullRequestsArea: View {
                         }
                     }
                 } else {
-                    PullRequestList(host: host, links: links) {
+                    PullRequestList(host: host, links: links, selected: selectedTabPullRequest) {
                         store.send(.selectPullRequest(context.project, $0))
                     } onLink: {
                         linkURL = ""
@@ -246,6 +246,12 @@ private struct PullRequestsArea: View {
             }
             .environment(\.chromeTheme, chrome)
         }
+    }
+
+    private var selectedTabPullRequest: PullRequestRef? {
+        guard let id = store.state.selectedTab[context.project],
+              case .pullRequest(let ref) = store.tab(id)?.content else { return nil }
+        return ref
     }
 
     /// The viewer has no way back of its own.
@@ -299,11 +305,12 @@ private struct PullRequestsArea: View {
 private struct PullRequestList: View {
     @ObservedObject var host: PullRequestHost
     let links: [PullRequestLink]
+    let selected: PullRequestRef?
     let onSelect: (PullRequestRef) -> Void
     let onLink: () -> Void
 
     var body: some View {
         for link in links { _ = host.model(for: link.ref) }
-        return PRListView(links: links, requests: host.requests, onSelect: onSelect, onLink: onLink)
+        return PRListView(links: links, requests: host.requests, selected: selected, onSelect: onSelect, onLink: onLink)
     }
 }
