@@ -151,11 +151,13 @@ public struct TabItemView: View {
         switch tab.content {
         case .terminal(let session):
             SessionIcon(launcher: session.launcher).frame(width: session.launcher.glyphWidth)
-        case .file, .diff:
+        case .file:
             ChromeIcon(.file)
                 .font(.system(size: 12))
                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 .frame(width: 14, height: 14)
+        case .diff:
+            ChromeIcon(.diff)
         case .pullRequest:
             decoration.pullRequestState.map { PRStateIcon(state: $0, size: 13) }
         }

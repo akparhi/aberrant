@@ -70,8 +70,7 @@ public struct PRHeaderView: View {
         let head = request.summary.headBranch
         let base = request.summary.baseBranch
         return HStack(spacing: 5) {
-            Image(systemName: "arrow.triangle.branch")
-                .font(.system(size: 10))
+            ChromeGlyph(.gitBranch)
                 .frame(width: 12, height: 12)
                 .foregroundStyle(chrome.faintForeground.swiftUIColor)
             Text(verbatim: head)
