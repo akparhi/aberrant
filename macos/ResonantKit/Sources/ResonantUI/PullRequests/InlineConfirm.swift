@@ -17,15 +17,31 @@ public struct InlineConfirm: View {
     }
 
     public var body: some View {
-        HStack(spacing: 6) {
-            Button("Cancel", action: onCancel)
-                .buttonStyle(.bordered)
-                .keyboardShortcut(.cancelAction)
-            Button(action: onConfirm) {
-                Text(verbatim: title)
+        HStack(spacing: 8) {
+            Button(action: onCancel) {
+                Text("Cancel")
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    .frame(height: 28)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.borderedProminent)
-            .tint(chrome.accent.swiftUIColor)
+            .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            Button(action: onConfirm) {
+                HStack(spacing: 6) {
+                    MergeGlyph()
+                    Text(verbatim: title)
+                        .fontWeight(.semibold)
+                }
+                .foregroundStyle(chrome.accent.swiftUIColor)
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(chrome.selection.swiftUIColor, in: .rect(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(chrome.accent.swiftUIColor, lineWidth: 1.5))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
+        .font(.system(size: 12, weight: .medium))
+        .fixedSize()
     }
 }
