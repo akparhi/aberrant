@@ -27,7 +27,7 @@ struct DiffLineView: View {
                 .foregroundStyle((kind == .hunk ? chrome.faintForeground : chrome.foreground).swiftUIColor)
                 .textSelection(.enabled)
         }
-        .font(.system(size: 11, design: .monospaced))
+        .textStyle(.monoDetail)
         .lineLimit(1)
         .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
         .background(fill)

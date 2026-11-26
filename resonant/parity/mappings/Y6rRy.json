@@ -3,7 +3,24 @@
  "scene": "diff-tab-split",
  "theme": "oldest-house",
  "origin": "stcGk",
- "nodes": {},
+ "nodes": {
+  "v7AEa2": { "label": "Sources/Sidebar/", "role": "AXStaticText" },
+  "F9R3dl": { "label": "ProjectRow.swift", "role": "AXStaticText" },
+  "kxX8F": { "label": "+10", "role": "AXStaticText" },
+  "web6Y": { "label": "−4", "role": "AXStaticText" },
+  "XUOoU": { "label": "unstaged · 2 hunks", "role": "AXStaticText" },
+  "sTXyW": { "label": "Diff layout" },
+  "M8fNT9": { "label": "Unified", "role": "AXButton" },
+  "zvQrI": { "label": "Split", "role": "AXButton" },
+  "UPFft": { "label": "HEAD", "role": "AXHeading" },
+  "pg0eI": { "label": "a1f3c09", "role": "AXStaticText" },
+  "yfwsw": { "label": "Working tree", "role": "AXHeading" },
+  "HpWAm": { "label": "unsaved changes", "role": "AXStaticText" },
+  "nkfxi": { "label": "@@ -7,7 @@ var body" },
+  "CKeEY": { "label": "@@ +7,12 @@ var body" },
+  "edDna": { "label": "Deletion, line 9,       ProjectIcon(project)" },
+  "r61Oy": { "label": "Addition, line 9,       ProjectIcon(project, size: 16)" }
+ },
  "ignore": {},
  "regions": ["zdGJh","zvQrI"]
 }

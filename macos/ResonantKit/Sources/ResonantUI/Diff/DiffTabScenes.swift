@@ -4,10 +4,10 @@ import SwiftUI
 extension GalleryScene {
     static let diffTabScenes: [GalleryScene] = [
         GalleryScene("diff-tab", size: CGSize(width: 1180, height: 440)) { _ in
-            DiffTabView(diff: projectRowDiff, staged: false)
+            DiffTabView(diff: projectRowDiff, staged: false, headCommit: "a1f3c09")
         },
         GalleryScene("diff-tab-split", size: CGSize(width: 1180, height: 440)) { _ in
-            DiffTabView(diff: projectRowDiff, staged: false, layout: .split)
+            DiffTabView(diff: projectRowDiff, staged: false, headCommit: "a1f3c09", layout: .split)
         },
     ]
 
