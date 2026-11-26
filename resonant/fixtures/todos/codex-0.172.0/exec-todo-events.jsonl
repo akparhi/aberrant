@@ -1,0 +1,3 @@
+{"type":"item.started","item":{"id":"item_2","type":"todo_list","items":[{"text":"One","completed":false},{"text":"Two","completed":false}]}}
+{"type":"item.updated","item":{"id":"item_2","type":"todo_list","items":[{"text":"One","completed":true},{"text":"Two","completed":false}]}}
+{"type":"item.completed","item":{"id":"item_2","type":"todo_list","items":[{"text":"One","completed":true},{"text":"Two","completed":false}]}}
