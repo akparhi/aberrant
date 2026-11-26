@@ -23,6 +23,7 @@ let package = Package(
         .package(url: "https://github.com/tree-sitter/tree-sitter-typescript", exact: "0.23.2"),
         .package(url: "https://github.com/tree-sitter-grammars/tree-sitter-yaml", exact: "0.7.0"),
         .package(url: "https://github.com/tree-sitter-grammars/tree-sitter-zig", exact: "1.1.2"),
+        .package(url: "https://github.com/gonzalezreal/swift-markdown-ui", exact: "2.4.1"),
     ],
     targets: [
         .target(name: "ResonantCore"),
@@ -43,7 +44,10 @@ let package = Package(
             .product(name: "TreeSitterYAML", package: "tree-sitter-yaml"),
             .product(name: "TreeSitterZig", package: "tree-sitter-zig"),
         ]),
-        .target(name: "ResonantMarkdown", dependencies: ["ResonantCore"]),
+        .target(name: "ResonantMarkdown", dependencies: [
+            "ResonantCore",
+            .product(name: "MarkdownUI", package: "swift-markdown-ui"),
+        ]),
         .executableTarget(name: "resonant", dependencies: ["ResonantCore"]),
         .executableTarget(name: "resonant-gallery", dependencies: ["ResonantCore", "ResonantUI"]),
         .testTarget(name: "ResonantCoreTests", dependencies: ["ResonantCore"]),
