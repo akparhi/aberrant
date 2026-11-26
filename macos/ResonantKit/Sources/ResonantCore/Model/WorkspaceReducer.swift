@@ -12,5 +12,8 @@ public func reduce(_ state: inout WorkspaceState, _ command: WorkspaceCommand) -
         reducePullRequests(&state, command)
     case .setPanelOpen, .setUpperMode, .setLowerMode, .setAreaCollapsed, .setPanelSplit, .setPanelWidth, .selectPullRequest:
         reducePanel(&state, command)
+    case .setStaged(let project, let changes, let staged):
+        state.projects.contains { $0.id == project } && !changes.isEmpty
+            ? [.setStaged(project, changes, staged: staged)] : []
     }
 }

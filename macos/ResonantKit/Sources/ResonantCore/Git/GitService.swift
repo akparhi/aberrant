@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public protocol GitService: Sendable {
     func worktree(containing directory: URL) async throws -> GitWorktree?
@@ -6,6 +7,10 @@ public protocol GitService: Sendable {
 
     /// The path is relative to the worktree root. Returns nil if that side has no diff for the path.
     func diff(for path: RepoPath, in worktree: GitWorktree, staged: Bool) async throws -> GitDiff?
+
+    /// Stages the changes' working-tree state, or resets their index entries to HEAD's when `staged` is false.
+    /// Running it twice leaves the same index.
+    func setStaged(_ changes: [GitChange], staged: Bool, in worktree: GitWorktree) async throws
 }
 
 public struct InMemoryGitService: GitService {
@@ -32,15 +37,16 @@ public struct InMemoryGitService: GitService {
         case unknownWorktree(URL)
     }
 
-    private let repositories: [String: Repository]
+    private let repositories: OSAllocatedUnfairLock<[String: Repository]>
 
     public init(repositories: [Repository] = []) {
-        self.repositories = Dictionary(uniqueKeysWithValues: repositories.map {
+        self.repositories = OSAllocatedUnfairLock(initialState: Dictionary(uniqueKeysWithValues: repositories.map {
             ($0.worktree.root.standardizedFileURL.path, $0)
-        })
+        }))
     }
 
     public func worktree(containing directory: URL) async throws -> GitWorktree? {
+        let repositories = repositories.withLock { $0 }
         var candidate = directory.standardizedFileURL
         while true {
             if let repository = repositories[candidate.path] {
@@ -62,8 +68,38 @@ public struct InMemoryGitService: GitService {
         return staged ? repository.stagedDiffs[path] : repository.unstagedDiffs[path]
     }
 
+    /// Moves each change, and its diff, to the other side, as `git add` and `git reset` would.
+    public func setStaged(_ changes: [GitChange], staged: Bool, in worktree: GitWorktree) async throws {
+        let key = worktree.root.standardizedFileURL.path
+        try repositories.withLock { repositories in
+            guard let old = repositories[key] else { throw Failure.unknownWorktree(worktree.root) }
+            let paths = Set(changes.map(\.path))
+            let moved = (staged ? old.status.unstaged : old.status.staged).filter { paths.contains($0.path) }.map {
+                switch ($0.kind, staged) {
+                case (.untracked, true): GitChange(path: $0.path, kind: .added, lineCounts: $0.lineCounts)
+                case (.added, false): GitChange(path: $0.path, kind: .untracked, lineCounts: $0.lineCounts)
+                default: $0
+                }
+            }
+            let movedPaths = Set(moved.map(\.path))
+            var from = staged ? old.status.unstaged : old.status.staged
+            var to = staged ? old.status.staged : old.status.unstaged
+            from.removeAll { movedPaths.contains($0.path) }
+            to = to.filter { !movedPaths.contains($0.path) } + moved
+            var fromDiffs = staged ? old.unstagedDiffs : old.stagedDiffs
+            var toDiffs = staged ? old.stagedDiffs : old.unstagedDiffs
+            for path in movedPaths { toDiffs[path] = fromDiffs.removeValue(forKey: path) ?? toDiffs[path] }
+            repositories[key] = Repository(
+                worktree: old.worktree,
+                status: staged ? GitStatus(staged: to, unstaged: from) : GitStatus(staged: from, unstaged: to),
+                stagedDiffs: staged ? toDiffs : fromDiffs,
+                unstagedDiffs: staged ? fromDiffs : toDiffs
+            )
+        }
+    }
+
     private func repository(for worktree: GitWorktree) throws -> Repository {
-        guard let repository = repositories[worktree.root.standardizedFileURL.path] else {
+        guard let repository = repositories.withLock({ $0[worktree.root.standardizedFileURL.path] }) else {
             throw Failure.unknownWorktree(worktree.root)
         }
         return repository

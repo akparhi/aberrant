@@ -201,7 +201,7 @@ final class Composition: ObservableObject {
             themeSwitcher.apply(theme)
         case .persist:
             restore.save(store.state)
-        case .confirmDiscardEdits, .notify:
+        case .confirmDiscardEdits, .notify, .setStaged:
             break
         }
         for observer in effectObservers { observer(effect) }

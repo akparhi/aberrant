@@ -426,7 +426,7 @@ private struct FileDocumentView: View {
 private final class DiffDocument: ObservableObject {
     enum Phase {
         case loading
-        case loaded(GitDiff, staged: Bool)
+        case loaded(GitDiff, staged: Bool, headCommit: String?)
         case failed(String)
     }
 
@@ -457,8 +457,9 @@ private final class DiffDocument: ObservableObject {
         loading?.cancel()
         loading = Task { [weak self, path, staged, root, git, onEmpty] in
             do {
+                let worktree = try await git.worktree(containing: root)
                 var diff: GitDiff?
-                if let worktree = try await git.worktree(containing: root) {
+                if let worktree {
                     diff = try await git.diff(for: path, in: worktree, staged: staged)
                 }
                 guard !Task.isCancelled else { return }
@@ -466,7 +467,7 @@ private final class DiffDocument: ObservableObject {
                     if self != nil { onEmpty() }
                     return
                 }
-                self?.phase = .loaded(diff, staged: staged)
+                self?.phase = .loaded(diff, staged: staged, headCommit: worktree?.headCommit)
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.phase = .failed(error.localizedDescription)
@@ -490,8 +491,8 @@ private struct DiffDocumentView: View {
                 theme.tokens.chrome.background.swiftUIColor
             case .failed(let message):
                 DocumentMessage(text: message, chrome: theme.tokens.chrome)
-            case .loaded(let diff, let staged):
-                DiffTabView(diff: diff, staged: staged)
+            case .loaded(let diff, let staged, let headCommit):
+                DiffTabView(diff: diff, staged: staged, headCommit: headCommit)
             }
         }
         .environment(\.chromeTheme, theme.tokens.chrome)
