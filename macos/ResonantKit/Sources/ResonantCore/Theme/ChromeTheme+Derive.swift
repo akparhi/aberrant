@@ -44,7 +44,8 @@ public func deriveChrome(from palette: TerminalPalette) -> ChromeTheme {
         success: text(palette[ansi: 2] ?? palette.foreground),
         danger: text(palette[ansi: 1] ?? palette.foreground),
         merged: text(palette[ansi: 5] ?? palette.foreground),
-        chipBackground: translucent(readableInk, alpha: 0x0D),
+        untracked: text(palette[ansi: 4] ?? palette.foreground),
+        wash: translucent(readableInk, alpha: 0x0D),
         diffAddedBackground: translucent(palette[ansi: 2] ?? palette.foreground, alpha: 0x1F),
         diffRemovedBackground: translucent(palette[ansi: 1] ?? palette.foreground, alpha: 0x24)
     )

@@ -63,7 +63,7 @@ struct ChromeThemeTests {
         let text: [(String, ThemeColor)] = [
             ("foreground", chrome.foreground), ("strong", chrome.strongForeground), ("muted", chrome.mutedForeground), ("accent", chrome.accent),
             ("attention", chrome.attention), ("success", chrome.success), ("danger", chrome.danger),
-            ("merged", chrome.merged),
+            ("merged", chrome.merged), ("untracked", chrome.untracked),
         ]
         let surfaces: [(String, ThemeColor)] = [
             ("background", chrome.background), ("surface", chrome.surface), ("hover", chrome.hover),
