@@ -77,7 +77,7 @@ private struct ActionButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12, weight: .medium))
+            .textStyle(.control)
             .foregroundStyle(chrome.foreground.swiftUIColor)
             .padding(.horizontal, iconsOnly ? 6 : 10)
             .frame(height: 28)

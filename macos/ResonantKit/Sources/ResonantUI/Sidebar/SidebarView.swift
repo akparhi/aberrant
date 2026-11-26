@@ -34,7 +34,9 @@ public struct SidebarView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Projects").font(.system(size: 11.5, weight: .medium))
+                Text("Projects")
+                    .textStyle(.sectionHeader)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
                 Spacer(minLength: 0)
                 Button(action: onAddProject) {
                     Image(systemName: "plus")
@@ -55,7 +57,7 @@ public struct SidebarView: View {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     if projects.isEmpty {
                         Text("No projects")
-                            .font(.system(size: 12))
+                            .textStyle(.body)
                             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                             .padding(.horizontal, 8)
                             .padding(.top, 8)

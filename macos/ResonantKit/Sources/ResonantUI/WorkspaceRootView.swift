@@ -128,7 +128,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
         .accessibilityLabel("Toggle Sidebar")
         .help("Toggle Sidebar")
         .padding(.top, 11)
