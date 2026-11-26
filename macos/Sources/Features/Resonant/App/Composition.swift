@@ -66,7 +66,7 @@ final class Composition: ObservableObject {
     var launchFiles: AgentLaunchFiles.Paths?
 
     private let ghostty: Ghostty.App
-    private let configDirectory: URL
+    let configDirectory: URL
     private let iconStore = ProjectIconStore()
     private let themeSwitcher: ThemeSwitcher
     private let restore = WorkspaceRestore(paths: ResonantPaths())
@@ -390,6 +390,7 @@ private struct WorkspaceWindowView: View {
         WorkspaceRootView(
             state: store.state, config: store.config, projectIcons: composition.icons,
             dispatch: { store.send($0) }, onCommand: composition.perform,
+            projectCandidates: composition.projectCandidates, onAddProject: composition.addProject(at:),
             content: { content },
             panel: { composition.panel }
         )

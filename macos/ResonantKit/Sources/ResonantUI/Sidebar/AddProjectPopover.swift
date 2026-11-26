@@ -42,15 +42,19 @@ public struct AddProjectPopover: View {
         let faint = chrome.faintForeground.swiftUIColor
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12, weight: .bold))
+                ChromeGlyph(.magnifyingGlass)
                     .foregroundStyle(faint)
                     .frame(width: 14, height: 14)
-                    .accessibilityHidden(true)
-                TextField("Open project…", text: $query)
+                TextField("", text: $query)
                     .textFieldStyle(.plain)
-                    .textStyle(.input)
                     .tint(chrome.accent.swiftUIColor)
+                    // AppKit draws a TextField prompt in system grey whatever colour it is given.
+                    .overlay(alignment: .leading) {
+                        if query.isEmpty {
+                            Text("Open project…").foregroundStyle(faint).allowsHitTesting(false)
+                        }
+                    }
+                    .textStyle(.input)
                     .accessibilityLabel("Search projects")
                     .focused($searchFocused)
                     .onSubmit {
@@ -61,39 +65,37 @@ public struct AddProjectPopover: View {
             .padding(.horizontal, 14)
             .frame(height: 42)
             .overlay(alignment: .bottom) { hairline }
-            Text("Configured projects")
-                .textStyle(.secondary)
-                .foregroundStyle(faint)
-                .padding(.horizontal, 14)
-                .frame(height: 24)
-                .padding(.top, 6)
-                .padding(.bottom, 1)
-            if matches.isEmpty {
-                Text(projects.isEmpty ? "No configured projects" : "No matching projects")
-                    .textStyle(.input)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Configured projects")
+                    .textStyle(.secondary)
                     .foregroundStyle(faint)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-            } else {
-                ScrollView {
-                    VStack(spacing: 1) {
-                        ForEach(matches, id: \.id, content: projectRow)
+                    .frame(height: 17)
+                    .padding(EdgeInsets(top: 6, leading: 8, bottom: 4, trailing: 8))
+                if matches.isEmpty {
+                    Text(projects.isEmpty ? "No configured projects" : "No matching projects")
+                        .textStyle(.input)
+                        .foregroundStyle(faint)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 1) {
+                            ForEach(matches, id: \.cwd, content: projectRow)
+                        }
                     }
-                    .padding(.horizontal, 6)
+                    .scrollIndicators(.never)
+                    .frame(height: CGFloat(min(matches.count, 5)) * 45 - 1)
                 }
-                .frame(height: CGFloat(min(matches.count, 5)) * 45 - 1)
-                .padding(.bottom, 6)
+                if projects.isEmpty {
+                    Button("Choose Folder…") { choosingFolder = true }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                }
             }
-            if projects.isEmpty {
-                Button("Choose Folder…") { choosingFolder = true }
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 12)
-            }
+            .padding(6)
             HStack(spacing: 8) {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 11, weight: .bold))
+                ChromeGlyph(.sliders)
                     .frame(width: 13, height: 13)
-                    .accessibilityHidden(true)
                 Text("Edit list in ~/.config/resonant/resonant.json")
                     .textStyle(.secondary)
             }
@@ -110,7 +112,8 @@ public struct AddProjectPopover: View {
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(chrome.border.swiftUIColor) }
         .shadow(color: .black.opacity(0.6), radius: 20, y: 16)
         .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-        .onAppear { searchFocused = true }
+        // Requested in onAppear the focus is lost: the field's AppKit view does not exist yet.
+        .onAppear { DispatchQueue.main.async { searchFocused = true } }
         .onExitCommand(perform: onCancel)
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
             if case let .success(folder) = result { onAdd(folder) }
@@ -124,9 +127,20 @@ public struct AddProjectPopover: View {
     private var matches: [Project] {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !search.isEmpty else { return projects }
-        return projects.filter {
+        let found = projects.filter {
             $0.name.localizedStandardContains(search) || $0.cwd.path.localizedStandardContains(search)
         }
+        return typedFolder(search).map { [$0] + found } ?? found
+    }
+
+    /// A folder typed as a path, offered first when it exists and is not already in the list.
+    private func typedFolder(_ search: String) -> Project? {
+        guard search.hasPrefix("/") || search.hasPrefix("~") else { return nil }
+        let folder = URL(fileURLWithPath: (search as NSString).expandingTildeInPath).standardizedFileURL
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue,
+              !projects.contains(where: { $0.cwd.standardizedFileURL == folder }) else { return nil }
+        return ProjectList.candidate(at: folder, taken: Set(projects.map(\.id)))
     }
 
     private func projectRow(_ project: Project) -> some View {
@@ -134,30 +148,29 @@ public struct AddProjectPopover: View {
         return Button {
             onAdd(project.cwd)
         } label: {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(spacing: 10) {
                 ProjectIconView(project: project, image: icons[project.id])
+                    .frame(height: 32, alignment: .top)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(project.name)
                         .textStyle(.projectName)
                         .foregroundStyle((isHighlighted ? chrome.strongForeground : chrome.foreground).swiftUIColor)
-                        .frame(height: 16)
+                        .frame(height: 19)
                     Text((project.cwd.path as NSString).abbreviatingWithTildeInPath)
                         .textStyle(.secondary)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .truncationMode(.middle)
-                        .frame(height: 14)
+                        .frame(height: 17)
                 }
                 .lineLimit(1)
-                Spacer(minLength: 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if openProjects.contains(project.id) {
                     Text("open")
                         .textStyle(.detail)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
-                        .frame(maxHeight: .infinity)
                 }
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 6)
             .frame(height: 44)
             .background {
                 if isHighlighted { RoundedRectangle(cornerRadius: 7).fill(chrome.selection.swiftUIColor) }
@@ -169,5 +182,35 @@ public struct AddProjectPopover: View {
             if inside { highlighted = project.id } else if isHighlighted { highlighted = nil }
         }
         .help(project.cwd.path)
+    }
+}
+
+/// The add-project button's bounds. The popover hangs from its bottom-right corner, wherever the sidebar puts it.
+struct AddProjectAnchor: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
+extension View {
+    /// Marks the add-project button: the popover's anchor, filled while the popover is open.
+    func addProjectAnchor(open: Bool, cornerRadius: CGFloat) -> some View {
+        modifier(AddProjectButtonState(open: open, cornerRadius: cornerRadius))
+    }
+}
+
+private struct AddProjectButtonState: ViewModifier {
+    let open: Bool
+    let cornerRadius: CGFloat
+    @Environment(\.chromeTheme) private var chrome
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if open { RoundedRectangle(cornerRadius: cornerRadius).fill(chrome.selection.swiftUIColor) }
+            }
+            .anchorPreference(key: AddProjectAnchor.self, value: .bounds) { $0 }
     }
 }

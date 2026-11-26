@@ -99,7 +99,7 @@ public enum ConfigLoader {
         return try decoder.decode(type, from: Data(text.utf8))
     }
 
-    private static func projects(in directory: URL) throws -> [Project] {
+    static func projects(in directory: URL) throws -> [Project] {
         let entries = try decodeIfPresent(ProjectsFile.self, at: directory.appendingPathComponent(projectsFileName))?
             .projects ?? []
         var projectIDs: Set<ProjectID> = []

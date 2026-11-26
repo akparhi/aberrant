@@ -7,6 +7,7 @@ public struct SidebarRailView: View {
     private let details: [ProjectID: ProjectRowView.Details]
     private let onSelect: (ProjectID) -> Void
     private let onAddProject: () -> Void
+    private let addingProject: Bool
     @Environment(\.chromeTheme) private var chrome
     @State private var hovered: ProjectID?
 
@@ -20,13 +21,14 @@ public struct SidebarRailView: View {
 
     public init(
         projects: [Project], selectedProject: ProjectID?, details: [ProjectID: ProjectRowView.Details],
-        onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void
+        onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void, addingProject: Bool = false
     ) {
         self.projects = projects
         self.selectedProject = selectedProject
         self.details = details
         self.onSelect = onSelect
         self.onAddProject = onAddProject
+        self.addingProject = addingProject
     }
 
     public var body: some View {
@@ -41,6 +43,7 @@ public struct SidebarRailView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .addProjectAnchor(open: addingProject, cornerRadius: 9)
                 .accessibilityLabel("Add Project")
                 .help("Add Project")
             }

@@ -43,6 +43,10 @@ public struct ChromeGlyph: View {
         case fileDiff = "file-diff"
         /// Phosphor's git-branch-fill, on a 256 pt grid.
         case gitBranch = "git-branch-fill"
+        /// Phosphor's magnifying-glass-fill, on a 256 pt grid.
+        case magnifyingGlass = "magnifying-glass-fill"
+        /// Phosphor's sliders-horizontal-fill, on a 256 pt grid.
+        case sliders = "sliders-horizontal-fill"
     }
 
     private let name: Name

@@ -10,6 +10,7 @@ public struct SidebarView: View {
     private let details: [ProjectID: ProjectRowView.Details]
     private let onSelect: (ProjectID) -> Void
     private let onAddProject: () -> Void
+    private let addingProject: Bool
     private let onSelectPullRequest: (ProjectID, PullRequestRef) -> Void
     @Environment(\.chromeTheme) private var chrome
 
@@ -23,7 +24,7 @@ public struct SidebarView: View {
 
     public init(
         projects: [Project], selectedProject: ProjectID?, details: [ProjectID: ProjectRowView.Details],
-        onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void,
+        onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void, addingProject: Bool = false,
         onSelectPullRequest: @escaping (ProjectID, PullRequestRef) -> Void = { _, _ in }
     ) {
         self.projects = projects
@@ -31,6 +32,7 @@ public struct SidebarView: View {
         self.details = details
         self.onSelect = onSelect
         self.onAddProject = onAddProject
+        self.addingProject = addingProject
         self.onSelectPullRequest = onSelectPullRequest
     }
 
@@ -48,6 +50,7 @@ public struct SidebarView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .addProjectAnchor(open: addingProject, cornerRadius: 5)
                 .accessibilityLabel("Add Project")
                 .help("Add Project")
             }
