@@ -81,11 +81,6 @@ async function main(args: string[]) {
   const [flag, suite, ...extra] = args;
   if (flag !== "--only" || !suite || !/^[A-Za-z][A-Za-z0-9_]*$/.test(suite) || extra.length) throw new Error(usage);
 
-  const automationTool = "/usr/bin/automationmodetool";
-  if (existsSync(automationTool) && output([automationTool]).includes("Automation Mode is disabled.")) {
-    throw new Error("macOS Automation Mode is disabled. Enable UI Automation before running XCTest.");
-  }
-
   const scratch = join(repoRoot, ".tmp");
   mkdirSync(scratch, { recursive: true });
   const ignore = join(scratch, ".gitignore");
