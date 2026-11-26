@@ -13,5 +13,6 @@ extension GalleryRegistry {
         + GalleryScene.paletteScenes
         + GalleryScene.statusScenes
         + GalleryScene.changesScenes
+        + GalleryScene.actionsScenes
     )
 }
