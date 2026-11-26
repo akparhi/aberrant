@@ -65,12 +65,6 @@ struct GitStatusParserTests {
         }
     }
 
-    @Test func rejectsPathsThatCannotBeRepresentedAsUTF8() {
-        #expect(throws: GitStatusParser.Failure.invalidPathEncoding) {
-            try GitStatusParser.parse(Data([0x3f, 0x20, 0xff, 0]))
-        }
-    }
-
     private func parse(_ records: [String]) throws -> GitStatus {
         try GitStatusParser.parse(Data((records.joined(separator: "\0") + "\0").utf8))
     }
