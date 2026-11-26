@@ -72,7 +72,7 @@ private final class WatchedProjects {
     }
 }
 
-/// One project's file tree and git status, refreshed whenever its files change on disk.
+/// One project's file tree and git status, refreshed whenever its files or its git index, HEAD or refs change.
 @MainActor
 private final class ProjectFiles: ObservableObject {
     enum Changes {
@@ -85,6 +85,8 @@ private final class ProjectFiles: ObservableObject {
     let root: URL
     let tree: FileTreeModel
     @Published private(set) var changes = Changes.loading
+    /// The status in `changes` with paths relative to the project, for the tree's badges.
+    @Published private(set) var treeStatus = GitStatus(staged: [], unstaged: [])
     private let git: any GitService
     private let publishCount: (Int?) -> Void
     private var watch: Task<Void, Never>?
@@ -94,9 +96,10 @@ private final class ProjectFiles: ObservableObject {
         self.git = git
         self.publishCount = publishCount
         tree = FileTreeModel(root: root)
-        // Watching starts before the first status read, so a change during that read still arrives.
-        let events = try? FileWatcher.changes(in: root)
         watch = Task { [weak self] in
+            // Watching starts before the first status read, so a change during that read still arrives.
+            let gitDirectories = await Self.gitDirectories(containing: root, git: git)
+            let events = (try? FileWatcher.changes(in: [root] + gitDirectories)) ?? (try? FileWatcher.changes(in: [root]))
             await self?.refresh()
             guard let events else { return }
             for await _ in events {
@@ -113,17 +116,18 @@ private final class ProjectFiles: ObservableObject {
     private func refresh() async {
         do {
             guard let worktree = try await git.worktree(containing: root) else {
+                treeStatus = GitStatus(staged: [], unstaged: [])
                 changes = .notRepository
                 return publishCount(nil)
             }
             let status = try await git.status(in: worktree)
-            // The tree reads the overlay when it lists, so it gets the status before the area shows the tree.
-            await tree.updateStatus(projectRelative(status, worktree: worktree))
             guard !Task.isCancelled else { return }
+            treeStatus = projectRelative(status, worktree: worktree)
             changes = .loaded(worktree, status)
             publishCount(Set((status.staged + status.unstaged).map(\.path)).count)
         } catch {
             guard !Task.isCancelled else { return }
+            treeStatus = GitStatus(staged: [], unstaged: [])
             changes = .failed
             publishCount(nil)
         }
@@ -131,6 +135,16 @@ private final class ProjectFiles: ObservableObject {
 }
 
 extension ProjectFiles {
+    /// Where staging, commits and checkouts land. A linked worktree keeps its index and HEAD outside the project, and
+    /// a project below the repository root has none of git's files inside it.
+    fileprivate static func gitDirectories(containing root: URL, git: any GitService) async -> [URL] {
+        guard let worktree = try? await git.worktree(containing: root) else { return [] }
+        // yagni: watches all of the git directory when it is the common one, objects included; filter by path if the
+        // refreshes during fetches and gc ever cost.
+        return [worktree.gitDirectory, worktree.commonDirectory?.appendingPathComponent("refs", isDirectory: true)]
+            .compactMap { $0 }
+    }
+
     /// Git paths are relative to the worktree, and the tree's to the project, which can sit below the worktree root.
     fileprivate func projectRelative(_ status: GitStatus, worktree: GitWorktree) -> GitStatus {
         guard let base = realPath(worktree.root), let project = realPath(root), project.hasPrefix(base + "/") else {
@@ -179,8 +193,8 @@ private struct FilesTree: View {
             context.controls.panelHeaderRow()
                 .frame(maxHeight: .infinity, alignment: .top)
         } else {
-            FileTreeView(model: files.tree, project: context.project, modeControls: context.controls,
-                         selected: selectedFile, send: { store.send($0) })
+            FileTreeView(model: files.tree, project: context.project, status: files.treeStatus,
+                         modeControls: context.controls, selected: selectedFile, send: { store.send($0) })
                 .id(context.project)
         }
     }

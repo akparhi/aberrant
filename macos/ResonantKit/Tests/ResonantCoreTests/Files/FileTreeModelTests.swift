@@ -28,34 +28,6 @@ struct FileTreeModelTests {
         #expect(try await model.search("  ") == topLevel)
     }
 
-    @Test func appliesAndClearsBothSidesOfStatusByRelativePath() async throws {
-        let root = try makeRoot()
-        defer { try? FileManager.default.removeItem(at: root) }
-        for name in ["a", "b"] {
-            let folder = root.appendingPathComponent(name)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-            try Data().write(to: folder.appendingPathComponent("same.swift"))
-        }
-        let model = FileTreeModel(root: root)
-        let changed = RepoPath(rawValue: "a/same.swift")
-        await model.updateStatus(GitStatus(
-            staged: [GitChange(path: changed, kind: .added)],
-            unstaged: [GitChange(path: changed, kind: .modified)]
-        ))
-        let entries = try await model.search("same")
-        #expect(entries.map(\.path.rawValue) == ["a/same.swift", "b/same.swift"])
-        let decorated = try #require(entries.first { $0.path == changed })
-        #expect(decorated.staged == .added)
-        #expect(decorated.unstaged == .modified)
-        let clean = try #require(entries.first { $0.path != changed })
-        #expect(clean.staged == nil && clean.unstaged == nil)
-
-        await model.updateStatus(GitStatus(staged: [], unstaged: []))
-        let refreshed = try await model.children(of: RepoPath(rawValue: "a"))
-        let cleared = try #require(refreshed.first)
-        #expect(cleared.path == changed && cleared.staged == nil && cleared.unstaged == nil)
-    }
-
     @Test func leavesSymlinksUnexpandedAndOmitsGitMetadata() async throws {
         let root = try makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }

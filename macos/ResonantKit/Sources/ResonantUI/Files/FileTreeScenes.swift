@@ -23,7 +23,7 @@ private struct FilesGallery: View {
         let modes = AreaModeBar<UpperMode>(options: [(.files, "Files", nil), (.changes, "Changes", "6")],
                                            selection: .files)
         FileTreeView(
-            source: source, modeControls: AnyView(modes),
+            source: source, status: fake.status, modeControls: AnyView(modes),
             selected: RepoPath(rawValue: "macos/Sources/Sidebar/ProjectRow.swift"),
             initial: .init(rows: query.isEmpty ? fake.children(of: nil) : fake.search(query), query: query,
                            expandedChildren: Dictionary(uniqueKeysWithValues: expanded.map { ($0, fake.children(of: $0)) }))
@@ -33,22 +33,25 @@ private struct FilesGallery: View {
 
 private struct FixtureFileTree: Sendable {
     private let entries: [FileTreeView.Entry] = [
-        entry(".github", kind: .directory),
-        entry("design", kind: .directory),
-        entry("macos", kind: .directory),
-        entry("src", kind: .directory),
-        entry("build.zig"),
-        entry("notes.md", unstaged: .untracked),
-        entry("README.md"),
-        entry("design/resonant.pen", unstaged: .modified),
-        entry("macos/Sources", kind: .directory),
-        entry("macos/Sources/Sidebar", kind: .directory),
-        entry("macos/Sources/TabStrip.swift"),
-        entry("macos/Sources/Sidebar/ProjectRow.swift", staged: .modified, unstaged: .modified),
-        entry("macos/Sources/Sidebar/PRChip.swift", staged: .added),
-        entry("macos/Sources/Sidebar/RightPanel.swift", staged: .added),
-        entry("macos/Sources/Sidebar/RailView.swift", unstaged: .deleted),
-    ]
+        ".github/", "design/", "macos/", "src/", "build.zig", "notes.md", "README.md", "design/resonant.pen",
+        "macos/Sources/", "macos/Sources/Sidebar/", "macos/Sources/TabStrip.swift",
+        "macos/Sources/Sidebar/ProjectRow.swift", "macos/Sources/Sidebar/PRChip.swift",
+        "macos/Sources/Sidebar/RightPanel.swift", "macos/Sources/Sidebar/RailView.swift",
+    ].map(Self.entry)
+
+    let status = GitStatus(
+        staged: [
+            change("macos/Sources/Sidebar/ProjectRow.swift", .modified),
+            change("macos/Sources/Sidebar/PRChip.swift", .added),
+            change("macos/Sources/Sidebar/RightPanel.swift", .added),
+        ],
+        unstaged: [
+            change("notes.md", .untracked),
+            change("design/resonant.pen", .modified),
+            change("macos/Sources/Sidebar/ProjectRow.swift", .modified),
+            change("macos/Sources/Sidebar/RailView.swift", .deleted),
+        ]
+    )
 
     func children(of directory: RepoPath?) -> [FileTreeView.Entry] {
         entries.filter { entry in
@@ -61,11 +64,15 @@ private struct FixtureFileTree: Sendable {
         entries.filter { $0.name.localizedCaseInsensitiveContains(query) }
     }
 
-    private static func entry(
-        _ path: String, kind: FileTreeModel.Entry.Kind = .file,
-        staged: GitChange.Kind? = nil, unstaged: GitChange.Kind? = nil
-    ) -> FileTreeView.Entry {
-        FileTreeView.Entry(path: RepoPath(rawValue: path), name: String(path.split(separator: "/").last ?? ""),
-                           kind: kind, staged: staged, unstaged: unstaged)
+    /// A trailing slash marks a directory.
+    private static func entry(_ path: String) -> FileTreeView.Entry {
+        let isDirectory = path.hasSuffix("/")
+        let path = isDirectory ? String(path.dropLast()) : path
+        return FileTreeView.Entry(path: RepoPath(rawValue: path), name: String(path.split(separator: "/").last ?? ""),
+                                  kind: isDirectory ? .directory : .file)
+    }
+
+    private static func change(_ path: String, _ kind: GitChange.Kind) -> GitChange {
+        GitChange(path: RepoPath(rawValue: path), kind: kind)
     }
 }

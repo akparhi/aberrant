@@ -219,7 +219,7 @@ public actor NotesStore: NotesService {
             root = root.deletingLastPathComponent()
         }
         do {
-            let changes = try FileWatcher.changes(in: root)
+            let changes = try FileWatcher.changes(in: [root])
             entry.watcher = Task { [weak self] in
                 for await _ in changes { await self?.diskChanged(projectID: projectID) }
             }

@@ -25,6 +25,10 @@ struct GitClientTests {
         #expect(worktree.branch == "linked-branch")
         #expect(worktree.baseBranch == "main")
         #expect(worktree.remoteURL == "https://example.invalid/project.git")
+        let common = fixture.main.appendingPathComponent(".git", isDirectory: true).resolvingSymlinksInPath()
+        #expect(worktree.commonDirectory?.resolvingSymlinksInPath() == common)
+        #expect(worktree.gitDirectory?.deletingLastPathComponent().resolvingSymlinksInPath()
+            == common.appendingPathComponent("worktrees", isDirectory: true))
         #expect(try await client.worktree(containing: fixture.directory) == nil)
 
         let status = try await client.status(in: worktree)

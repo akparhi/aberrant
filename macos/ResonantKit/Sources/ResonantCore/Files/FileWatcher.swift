@@ -6,19 +6,23 @@ public enum FileWatcher {
         case cannotWatch(URL)
     }
 
-    /// Emits a directory-tree invalidation after 300 ms of quiet. Cancel the consuming task to stop watching.
-    public static func changes(in directory: URL) throws -> AsyncStream<Void> {
-        let root = directory.resolvingSymlinksInPath()
-        var isDirectory: ObjCBool = false
-        guard root.isFileURL,
-              FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
-              isDirectory.boolValue else {
-            throw Failure.cannotWatch(directory)
+    /// Emits one invalidation for changes anywhere under the directories, after 300 ms of quiet. Cancel the consuming
+    /// task to stop watching.
+    public static func changes(in directories: [URL]) throws -> AsyncStream<Void> {
+        let roots = try directories.map { directory in
+            let root = directory.resolvingSymlinksInPath()
+            var isDirectory: ObjCBool = false
+            guard root.isFileURL,
+                  FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
+                  isDirectory.boolValue else {
+                throw Failure.cannotWatch(directory)
+            }
+            return root
         }
 
         let (changes, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let watch = Watch(continuation: continuation)
-        try watch.start(at: root)
+        try watch.start(at: roots)
         continuation.onTermination = { _ in watch.stop() }
         return changes
     }
@@ -61,7 +65,7 @@ private final class Watch: @unchecked Sendable {
         }
     }
 
-    func start(at root: URL) throws {
+    func start(at roots: [URL]) throws {
         try queue.sync {
             var context = FSEventStreamContext()
             context.info = Unmanaged.passUnretained(self).toOpaque()
@@ -70,16 +74,16 @@ private final class Watch: @unchecked Sendable {
                 nil, { _, info, _, _, _, _ in
                     guard let info else { return }
                     Unmanaged<Watch>.fromOpaque(info).takeUnretainedValue().debounce()
-                }, &context, [root.path] as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+                }, &context, roots.map(\.path) as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
                 0.05, FSEventStreamCreateFlags(flags)
             ) else {
-                throw FileWatcher.Failure.cannotWatch(root)
+                throw FileWatcher.Failure.cannotWatch(roots[0])
             }
             FSEventStreamSetDispatchQueue(events, queue)
             guard FSEventStreamStart(events) else {
                 FSEventStreamInvalidate(events)
                 FSEventStreamRelease(events)
-                throw FileWatcher.Failure.cannotWatch(root)
+                throw FileWatcher.Failure.cannotWatch(roots[0])
             }
             self.events = events
         }

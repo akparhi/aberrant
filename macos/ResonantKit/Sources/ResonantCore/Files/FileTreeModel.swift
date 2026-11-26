@@ -9,8 +9,6 @@ public actor FileTreeModel {
         public let path: RepoPath
         public let name: String
         public let kind: Kind
-        public let staged: GitChange.Kind?
-        public let unstaged: GitChange.Kind?
 
         public var id: RepoPath { path }
     }
@@ -20,17 +18,9 @@ public actor FileTreeModel {
     }
 
     private let root: URL
-    private var staged: [RepoPath: GitChange.Kind] = [:]
-    private var unstaged: [RepoPath: GitChange.Kind] = [:]
 
     public init(root: URL) {
         self.root = root
-    }
-
-    /// Replaces the previous overlay. The caller refreshes Git status independently of the tree.
-    public func updateStatus(_ status: GitStatus) {
-        staged = Dictionary(status.staged.map { ($0.path, $0.kind) }, uniquingKeysWith: { _, latest in latest })
-        unstaged = Dictionary(status.unstaged.map { ($0.path, $0.kind) }, uniquingKeysWith: { _, latest in latest })
     }
 
     /// Lists immediate children. Pass nil to list the project root.
@@ -92,7 +82,7 @@ public actor FileTreeModel {
     private func entry(at url: URL, under parent: RepoPath?) throws -> Entry {
         let name = url.lastPathComponent
         let path = RepoPath(rawValue: parent.map { "\($0.rawValue)/\(name)" } ?? name)
-        return Entry(path: path, name: name, kind: try kind(at: url), staged: staged[path], unstaged: unstaged[path])
+        return Entry(path: path, name: name, kind: try kind(at: url))
     }
 
     private func kind(at url: URL) throws -> Entry.Kind {

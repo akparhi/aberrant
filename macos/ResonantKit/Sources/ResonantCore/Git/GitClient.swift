@@ -11,14 +11,18 @@ public struct GitClient: GitService {
     public init() {}
 
     public func worktree(containing directory: URL) async throws -> GitWorktree? {
-        let result = try await run(["rev-parse", "--show-toplevel"], in: directory)
+        let result = try await run(
+            ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"], in: directory
+        )
         if result.exitCode == 128 && result.exited && (
             result.diagnostic.hasPrefix("fatal: not a git repository") ||
             result.diagnostic.hasPrefix("fatal: this operation must be run in a work tree")
         ) {
             return nil
         }
-        let root = URL(fileURLWithPath: try result.line(), isDirectory: true)
+        let paths = try result.line().split(separator: "\n").map { URL(fileURLWithPath: String($0), isDirectory: true) }
+        guard paths.count == 3 else { throw Failure.invalidOutput("git rev-parse") }
+        let root = paths[0]
         let head = try await run(["symbolic-ref", "--quiet", "--short", "HEAD"], in: root)
         let originHead = try await run(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], in: root)
         let origin = try await run(["config", "--get", "remote.origin.url"], in: root)
@@ -28,7 +32,9 @@ public struct GitClient: GitService {
             root: root,
             branch: try head.optionalLine(),
             baseBranch: baseRef.flatMap { $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : nil },
-            remoteURL: try origin.optionalLine()
+            remoteURL: try origin.optionalLine(),
+            gitDirectory: paths[1],
+            commonDirectory: paths[2]
         )
     }
 

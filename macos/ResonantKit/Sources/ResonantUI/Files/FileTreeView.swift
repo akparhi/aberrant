@@ -6,8 +6,6 @@ public struct FileTreeView: View {
         let path: RepoPath
         let name: String
         let kind: FileTreeModel.Entry.Kind
-        var staged: GitChange.Kind?
-        var unstaged: GitChange.Kind?
 
         var id: RepoPath { path }
     }
@@ -23,6 +21,7 @@ public struct FileTreeView: View {
     }
 
     private let source: Source
+    private let status: GitStatus
     private let modeControls: AnyView?
     private let selected: RepoPath?
     private let onOpen: (RepoPath, Bool) -> Void
@@ -35,14 +34,15 @@ public struct FileTreeView: View {
     @State private var expanded: Set<RepoPath>
     @State private var children: [RepoPath: Listing]
 
+    /// `status` badges the rows, with paths relative to the project; it can change without the tree relisting.
     public init(
-        model: FileTreeModel, project: ProjectID, modeControls: AnyView? = nil, selected: RepoPath? = nil,
-        send: @escaping (WorkspaceCommand) -> Void
+        model: FileTreeModel, project: ProjectID, status: GitStatus, modeControls: AnyView? = nil,
+        selected: RepoPath? = nil, send: @escaping (WorkspaceCommand) -> Void
     ) {
         self.init(source: Source(
             children: { try await model.children(of: $0).map(Entry.init) },
             search: { try await model.search($0).map(Entry.init) }
-        ), modeControls: modeControls, selected: selected) { path, pin in
+        ), status: status, modeControls: modeControls, selected: selected) { path, pin in
             send(.open(project, .file(path), pin: pin, origin: nil))
         }
     }
@@ -62,10 +62,11 @@ public struct FileTreeView: View {
     }
 
     init(
-        source: Source, modeControls: AnyView? = nil, selected: RepoPath? = nil, initial: InitialListing? = nil,
-        onOpen: @escaping (RepoPath, Bool) -> Void
+        source: Source, status: GitStatus = GitStatus(staged: [], unstaged: []), modeControls: AnyView? = nil,
+        selected: RepoPath? = nil, initial: InitialListing? = nil, onOpen: @escaping (RepoPath, Bool) -> Void
     ) {
         self.source = source
+        self.status = status
         self.modeControls = modeControls
         self.selected = selected
         self.onOpen = onOpen
@@ -83,6 +84,7 @@ public struct FileTreeView: View {
 
     public var body: some View {
         let term = searchTerm
+        let badges = Badges(status)
         VStack(spacing: 0) {
             controls
             if isSearching { searchField }
@@ -93,7 +95,7 @@ public struct FileTreeView: View {
                         message(term.isEmpty ? "No files" : "No matching files")
                     case .rows(let entries):
                         ForEach(visibleRows(entries, searching: !term.isEmpty)) { row in
-                            fileRow(row, searching: !term.isEmpty)
+                            fileRow(row, badges: badges, searching: !term.isEmpty)
                         }
                     case .unavailable:
                         message(term.isEmpty ? "Couldn’t load files" : "Couldn’t search files")
@@ -188,10 +190,11 @@ public struct FileTreeView: View {
     }
 
     @ViewBuilder
-    private func fileRow(_ row: VisibleRow, searching: Bool) -> some View {
+    private func fileRow(_ row: VisibleRow, badges: Badges, searching: Bool) -> some View {
         let entry = row.entry
         let isExpanded = !searching && expanded.contains(entry.path)
-        let label = FileTreeRow(entry: entry, depth: row.depth, searching: searching, isExpanded: isExpanded,
+        let label = FileTreeRow(entry: entry, staged: badges.staged[entry.path], unstaged: badges.unstaged[entry.path],
+                                depth: row.depth, searching: searching, isExpanded: isExpanded,
                                 isSelected: entry.path == selected)
         if entry.kind == .directory {
             if searching {
@@ -254,6 +257,16 @@ public struct FileTreeView: View {
 
 extension FileTreeView.Entry {
     init(_ entry: FileTreeModel.Entry) {
-        self.init(path: entry.path, name: entry.name, kind: entry.kind, staged: entry.staged, unstaged: entry.unstaged)
+        self.init(path: entry.path, name: entry.name, kind: entry.kind)
+    }
+}
+
+private struct Badges {
+    let staged: [RepoPath: GitChange.Kind]
+    let unstaged: [RepoPath: GitChange.Kind]
+
+    init(_ status: GitStatus) {
+        staged = Dictionary(status.staged.map { ($0.path, $0.kind) }, uniquingKeysWith: { _, latest in latest })
+        unstaged = Dictionary(status.unstaged.map { ($0.path, $0.kind) }, uniquingKeysWith: { _, latest in latest })
     }
 }

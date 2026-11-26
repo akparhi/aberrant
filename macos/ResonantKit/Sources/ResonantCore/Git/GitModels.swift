@@ -5,12 +5,21 @@ public struct GitWorktree: Equatable, Sendable {
     public let branch: String?
     public let baseBranch: String?
     public let remoteURL: String?
+    /// Holds this worktree's index and HEAD. A linked worktree's sits under the common directory, outside `root`.
+    public let gitDirectory: URL?
+    /// Holds the refs and objects every worktree of the repository shares.
+    public let commonDirectory: URL?
 
-    public init(root: URL, branch: String?, baseBranch: String? = nil, remoteURL: String? = nil) {
+    public init(
+        root: URL, branch: String?, baseBranch: String? = nil, remoteURL: String? = nil,
+        gitDirectory: URL? = nil, commonDirectory: URL? = nil
+    ) {
         self.root = root
         self.branch = branch
         self.baseBranch = baseBranch
         self.remoteURL = remoteURL
+        self.gitDirectory = gitDirectory
+        self.commonDirectory = commonDirectory
     }
 }
 
