@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/ghostty-org/ghostty/issues/15326/comments",
+    "query": {
+      "per_page": "100"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "etag": "\"d3dbb9bb2b3165d4e2e0795fe548de7f8e2eacf8fdc511a736fea19a33563fdd\"",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": []
+}

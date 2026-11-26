@@ -1,0 +1,538 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "data": {
+      "repository": {
+        "squashMergeAllowed": true,
+        "mergeCommitAllowed": true,
+        "rebaseMergeAllowed": true,
+        "isPrivate": false,
+        "pullRequest": {
+          "number": 12726,
+          "title": "Update to Zig 0.16.0",
+          "body": "Closes #12228\r\nSupersedes #12388\r\n\r\nThis commit represents the majority of the work necessary to upgrade Ghostty to use Zig 0.16.0.\r\n\r\nThis was a major update with several notable points of interest. Read on for more details!\r\n\r\n## Expanded use of global state\r\n\r\nGlobal state, previously only used by the C library, has been expanded to be used across the project at large. It now facilitates storage of a static local I/O implementation and environment, along with its previous duties of helping facilitate the C library.\r\n\r\nThis update has been necessitated by the changes in 0.16 with regards to higher-level access to the aforementioned I/O and environment data. The latter is now sent in directly by `main`; see [Juicy Main](https://ziglang.org/download/0.16.0/release-notes.html#Juicy-Main) in the Zig release notes. Note that we use the minimal form of this which only supplies arguments and environment, opting to set up our own I/O to ensure consistency with the (internal) C library.\r\n\r\nNote that global state is not used in libghostty-vt, with comptime guards to enforce this. This effectively continues to ensure that libghostty is as de-coupled as possible from the global application and serves as a template for future work towards this end, both in future libghostty subsystems and the application at large.\r\n\r\n## Local memset implementation\r\n\r\nIssues with LLVM 21's loop vectorization have lead to the need for the Zig project to [temporarily disable it](https://ziglang.org/download/0.16.0/release-notes.html#Loop-Vectorization-Disabled-to-Work-Around-Regression) to avoid miscompilations. This ultimately caused a scalar lowering of `@memset` that was several orders of magnitude slower than the vectorized version in 0.15.2. To resolve this, we provide our own vectorized memset implementation that resolves these issues and produces the same assembly as is provided in 0.15.2.\r\n\r\nWhile we may keep our local implementation for longer as it is tailored to our needs in Ghostty, the larger issue of scalar lowering of `@memset` in Zig should be fairly temporary. Work has already been done in Zig itself to provide a explicitly optimized `@memset`, and may be ready for 0.17.0.\r\n\r\n## C translation\r\n\r\nWork has begun to transition away from the use of `@cImport` ([slated to go away completely](https://ziglang.org/download/0.16.0/release-notes.html#cImport-Moving-to-Build-System) in 0.17.0). This has allowed us to resolve several issues with the bundled 0.16.0-frozen Zig-based [translate-c](https://codeberg.org/ziglang/translate-c), in addition to the underlying [Aro](https://github.com/Vexu/arocc) C compiler project, laying the groundwork for a full migration when 0.17.0 arrives.\r\n\r\n## Additional updates\r\n\r\nA few minor notables as well (not a complete list!)\r\n\r\n* [vt] Kitty graphics [`temporary_file`](https://github.com/ghostty-org/ghostty/blob/ab0b9da9e88fcb4b0533a1854e84628f663930af/src/terminal/kitty/graphics_image.zig#L53-L59) setting in [`kitty_image_loading_limits`](https://github.com/ghostty-org/ghostty/blob/ab0b9da9e88fcb4b0533a1854e84628f663930af/src/terminal/Terminal.zig#L281-L288) now an enum, taking a directory for temporary file storage\r\n* [vt-c] `kitty_image_medium_temp_file` for `ghostty_terminal_get` and `ghostty_terminal_set`: now a string, matching above Zig API (use `NULL` to disable)\r\n* Several old 0.15.2 stdlib dependencies vendored; most will likely be removed in the future, a few (like `SegmentedList`) will stay.\r\n* MacOS no longer requires a homebrew-specific build of Zig\r\n* Xcode 26.6 now required to build (MacOS).\r\n\r\n## Acknowledgements\r\n\r\nA big thank you for all those that helped with this update, particularly:\r\n\r\n* @mitchellh for the benchmarking work that led to the discovery of the memset regression, and subsequent fix.\r\n* @pluiedev and @jacobsandlund for the initial work on the update PR.\r\n* The Aro and translate-c maintainers for their support during our work adopting the external translate-c package.",
+          "state": "MERGED",
+          "isDraft": false,
+          "merged": true,
+          "mergeable": "UNKNOWN",
+          "headRefName": "zig-0.16",
+          "baseRefName": "main",
+          "headRefOid": "b988efcfe584e88a3d0330e2c17c386ffa419d72",
+          "additions": 9933,
+          "deletions": 6187,
+          "changedFiles": 367,
+          "author": {
+            "login": "vancluever"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "b988efcfe584e88a3d0330e2c17c386ffa419d72",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS",
+                    "contexts": {
+                      "nodes": [
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Milestone Update",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29933405790/job/88968658247"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "check-zig-cache-hash",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931877900/job/88963418256"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "skip",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963412352"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Required Checks: Nix",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931877900/job/88965307144"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "list-examples",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472764"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472712"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-lib-vt",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472791"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "test-windows",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472676"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "zig-fmt",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472689"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "GitHub Actions Pins",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472703"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "prettier",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472672"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "swiftlint",
+                          "status": "COMPLETED",
+                          "conclusion": "SKIPPED",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963473690"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "alejandra",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472727"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "typos",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472756"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "shellcheck",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472796"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "translations",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963472681"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "blueprint-compiler",
+                          "status": "COMPLETED",
+                          "conclusion": "SKIPPED",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88963473534"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "build-bench",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965376590"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-build-info",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377629"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-color-scheme",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377636"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-colors",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377716"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-compression",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377707"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-effects",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377748"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-encode-focus",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377749"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-encode-key",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377655"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-encode-mouse",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377736"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-formatter",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377787"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-grid-ref-tracked",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377870"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-grid-traverse",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377676"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-kitty-graphics",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377617"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-modes",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377610"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-paste",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377639"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-render",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377582"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-selection-gesture",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377654"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-selection",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377701"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-sgr",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377880"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-size-report",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377691"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-static",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377705"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-stream",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377879"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377697"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example cpp-vt-stream",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377737"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example zig-formatter",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377650"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example zig-vt-stream",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377726"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example zig-vt",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377634"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-cmake-cross",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377265"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-cmake-static",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377073"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-cmake",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965377168"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-cmake-static (Windows)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965376636"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example c-vt-cmake (Windows)",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965376612"
+                        },
+                        {
+                          "__typename": "CheckRun",
+                          "name": "Example swift-vt-xcframework",
+                          "status": "COMPLETED",
+                          "conclusion": "SUCCESS",
+                          "detailsUrl": "https://github.com/ghostty-org/ghostty/actions/runs/29931875837/job/88965376603"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "comments": {
+            "totalCount": 16,
+            "nodes": [
+              {
+                "id": "IC_kwDOHFhdAs8AAAABCzkvEg",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "https://github.com/Vexu/arocc/pull/1010 has been opened to address the previously mentioned arocc issue.\r\n\r\nThere now seems to be an issue with the translated Zig artifact. Will work on tracking this down next:\r\n\r\n```\r\ngenerated.zig:6603:194: error: expected ';' after statement\r\n        if (__builtin.constant_p(!(@as(c_int, 0) != 0)) != 0) if (!(@as(c_int, 0) != 0)) _ = g_string_free(string, @intFromBool(!(@as(c_int, 0) != 0))) else _ = g_string_free_and_steal(string) else _ = g_string_free(string, @intFromBool(!(@as(c_int, 0) != 0)));\r\n```",
+                "createdAt": "2026-05-18T23:59:41Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABDRIpNA",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "Opened a couple of translate-c issues:\r\n\r\n* https://codeberg.org/ziglang/translate-c/pulls/386 - fixes some suppression issues that was keeping translation from happening properly\r\n* https://codeberg.org/ziglang/translate-c/pulls/388 - ensures that the Zig libc headers are used regardless of platform (looks like Aro still lacks a decent amount of coverage, even on Linux). \r\n\r\nThese two changes along with the Aro update seem to have unblocked us and I can proceed with fixing the full build again. :slightly_smiling_face: :crossed_fingers: ",
+                "createdAt": "2026-05-22T01:53:24Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABD5n3sg",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "I'm now happy to say that the project **builds, tests, and runs** under Linux!\r\n\r\n<img width=\"1263\" height=\"798\" alt=\"image\" src=\"https://github.com/user-attachments/assets/d49682f6-3903-447f-a97d-cbcba665b363\" />\r\n\r\nThe pkg-config bits that we were using to work around the translate-c issues have been moved back to translate-c since the previously mentioned fixes unblock us there.\r\n\r\nNothing particularly notable otherwise to mention (https://github.com/Vexu/arocc/pull/1010 has been merged though!). I'm not going to say that there aren't any upgrade-related regressions yet, although I'm not aware of any, and I'm planning on driving this soon to check. My focus now will be moving to Darwin (testing/building on MacOS). There are also some issues with the translate-c fixes on Darwin and other platforms, so these need to be corrected too.",
+                "createdAt": "2026-05-27T16:57:01Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABFOivhQ",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "Update on MacOS progress: we were blocked last week by various Arocc Arm/NEON support issues, for which the Aro maintainers were very prompt in resolving (thanks have been relayed!)\r\n\r\nI worked to roll these in during the week last week and was blocked by what was ultimately resolved in https://github.com/Vexu/arocc/pull/1039. I'm now working through resolving some local toolchain issues that seem to keep wuffs from properly building on the iOS targets, then I can move on to more general MacOS syntax fixes, etc.",
+                "createdAt": "2026-06-08T05:39:01Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABG7GZPQ",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "Update: Work is continuing, we are continuing to work through the MacOS translation issues (https://github.com/Vexu/arocc/issues/1052 is the latest).\r\n\r\nIn the meantime I am refreshing this repo with the latest main and working on some updates to our handling of Juicy main data (I/O and env) that we discussed internally.\r\n\r\nMore updates as they come!\r\n",
+                "createdAt": "2026-06-20T18:35:05Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABHohoyg",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "The aforementioned rebase/rework has now been completed. I've updated the main PR description to reflect the current state of the work.\r\n\r\nLong story short:\r\n\r\n* We're not using `global_single_threaded` anymore - we now use our own locally-created `std.Io.Threaded`, done versus taking what is in Juicy Main so that we can have better control over the environment if need be (also we need to anyway for the C library).\r\n* This and the environment are stored in global state.\r\n* libghostty-vt does not use global state and there are comptime guards now in `global.zig` that prevent it from happening. This allowed us to catch a number of places where it was possibly being relied on, and de-couple those portions from it, moving the codebase closer to a fully post-0.16.0 feel.\r\n* A bunch of the compat code that I pulled in from 0.15.2 `std.posix` and other places has now been removed, in favor of using the lower-level `posix.system` calls directly where applicable, and moving other parts to using higher-level primitives, namely environment - environment pointers going out of sync was actually what prompted this.\r\n\r\nLinux build and tests should pass again as it did during the last major push. Will be pivoting back now again to MacOS builds and getting further C translation issues fixed and possibly other MacOS build issues that arise.",
+                "createdAt": "2026-06-26T07:15:21Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABHrAmIQ",
+                "author": {
+                  "login": "mitchellh"
+                },
+                "body": "Amazing work @vancluever Thank you so much ❤️ ",
+                "createdAt": "2026-06-26T13:02:13Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABJVnMmg",
+                "author": {
+                  "login": "nathany"
+                },
+                "body": "❯ zig version\r\n0.16.0\r\n\r\nOn macOS it ran for some time before failing.\r\n```\r\n❯ zig build       \r\ninstall\r\n└─ install generated to libghostty-vt.a\r\n   └─ libtool ghostty-vt (libghostty-vt-fat.a)\r\n      └─ compile lib ghostty-vt-static Debug aarch64-macos.13.0 2 errors\r\nsrc/os/mach.zig:95:50: error: root source file struct 'heap' has no member named 'next_mmap_addr_hint'\r\n        const hint = @atomicLoad(@TypeOf(std.heap.next_mmap_addr_hint), &std.heap.next_mmap_addr_hint, .unordered);\r\n                                         ~~~~~~~~^~~~~~~~~~~~~~~~~~~~\r\n/opt/homebrew/Cellar/zig/0.16.0_1/lib/zig/std/heap.zig:1:1: note: struct declared here\r\nconst std = @import(\"std.zig\");\r\n^~~~~\r\nreferenced by:\r\n    alloc: src/os/mach.zig:60:19\r\n    vtable: src/os/mach.zig:50:10\r\n    12 reference(s) hidden; use '-freference-trace=14' to see all references\r\nsrc/terminal/kitty/graphics_image.zig:200:95: error: integer and float literals passed to variadic function must be casted to a fixed-size number type\r\n        const fd = std.c.shm_open(pathz, @as(c_int, @bitCast(std.c.O{ .ACCMODE = .RDONLY })), 0);\r\n                                                                                              ^\r\nerror: 2 compilation errors\r\n```",
+                "createdAt": "2026-07-09T04:36:42Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABJWM1fg",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "@nathany I am currently in the process of fixing MacOS builds. There are a number of in-progress issues with regards to C translation, once those are resolved I will be focusing on correcting the actual Zig-specific syntax and other possible runtime-related issues.",
+                "createdAt": "2026-07-09T06:31:59Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABJu4WKA",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "The project now builds and tests under MacOS. 🎉 \r\n\r\n<img width=\"1321\" height=\"834\" alt=\"image\" src=\"https://github.com/user-attachments/assets/d51d1a8d-1f22-4bb2-ac3a-32f3dac4e89e\" />\r\n\r\nI will be working on fixing the conflicts so that we can get CI as green as possible (hopefully completely green!). More updates soon!",
+                "createdAt": "2026-07-11T17:43:15Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABJvoQYQ",
+                "author": {
+                  "login": "mitchellh"
+                },
+                "body": "> I will be working on fixing the conflicts so that we can get CI as green as possible (hopefully completely green!). More updates soon!\r\n\r\nAwesome. I'll try to minimize merges now to avoid churn so we can get through this. Sorry for the recent merge.",
+                "createdAt": "2026-07-11T21:52:40Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABJwvy8A",
+                "author": {
+                  "login": "vancluever"
+                },
+                "body": "Rebase done now, made sure that builds/tests pass on both Linux and MacOS.\r\n\r\nWill continue to work on full CI pass tomorrow!\r\n",
+                "createdAt": "2026-07-12T05:16:30Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABK84osg",
+                "author": {
+                  "login": "mitchellh"
+                },
+                "body": "Running our `ghostty-bench` benchmarks on standard `ghostty-gen` produced data. I'd consider anything less than 1% as noise, mostly. I don't really know whats going on yet, so digging in. \r\n\r\nEDIT 2: I'm realizing a lot of this is due to startup being more expensive due to `global.init`. That's about 3ms. So I'll have to adjust the tables below to reflect this. There's a good chance the small ones (like the 3% changes) are the actual benchmark harness and not the impl itself, since we are using `hyperfine` here so its total program time.\r\n\r\nEDIT: This is on a macOS 26 M4 Max\r\n\r\n| benchmark | main (ms) | zig-0.16 (ms) | delta | \r\n|---|---|---|---|\r\n| terminal-stream-ascii | 213.9 ± 2.0 | 257.8 ± 1.8 | **+20.5%** | \r\n| scrollback-compression | 322.3 ± 1.8 | 379.9 ± 22.3 | **+17.9%** | \r\n| apc-parser-kitty | 228.7 ± 1.4 | 241.3 ± 1.4 | +5.5% | \r\n| page-compression | 339.8 ± 2.1 | 353.6 ± 3.6 | +4.1% | \r\n| screen-clone | 262.3 ± 1.8 | 271.0 ± 2.3 | +3.3% | \r\n| is-symbol-uucode | 840.0 ± 3.0 | 866.6 ± 2.9 | +3.2% | \r\n| grapheme-break-table | 975.0 ± 7.1 | 1005.4 ± 7.8 | +3.1% | \r\n| terminal-stream-osc | 2592.7 ± 19.4 | 2627.3 ± 18.3 | +1.3% | \r\n| codepoint-width-table | 888.3 ± 5.7 | 898.8 ± 7.5 | +1.2% | \r\n| codepoint-width-simd | 1910.5 ± 12.3 | 1923.0 ± 12.8 | +0.7% |\r\n| is-symbol-table | 895.8 ± 8.4 | 897.1 ± 7.7 | +0.1% | \r\n| terminal-parser-ascii | 233.7 ± 1.5 | 232.7 ± 0.6 | -0.4% | \r\n| terminal-stream-utf8 | 2088.5 ± 15.5 | 2075.9 ± 17.6 | -0.6% | \r\n| hyperlink-map | 1213.3 ± 39.2 | 1199.7 ± 27.8 | -1.1% | \r\n| osc-parser | 402.9 ± 1.3 | 376.6 ± 2.4 | **-6.5%** | ",
+                "createdAt": "2026-07-21T03:41:00Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABLBh4hQ",
+                "author": {
+                  "login": "mitchellh"
+                },
+                "body": "I've recovered the macOS performance mostly. \r\n\r\nMajor regressions on my Linux machine... unclear why...\r\n\r\nEDIT: The reason why is now clear: Zig 0.16 disables LLVM auto-vectorization due to an LLVM bug. This will be fixed in Zig 0.17. Zig's `memset` in compiler-rt depends heavily on auto-vectorization. We use memset heavily throughout. This is meaning our memset is now totally scalar and not vectorized. \r\n\r\n| Benchmark                                     |     main | zig-0.16 | Delta         |\r\n| --------------------------------------------- | -------: | -------: | ------------- |\r\n| terminal-stream (ascii, 100MB)                | 105.8 ms | 299.9 ms | +183%   |\r\n| scrollback-compression compress (25MB ascii)  |  41.8 ms |  92.3 ms | +121%   |\r\n| hyperlink-map churn (loops=5000)              | 190.2 ms | 328.5 ms | +73%    |\r\n| screen-clone clone (25MB ascii)               | 286.3 ms | 337.0 ms | +18%    |\r\n| page-compression compress (loops=100)         | 366.8 ms | 395.2 ms | +7.7%         |\r\n| codepoint-width table                         |  90.6 ms |  96.5 ms | +6.5%         |\r\n| is-symbol table                               |  91.1 ms |  96.6 ms | +6.1%         |\r\n| grapheme-break table                          |  96.9 ms | 102.7 ms | +5.9%         |\r\n| terminal-stream (utf8, 25MB)                  | 239.2 ms | 247.7 ms | +3.5%         |\r\n| codepoint-width simd                          | 197.8 ms | 204.6 ms | +3.5%         |\r\n| is-symbol uucode                              |  90.9 ms |  94.0 ms | +3.4%         |\r\n| osc-parser (200MB)                            | 170.5 ms | 173.2 ms | +1.5% (noise) |\r\n| terminal-parser (ascii, 100MB)                | 100.8 ms | 102.0 ms | +1.2% (noise) |\r\n| apc-parser (400MB kitty)                      | 131.9 ms | 129.5 ms | -1.8%         |",
+                "createdAt": "2026-07-21T13:40:59Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABLFaPAA",
+                "author": {
+                  "login": "mitchellh"
+                },
+                "body": "Latest reports from macOS. Negative Δ = Zig 0.16 build is faster.\r\n\r\nEDIT: grapheme-break is now fixed and at parity\r\n\r\n| Benchmark | zig 0.15 (mean ± σ) | zig 0.16 (mean ± σ) | Δ (startup-adj) | Verdict |\r\n|---|---|---|---|---|\r\n| terminal-stream, 512 MiB ASCII | 439 ms ± 3.5 | 351 ms ± 2.3 | −20.7% | **faster** |\r\n| terminal-stream, 256 MiB UTF-8 | 2277 ms ± 20.0 | 2181 ms ± 34.0 | −4.3% | faster (borderline) |\r\n| terminal-stream, 32 MiB OSC | 1729 ms ± 45.4 | 1730 ms ± 36.8 | −0.1% | noise |\r\n| terminal-parser, 512 MiB ASCII | 485 ms ± 6.6 | 489 ms ± 3.5 | +0.3% | noise |\r\n| osc-parser, 1 GiB corpus | 844 ms ± 5.8 | 787 ms ± 14.0 | −7.1% | **faster** |\r\n| apc-parser, 1.5 GiB Kitty gfx | 363 ms ± 2.8 | 383 ms ± 3.1 | +4.8% | **slower** |\r\n| codepoint-width, simd | 2003 ms ± 18.8 | 1979 ms ± 27.0 | −1.3% | noise |\r\n| codepoint-width, table | 916 ms ± 2.2 | 932 ms ± 3.3 | +1.5% | slower (small) |\r\n| grapheme-break, table | 998 ms ± 16.6 | 1034 ms ± 6.6 | +3.4% | slower (borderline) |\r\n| is-symbol, uucode | 900 ms ± 12.8 | 915 ms ± 3.0 | +1.3% | noise |\r\n| is-symbol, table | 925 ms ± 4.5 | 931 ms ± 5.0 | +0.3% | noise |\r\n| screen-clone, clone ×1000 | 88.2 ms ± 1.0 | 90.5 ms ± 1.3 | −0.3% | noise |\r\n| screen-clone, render ×150k | 443 ms ± 6.4 | 452 ms ± 6.2 | +1.6% | noise |\r\n| screen-clone, render-partial ×8M | 430 ms ± 8.4 | 430 ms ± 4.4 | −0.7% | noise |\r\n| hyperlink-map, churn | 627 ms ± 22.3 | 385 ms ± 3.2 | −39.2% | **faster** |\r\n| hyperlink-map, lookup | 601 ms ± 2.8 | 381 ms ± 2.8 | −37.2% | **faster** |\r\n| page-compression (LZ4), compress | 1230 ms ± 2.7 | 1229 ms ± 9.9 | −0.3% | noise |\r\n| page-compression (LZ4), store | 1240 ms ± 4.7 | 1239 ms ± 7.6 | −0.3% | noise |\r\n| page-compression (LZ4), decompress | 813 ms ± 1.4 | 801 ms ± 1.7 | −1.8% | faster (small) |\r\n| scrollback-compression, noop | 129 ms ± 0.8 | 109 ms ± 4.6 | −18.3% | **faster** |\r\n| scrollback-compression, compress | 366 ms ± 17.0 | 334 ms ± 13.6 | −9.5% | faster |\r\n| scrollback-compression, restore | 391 ms ± 4.3 | 377 ms ± 3.5 | −4.3% | faster |\r\n",
+                "createdAt": "2026-07-21T20:41:08Z"
+              },
+              {
+                "id": "IC_kwDOHFhdAs8AAAABLLYIFw",
+                "author": {
+                  "login": "paulrtanderson"
+                },
+                "body": "[ziglang#35754](https://codeberg.org/ziglang/zig/pulls/35754) was merged which might be relevant for the quirks memset when the 0.17 upgrade comes around",
+                "createdAt": "2026-07-22T11:11:56Z"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

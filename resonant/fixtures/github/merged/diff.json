@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/ghostty-org/ghostty/pulls/15355",
+    "query": {}
+  },
+  "status": 200,
+  "headers": {
+    "etag": "\"8cd23b5a601d76c4d9b837893bbd7e3edb9f16912d87e531563c74c57adb91e6\"",
+    "content-type": "application/vnd.github.diff; charset=utf-8"
+  },
+  "body": "diff --git a/src/apprt/gtk/media.zig b/src/apprt/gtk/media.zig\nindex e7b257aa7d0..732cd505e24 100644\n--- a/src/apprt/gtk/media.zig\n+++ b/src/apprt/gtk/media.zig\n@@ -134,6 +134,27 @@ fn mediaFileError(\n     });\n }\n \n+/// Wait until GStreamer has set up `media_file`'s pipeline, as far as it\n+/// will get. GTK's GStreamer backend releases the pipeline's source element\n+/// on dispose without checking that it was ever created, which happens\n+/// asynchronously after the MediaFile is. Disposing one before then logs\n+/// \"g_object_unref: assertion 'G_IS_OBJECT (object)' failed\". A stream is\n+/// only prepared, or given an error, once its source exists.\n+///\n+/// Ghostty keeps the bell's MediaFile long past this point, so only a test\n+/// that creates and drops them back to back needs to wait.\n+fn waitForPipeline(media_file: *gtk.MediaFile) void {\n+    const stream = media_file.as(gtk.MediaStream);\n+    const context = glib.MainContext.default();\n+    // Give up after about five seconds. The worst that happens then is the\n+    // critical message above.\n+    for (0..1000) |_| {\n+        if (stream.isPrepared() != 0 or stream.getError() != null) return;\n+        while (context.iteration(0) != 0) {}\n+        std.testing.io.sleep(.fromMilliseconds(5), .awake) catch return;\n+    }\n+}\n+\n test \"bellMediaFile reuses one MediaFile per path\" {\n     // Regression guard for the audio-bell thread leak: each bell must replay a\n     // single cached MediaFile, not allocate a fresh GStreamer pipeline (which\n@@ -168,6 +189,7 @@ test \"bellMediaFile reuses one MediaFile per path\" {\n \n     var current = bellMediaFile(null, path_a, false).?;\n     const first = current;\n+    waitForPipeline(current);\n     try testing.expect(isForPath(current, path_a));\n \n     // Same path => identical object (the leak regression is rebuilding here).\n@@ -179,5 +201,6 @@ test \"bellMediaFile reuses one MediaFile per path\" {\n     try testing.expect(isForPath(current, path_b));\n     try testing.expect(!isForPath(current, path_a));\n \n+    waitForPipeline(current);\n     current.unref();\n }\n"
+}
