@@ -24,3 +24,9 @@ This table covers the remote Swift packages added for the Resonant editor and th
 TextKit 2 is an AppKit API. It adds no Swift package. The manifest pins the Tree-sitter C runtime directly so the binding's version range cannot silently change the reviewed runtime version.
 
 `swift-markdown-ui` is the markdown renderer chosen in D29. It is MIT licensed and the README marks it as in maintenance mode, with Textual as its successor. The last release is 2.4.1 (13 Oct 2024) and the last push is 28 Dec 2025. The runner-up, Apple's `swift-markdown` (Apache-2.0, release 0.9.0 on 21 Sep 2026, pushed daily), needs a hand-written attributed-string renderer. Its `swift-snapshot-testing` dependency is test-only and does not resolve for dependents. Only `ResonantMarkdown` imports the vendor, so a swap stays inside that target.
+
+## Ported source
+
+| Source | License | Where |
+| --- | --- | --- |
+| [t3code](https://github.com/pingdotgg/t3code) `ProjectFaviconResolver`, Copyright (c) 2025 T3 Tools Inc. | [MIT](https://github.com/pingdotgg/t3code/blob/main/LICENSE) | `ResonantCore/Icons/FaviconLinkParser.swift` (port) and `FaviconResolver.swift` (candidate order) |
