@@ -2,6 +2,17 @@ import Darwin
 import Foundation
 import ResonantCore
 
+if CommandLine.arguments.dropFirst().first == "--version" {
+    let plist = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist")
+    guard let version = NSDictionary(contentsOf: plist)?["CFBundleShortVersionString"] as? String else {
+        FileHandle.standardError.write(Data("resonant: version unavailable\n".utf8))
+        exit(EXIT_FAILURE)
+    }
+    print("resonant \(version)")
+    exit(EXIT_SUCCESS)
+}
+
 let environment = ProcessInfo.processInfo.environment
 guard let path = environment["RESONANT_SOCKET"], !path.isEmpty else { exit(EXIT_SUCCESS) }
 
