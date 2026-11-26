@@ -1,0 +1,30 @@
+{
+ "frame": "c4F9HF",
+ "scene": "mock-main",
+ "theme": "noctis",
+ "nodes": {
+  "WdcnK": { "label": "Projects", "role": "AXStaticText" },
+  "dBI7X": { "label": "Add Project" },
+  "oUrrT": { "role": "AXOpaqueProviderGroup" },
+  "L8QCdZ": { "label": "context-engineering" },
+  "ztMlo": { "label": "athena-web" },
+  "y0bsXM": { "label": "workspace" },
+  "uY0AQ": { "label": "live-trade" },
+  "xd9at": { "label": "Samsung" },
+  "LTO4o": { "label": "Claude · plan" },
+  "d4s9X": { "label": "Codex · review" },
+  "BOjhE": { "label": "zsh" },
+  "B2Xw9": { "label": "New tab" },
+  "p1pfA": { "label": "Claude" },
+  "Fm5uC": { "label": "Codex" },
+  "s2i9JG": { "label": "Cycle theme" }
+ },
+ "ignore": {
+  "WkWtl": "Traffic lights are AppKit's standard window buttons, outside the SwiftUI scene",
+  "ve3iL/OrF7i": "Terminal scrollback is drawn by Ghostty, which the gallery cannot render",
+  "ve3iL/z9yFZ": "Terminal spacer inside the Ghostty surface",
+  "ve3iL/fA86p": "Claude Code's prompt box is drawn by Ghostty, which the gallery cannot render",
+  "BsbNu": "Theme HUD is a transient overlay that mock-main does not show; it needs its own scene and mapping"
+ },
+ "regions": ["CgrZN", "l0Iw1", "ve3iL"]
+}

@@ -46,6 +46,24 @@ private func checkAll(_ registry: GalleryRegistry) -> Int32 {
     return status
 }
 
+/// `--dump-layout <scene> <theme> <width> <height> <scale> <output.png>` writes the PNG and prints the layout JSON.
+@MainActor
+private func dumpLayout(_ arguments: [String], registry: GalleryRegistry) throws -> Int32 {
+    guard arguments.count == 6, let scene = registry[arguments[0]], let theme = GalleryTheme(rawValue: arguments[1]),
+          let width = Double(arguments[2]), let height = Double(arguments[3]), let scale = Double(arguments[4]) else {
+        FileHandle.standardError.write(Data(
+            "Usage: resonant-gallery --dump-layout <scene> <theme> <width> <height> <scale> <output.png>\n".utf8))
+        return 2
+    }
+    let (png, layout) = try GalleryLayoutDump.render(scene, theme: theme, size: CGSize(width: width, height: height),
+                                                    scale: scale)
+    try png.write(to: URL(fileURLWithPath: arguments[5]), options: .atomic)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    FileHandle.standardOutput.write(try encoder.encode(layout))
+    return 0
+}
+
 @MainActor
 private func run(_ arguments: [String]) throws -> Int32 {
     let registry = GalleryRegistry.standard
@@ -56,8 +74,11 @@ private func run(_ arguments: [String]) throws -> Int32 {
     if arguments == ["--check-all"] {
         return checkAll(registry)
     }
+    if arguments.first == "--dump-layout" {
+        return try dumpLayout(Array(arguments.dropFirst()), registry: registry)
+    }
     guard (1...2).contains(arguments.count), let name = arguments.first, let scene = registry[name] else {
-        FileHandle.standardError.write(Data("Usage: resonant-gallery <scene> [output-directory] | --list | --check-all\n".utf8))
+        FileHandle.standardError.write(Data("Usage: resonant-gallery <scene> [output-directory] | --list | --check-all | --dump-layout ...\n".utf8))
         return 2
     }
     let directory = URL(fileURLWithPath: arguments.dropFirst().first ?? ".", isDirectory: true)

@@ -1,0 +1,19 @@
+[
+ { "id": "z7betm", "title": "Main window, layout B (Oldest House)" },
+ { "id": "c4F9HF", "title": "Noctis theme" },
+ { "id": "Ix2xk", "title": "Collapsed sidebar rail" },
+ { "id": "lL43O", "title": "Needs attention" },
+ { "id": "g7sHfs", "title": "Working" },
+ { "id": "y2L7bH", "title": "Empty project" },
+ { "id": "yoMDo", "title": "Add project" },
+ { "id": "y2fUl", "title": "Panel closed" },
+ { "id": "s0vi9", "title": "Panel: Files (upper area), with a file opened as a tab" },
+ { "id": "U4qcW", "title": "Panel: Changes (list only), with the diff opened as a tab" },
+ { "id": "Y6rRy", "title": "Diff tab" },
+ { "id": "meBzJ", "title": "Panel: PRs list" },
+ { "id": "UogPC", "title": "Panel: PR viewer" },
+ { "id": "xsBUs", "title": "PR popped out as a tab, Code view" },
+ { "id": "sfJc7", "title": "Panel lower area: Todos" },
+ { "id": "vSBsl", "title": "Panel lower area: Notes" },
+ { "id": "fbqYM", "title": "Component sheet" }
+]
