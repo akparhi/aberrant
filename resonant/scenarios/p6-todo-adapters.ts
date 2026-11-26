@@ -142,7 +142,7 @@ function writeFixture(home: string) {
   const claude = join(home, "claude");
   const projectDir = join(home, "project");
   const reports = join(home, "reports");
-  for (const dir of ["config/ghostty", "state", "project", "reports", "claude/sessions", `claude/tasks/${sessionID}`]) {
+  for (const dir of ["config", "state", "project", "reports", "claude/sessions", `claude/tasks/${sessionID}`]) {
     mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
   }
   cpSync(join(fixture, `tasks/${sessionID}/1.json`), join(claude, `tasks/${sessionID}/1.json`));
@@ -154,7 +154,7 @@ function writeFixture(home: string) {
     `/bin/sh -c 'sleep 600 & echo $! > ${reports}/claude.pid; wait'\n`);
   const input = join(home, "surface-input");
   writeFileSync(input, ` unset HISTFILE; . '${script}'\n`);
-  writeFileSync(join(home, "config/ghostty/config.ghostty"),
+  writeFileSync(join(home, "config/config"),
     `window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\ninput = path:${input}\n`);
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: [{ name: project, cwd: projectDir, color: "purple" }],
