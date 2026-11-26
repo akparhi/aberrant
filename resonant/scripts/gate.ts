@@ -1,12 +1,13 @@
-import { join } from "node:path";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { repoRoot, toolEnv } from "./env";
 
 type Step = { name: string; command: string[] };
 
 const bun = process.execPath;
 const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-const steps: Step[] = [
-  { name: "SwiftLint", command: ["swiftlint", "lint", "--strict", "--quiet"] },
+const kitSteps: Step[] = [
   { name: "Fork surface", command: [bun, "resonant/scripts/check-fork-surface.ts"] },
   { name: "Chrome rules", command: [bun, "resonant/scripts/check-chrome-rules.ts"] },
   { name: "Script tests", command: [bun, "test", "resonant/scripts"] },
@@ -14,6 +15,8 @@ const steps: Step[] = [
     name: "ResonantKit tests",
     command: ["/usr/bin/swift", "test", "--package-path", "macos/ResonantKit", "--scratch-path", join(repoRoot, "macos/build/ResonantKit")],
   },
+];
+const appSteps: Step[] = [
   { name: "App build", command: [bun, "resonant/scripts/dev.ts", "build"] },
   { name: "App smoke", command: ["/usr/bin/lockf", "-k", uiLock, bun, "resonant/scripts/dev.ts", "smoke"] },
 ];
@@ -24,7 +27,7 @@ function selectScenarios(args: string[]): Step[] {
   const phase = flag === "--phase" && /^p\d+$/.test(value ?? "");
   const named = flag === "--scenario" && /^p\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value ?? "");
   if (args.length !== 2 || !value || (!phase && !named)) {
-    throw new Error("Usage: bun resonant/scripts/gate.ts [--scenario NAME | --phase PHASE]");
+    throw new Error("Usage: bun resonant/scripts/gate.ts [--kit | --scenario NAME | --phase PHASE]");
   }
 
   const directory = join(repoRoot, "resonant/scenarios");
@@ -40,8 +43,24 @@ function selectScenarios(args: string[]): Step[] {
   });
 }
 
+let lintConfigDir: string | undefined;
 try {
-  for (const { name, command } of [...steps, ...selectScenarios(Bun.argv.slice(2))]) {
+  const args = Bun.argv.slice(2);
+  const kitOnly = args.length === 1 && args[0] === "--kit";
+  const steps = kitOnly ? kitSteps : [...kitSteps, ...appSteps, ...selectScenarios(args)];
+
+  lintConfigDir = mkdtempSync(join(realpathSync(tmpdir()), "resonant-swiftlint-"));
+  const lintConfig = join(lintConfigDir, "swiftlint.yml");
+  writeFileSync(lintConfig, JSON.stringify({
+    child_config: relative(lintConfigDir, join(repoRoot, ".swiftlint.yml")),
+    excluded: [relative(lintConfigDir, join(repoRoot, "macos/ResonantKit/.build"))],
+  }));
+  const lintStep: Step = {
+    name: "SwiftLint",
+    command: ["swiftlint", "lint", "--strict", "--quiet", "--config", lintConfig],
+  };
+
+  for (const { name, command } of [lintStep, ...steps]) {
     process.stdout.write(`==> ${name}\n`);
     try {
       const child = Bun.spawn(command, { cwd: repoRoot, env: toolEnv, stdout: "inherit", stderr: "inherit" });
@@ -55,4 +74,6 @@ try {
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
   process.exitCode = 1;
+} finally {
+  if (lintConfigDir) rmSync(lintConfigDir, { recursive: true, force: true });
 }
