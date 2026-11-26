@@ -84,7 +84,7 @@ public struct PRActionsView: View {
                     .accessibilityHidden(true)
                 Text("Approve")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(chrome.prViewerSecondary.swiftUIColor)
+                    .foregroundStyle(chrome.foreground.swiftUIColor)
             }
             .padding(.horizontal, 10)
             .frame(height: 28)

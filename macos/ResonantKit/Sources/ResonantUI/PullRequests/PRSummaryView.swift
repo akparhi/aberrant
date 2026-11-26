@@ -18,7 +18,7 @@ public struct PRSummaryView: View {
 
             if markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("No description provided.")
-                    .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
             } else {
                 ResonantMarkdown.MarkdownView(markdown: markdown, chrome: chrome)
             }

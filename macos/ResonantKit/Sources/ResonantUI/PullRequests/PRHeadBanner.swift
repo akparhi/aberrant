@@ -39,7 +39,7 @@ public struct PRHeadBanner: View {
             .lineLimit(1)
             .padding(.horizontal, 12)
             .frame(height: 26)
-            .background(chrome.prViewerSubtleFill.swiftUIColor)
+            .background(chrome.wash.swiftUIColor)
         }
     }
 }

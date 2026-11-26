@@ -121,7 +121,7 @@ public struct PRViewerView: View {
                 }
             }
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle((selected ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
+            .foregroundStyle((selected ? chrome.strongForeground : chrome.mutedForeground).swiftUIColor)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
@@ -144,10 +144,10 @@ struct PRCountBadge: View {
         Text(count, format: .number)
             .font(.system(size: 10, weight: .semibold))
             .monospacedDigit()
-            .foregroundStyle((emphasized ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
+            .foregroundStyle((emphasized ? chrome.strongForeground : chrome.mutedForeground).swiftUIColor)
             .padding(.horizontal, 5)
             .frame(height: 15)
-            .background(chrome.prViewerSubtleFill.swiftUIColor, in: .rect(cornerRadius: 4))
+            .background(chrome.wash.swiftUIColor, in: .rect(cornerRadius: 4))
     }
 }
 
@@ -161,7 +161,7 @@ struct PRSectionHeading: View {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
                 .frame(height: 13)
-                .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
             if let count {
                 PRCountBadge(count: count)
             }
@@ -169,11 +169,4 @@ struct PRSectionHeading: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
-}
-
-// yagni: closest existing tokens until MP-01 adds these; see .tmp/coord/parity/token-requests.tsv (MP-11).
-extension ChromeTheme {
-    var prViewerFaint: ThemeColor { mutedForeground }
-    var prViewerSecondary: ThemeColor { foreground }
-    var prViewerSubtleFill: ThemeColor { raised }
 }

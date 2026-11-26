@@ -168,7 +168,7 @@ struct MergeMethodMenu: View {
                     .accessibilityHidden(true)
                 Text(method.title)
                     .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle((isSelected ? chrome.foreground : chrome.prViewerSecondary).swiftUIColor)
+                    .foregroundStyle((isSelected ? chrome.strongForeground : chrome.foreground).swiftUIColor)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 8)
