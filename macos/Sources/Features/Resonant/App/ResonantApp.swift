@@ -39,9 +39,9 @@ final class ResonantApp {
 
         let debug = DebugMethods(
             snapshot: { await controller.debugSnapshot() },
-            perform: { _, _ in throw JSONRPC.RPCError(code: .notFound) },
+            perform: { action, target in try await controller.debugPerform(action: action, target: target) },
             capture: { throw JSONRPC.RPCError(code: .unavailable) },
-            counters: { [:] }
+            counters: { await controller.debugCounters() }
         )
         do {
             control = try ControlHost(
