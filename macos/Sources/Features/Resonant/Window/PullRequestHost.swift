@@ -28,7 +28,7 @@ final class PullRequestHost: ObservableObject, ContentSlot {
         subscription = store.$state.sink { [weak self] in self?.sync($0) }
     }
 
-    /// The live model for `ref`, created and loaded on first use. A view can ask before `prune` sees the state
+    /// The live model for `ref`, created and loaded on first use. A view can ask before `sync` sees the state
     /// that shows it.
     func model(for ref: PullRequestRef) -> PullRequestViewModel {
         if let model = models[ref] { return model }
@@ -55,10 +55,11 @@ final class PullRequestHost: ObservableObject, ContentSlot {
         slot.hide(tab)
     }
 
-    private func prune(_ state: WorkspaceState) {
+    private func sync(_ state: WorkspaceState) {
         let detailed = Self.detailed(in: state)
         let kept = detailed.union(state.projects.flatMap { projectPullRequests(state.tabs[$0.id] ?? []) })
         models = models.filter { kept.contains($0.key) }
+        for ref in kept where models[ref] == nil { _ = model(for: ref) }
         for (ref, model) in models where !detailed.contains(ref) { model.releaseDetails() }
         let requests = requests.filter { kept.contains($0.key) }
         if requests.count != self.requests.count { self.requests = requests }
@@ -295,7 +296,10 @@ struct PullRequestViewer: View {
                         PRCodeView(files: model.files, hasMore: model.nextPage != nil, selected: model.selectedFile,
                                    fileCount: request.changes.fileCount, onSelect: model.expand,
                                    onSetViewed: model.setViewed, onLoadMore: model.loadMore)
-                        PullRequestFileDiff(model: model)
+                        VStack(alignment: .leading, spacing: 0) {
+                            PullRequestFileHeader(model: model, fileCount: request.changes.fileCount)
+                            PullRequestFileDiff(model: model)
+                        }
                     }
                 }
             } banner: {
@@ -309,7 +313,8 @@ struct PullRequestViewer: View {
     }
 }
 
-/// A pull request tab: the header and banner across the top, the file list beside the selected file's diff.
+/// A pull request tab, as mock xsBUs draws it: the selected file's header across the top, the file list beside its
+/// diff.
 private struct PullRequestTabView: View {
     @ObservedObject var model: PullRequestViewModel
     @ObservedObject var theme: ThemeObserver
@@ -318,19 +323,15 @@ private struct PullRequestTabView: View {
         PullRequestLoadView(phase: model.phase) { request in
             PRTabView {
                 VStack(spacing: 0) {
-                    PRHeaderView(request: request, onOpenOnGitHub: { openOnGitHub(request) }, onPopOut: nil)
+                    PullRequestFileHeader(model: model, fileCount: request.changes.fileCount)
                     PRHeadBanner(hasNewCommits: model.hasNewCommits, onReload: model.loadNewCommits)
                 }
             } files: {
-                ScrollView {
-                    PRCodeView(files: model.files, hasMore: model.nextPage != nil, selected: model.selectedFile,
-                               fileCount: request.changes.fileCount, onSelect: model.expand,
-                               onSetViewed: model.setViewed, onLoadMore: model.loadMore)
-                }
+                PRCodeView(files: model.files, hasMore: model.nextPage != nil, selected: model.selectedFile,
+                           fileCount: request.changes.fileCount, onSelect: model.expand,
+                           onSetViewed: model.setViewed, onLoadMore: model.loadMore)
             } diff: {
-                ScrollView {
-                    PullRequestFileDiff(model: model)
-                }
+                PullRequestFileDiff(model: model)
             }
             .task(id: request.headSHA) { model.loadDetails() }
             .task(id: model.files.first?.path) {
@@ -339,27 +340,29 @@ private struct PullRequestTabView: View {
         }
         .environment(\.chromeTheme, theme.tokens.chrome)
     }
+}
 
-    private func openOnGitHub(_ request: PullRequest) {
-        let ref = request.summary.ref
-        guard let url = URL(string: "https://\(ref.host)/\(ref.repo)/pull/\(ref.number)") else { return }
-        NSWorkspace.shared.open(url)
+private struct PullRequestFileHeader: View {
+    @ObservedObject var model: PullRequestViewModel
+    /// Every file in the pull request, including pages not loaded yet.
+    let fileCount: Int
+
+    var body: some View {
+        if let path = model.selectedFile, let index = model.files.firstIndex(where: { $0.path == path }) {
+            PRFileDiffHeader(file: model.files[index], fileNumber: index + 1, fileCount: fileCount,
+                             viewedCount: model.files.filter(\.isViewed).count)
+        }
     }
 }
 
-/// The selected file's header and diff, once its patch has loaded.
+/// The selected file's diff, once its patch has loaded.
 private struct PullRequestFileDiff: View {
     @ObservedObject var model: PullRequestViewModel
 
     var body: some View {
-        if let path = model.selectedFile, let index = model.files.firstIndex(where: { $0.path == path }),
+        if let path = model.selectedFile, let file = model.files.first(where: { $0.path == path }),
            let patch = model.patches[path] {
-            let file = model.files[index]
-            VStack(alignment: .leading, spacing: 0) {
-                PRFileDiffHeader(file: file, fileNumber: index + 1, fileCount: model.files.count,
-                                 viewedCount: model.files.filter(\.isViewed).count)
-                PRFileDiffView(file: file, patch: patch)
-            }
+            PRFileDiffView(file: file, patch: patch)
         }
     }
 }

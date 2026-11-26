@@ -1,8 +1,11 @@
+// ui: focus
 // Links the fixture server's open pull request to terminal tab A through `resonant pr link` with A's own token. The
-// PRs segment shows for A and hides for B; the PR row opens the viewer in the panel, and pop out opens a pull request
-// tab whose origin is A. Fix on a failed check opens a Claude tab whose agent, a fake that records its arguments, gets
-// the check's fix prompt as one argument. Every GitHub request goes to the in-process fixture server, none is a
-// mutation, and the app holds no connection to any other host.
+// sidebar shows the PR chip, and the PRs segment shows for A and hides for B. The Changes list heads with the PR's
+// row, which opens the viewer, and so does the PRs list row. Fix on a failed check opens a Claude tab whose agent, a
+// fake that records its arguments, gets the check's fix prompt as one argument. Pop out opens a pull request tab whose
+// origin is A, and the PRs list then shows that PR's row selected. The sidebar chip opens the viewer again. Every
+// GitHub request goes to the in-process fixture server, none is a mutation, and the app holds no connection to any
+// other host.
 // It takes the UI lock itself because it drives the window through accessibility and captures it.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -14,9 +17,8 @@ import { createInterface } from "node:readline";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { startFixtureServer } from "../scripts/github-fixture";
 import { builtApp } from "../scripts/launch";
+import { holdUiLock } from "../scripts/ui-lock";
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
-const lockHeld = "RESONANT_UI_LOCK_HELD";
 const app = builtApp(repoRoot, "Debug");
 const cli = join(app, "Contents/MacOS/resonant");
 const token = randomBytes(32).toString("hex");
@@ -102,6 +104,7 @@ do {
     switch args[1] {
     case "focus": activate(pid)
     case "count": result = ["count": try matches(pid, args[3]).count]
+    case "selected": result = ["count": try matches(pid, args[3]).filter { (attribute($0, kAXSelectedAttribute) as Bool?) == true }.count]
     case "press":
         guard let match = try matches(pid, args[3]).first else { throw Failure(description: "no element \"\(args[3])\"") }
         guard AXUIElementPerformAction(match, kAXPressAction as CFString) == .success else {
@@ -148,7 +151,7 @@ function git(cwd: string, ...args: string[]) {
 function writeFixture(home: string) {
   const projectDir = join(home, "project");
   const reports = join(home, "reports");
-  for (const dir of ["config/ghostty", "state", "project", "reports", "gh"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
+  for (const dir of ["config", "state", "project", "reports", "gh"]) mkdirSync(join(home, dir), { recursive: true, mode: 0o700 });
   writeFileSync(join(projectDir, "README.md"), "# Fixture\n");
   git(projectDir, "init", "-q", "-b", "main");
   git(projectDir, "add", ".");
@@ -158,14 +161,14 @@ function writeFixture(home: string) {
   writeFileSync(script, `(umask 077; { /usr/bin/env; echo PROBE_END=1; } > ${reports}/shell-$$.env)\n`);
   const input = join(home, "surface-input");
   writeFileSync(input, ` unset HISTFILE; . '${script}'\n`);
-  writeFileSync(join(home, "config/ghostty/config.ghostty"),
-    `window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\ninput = path:${input}\n`);
   const claudeArgs = join(reports, "claude-args");
   const fakeClaude = join(home, "fake-claude");
   writeFileSync(fakeClaude, `#!/bin/sh\nprintf '%s\\0' "$@" > '${claudeArgs}.tmp' && mv '${claudeArgs}.tmp' '${claudeArgs}'\n`, { mode: 0o700 });
+  writeFileSync(join(home, "config/config"),
+    `window-save-state = never\nconfirm-close-surface = false\nquit-after-last-window-closed = true\ninput = path:${input}\n` +
+    `resonant-launcher = name:Claude,run:"'${fakeClaude}' {claude.flags}",computer-use:false\n`);
   writeFileSync(join(home, "config/resonant.json"), JSON.stringify({
     projects: [{ name: project, cwd: projectDir, color: "green" }],
-    launchers: [{ name: "Claude", run: `'${fakeClaude}' {claude.flags}`, computerUse: false }],
   }));
   return { reports, claudeArgs };
 }
@@ -323,7 +326,28 @@ async function scenario(scratch: string) {
       await eventually("B hides the PRs segment", count("~PRs"), seen => seen === 0);
       pass("segment", "with B selected the PRs segment is gone");
 
+      const chip = `Pull request #${pullRequest.number}, open, checks failing`;
+      await eventually("the sidebar shows the PR chip", count(chip), seen => seen === 1);
+      pass("chip", `the sidebar row shows "${chip}"`);
+
       await select(a);
+      const changes = await eventually("A shows the Changes segment", () => probe<string[]>("labels")
+        .flatMap(text => text.split(" | ")).find(label => /^Changes(, \d+)?$/.test(label)), label => label !== undefined);
+      probe("press", changes!);
+      await eventually("the panel shows Changes", entry, next => next.panel.upper === "changes");
+      // The row's label formats the number for the locale ("15,360"), so match it by title.
+      const changesRow = `~${title}`;
+      await eventually("Changes heads with the PR row", count(changesRow), seen => seen === 1);
+      await eventually("the PR block links to GitHub", count("~on GitHub"), seen => seen === 1);
+      probe("capture", join(shots, "changes-pr.png"));
+      probe("press", changesRow);
+      await eventually("the Changes row opens the viewer", entry,
+        next => next.panel.upper === "pullRequests" && next.panel.selectedPullRequest?.number === pullRequest.number);
+      await eventually("the viewer shows the title", count(title), seen => seen > 0);
+      pass("changes", `Changes heads with the row for "${title}" and it opened the viewer; ${join(shots, "changes-pr.png")}`);
+      probe("press", "All pull requests");
+      await eventually("the viewer goes back to the list", entry, next => next.panel.selectedPullRequest === null);
+
       await eventually("A shows the PRs segment again", count("PRs, 1"), seen => seen > 0);
       probe("press", "PRs, 1");
       await eventually("the panel shows PRs", entry, next => next.panel.upper === "pullRequests");
@@ -364,13 +388,28 @@ async function scenario(scratch: string) {
       assert.equal(prTab.origin, a, "the pull request tab's origin is A");
       assert.equal(prTab.titleOverride, title, "the strip reads #N · title");
       assert.equal(popped.panel.selectedPullRequest, null, "the viewer left the panel");
-      await eventually("the tab shows the pull request's header", count(title), seen => seen > 0);
+      await eventually("the strip names the pull request", count(`Close #${pullRequest.number} · ${title}`), seen => seen === 1);
       await eventually("the tab has no pop out of its own", count("Pop out to a tab"), seen => seen === 0);
       await eventually("the panel keeps A's PRs segment", count("PRs, 1"), seen => seen > 0);
       await eventually("the tab lists the changed files", count("~viewed"), seen => seen > 0);
-      await eventually("the tab shows the first file's diff", count("~1 of 10 files"), seen => seen > 0);
+      await eventually("the tab heads with the first file", count("~1 of 10 files"), seen => seen > 0);
+      await eventually("the tab shows the first file's diff", count("~@@ +"), seen => seen > 0);
       probe("capture", join(shots, "pr-tab.png"));
       pass("pop-out", `pop out opened tab ${prTab.id.slice(0, 8)}, origin A, titled "${title}"; ${join(shots, "pr-tab.png")}`);
+
+      const selectedRows = () => probe<{ count: number }>("selected", "~Linked by agent").count;
+      await eventually("the PRs list marks the tab's row selected", selectedRows, seen => seen > 0);
+      await select(a);
+      await eventually("with A active the row is not selected", selectedRows, seen => seen === 0);
+      pass("selected-row", `the PRs list row is selected while the pull request tab is active, and not while A is; ${join(shots, "pr-tab.png")}`);
+
+      probe("press", chip);
+      const chipped = await eventually("the chip opens the viewer", entry, next => next.selectedTab === a && next.panel.open &&
+        next.panel.upper === "pullRequests" && next.panel.selectedPullRequest?.number === pullRequest.number);
+      assert.equal(chipped.selectedTab, a, "the chip keeps A, which links the pull request");
+      await eventually("the chip's viewer shows the title", count("Pop out to a tab"), seen => seen > 0);
+      probe("capture", join(shots, "chip-viewer.png"));
+      pass("chip-open", `the sidebar chip opened the viewer on A; ${join(shots, "chip-viewer.png")}`);
 
       const remotes = remoteAddresses(pid);
       const foreign = remotes.filter(address => !address.startsWith("127.0.0.1:") && !address.startsWith("[::1]:"));
@@ -385,23 +424,18 @@ async function scenario(scratch: string) {
   pass("fixture", "the fixture server saw no mutation; the titles above came from its recorded pull request");
 }
 
-if (process.env[lockHeld] !== "1") {
-  const child = Bun.spawn(["/usr/bin/lockf", "-k", uiLock, process.execPath, import.meta.path], {
-    env: { ...process.env, [lockHeld]: "1" }, stdout: "inherit", stderr: "inherit",
-  });
-  process.exitCode = await child.exited;
-} else {
-  const scratch = mkdtempSync(join(tmpdir(), "resonant-prs-"));
-  const returnTo = frontmostPid();
-  try {
-    await scenario(scratch);
-    process.stdout.write("p5-pr-open passed\n");
-  } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
-    process.exitCode = 1;
-  } finally {
-    const probePath = join(scratch, "probe");
-    if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
-    rmSync(scratch, { recursive: true, force: true });
-  }
+await holdUiLock();
+
+const scratch = mkdtempSync(join(tmpdir(), "resonant-prs-"));
+const returnTo = frontmostPid();
+try {
+  await scenario(scratch);
+  process.stdout.write("p5-pr-open passed\n");
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+  process.exitCode = 1;
+} finally {
+  const probePath = join(scratch, "probe");
+  if (returnTo && existsSync(probePath)) Bun.spawnSync([probePath, "focus", returnTo]);
+  rmSync(scratch, { recursive: true, force: true });
 }
