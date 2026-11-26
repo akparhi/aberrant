@@ -1,0 +1,109 @@
+{
+  "host": {
+    "macOS": "27.0",
+    "build": "26A428",
+    "chip": "Apple M1 Max"
+  },
+  "stockIdleSeconds": 20,
+  "baselines": {
+    "stock-1": {
+      "version": "1.4.0",
+      "status": "lower-bound",
+      "medianBytes": 47121920,
+      "minBytes": 47121920,
+      "maxBytes": 47171072,
+      "spreadBytes": 49152,
+      "tabs": 1,
+      "samplesBytes": [
+        47171072,
+        47121920,
+        47121920
+      ],
+      "measuredProcesses": [
+        2,
+        2,
+        2
+      ],
+      "unmeasuredProcesses": [
+        1,
+        1,
+        1
+      ]
+    },
+    "stock-5": {
+      "version": "1.4.0",
+      "status": "lower-bound",
+      "medianBytes": 158043640,
+      "minBytes": 158043640,
+      "maxBytes": 158043640,
+      "spreadBytes": 0,
+      "tabs": 5,
+      "samplesBytes": [
+        158043640,
+        158043640,
+        158043640
+      ],
+      "measuredProcesses": [
+        6,
+        6,
+        6
+      ],
+      "unmeasuredProcesses": [
+        5,
+        5,
+        5
+      ]
+    },
+    "stock-15": {
+      "version": "1.4.0",
+      "status": "lower-bound",
+      "medianBytes": 275800368,
+      "minBytes": 275800368,
+      "maxBytes": 275800368,
+      "spreadBytes": 0,
+      "tabs": 15,
+      "samplesBytes": [
+        275800368,
+        275800368,
+        275800368
+      ],
+      "measuredProcesses": [
+        16,
+        16,
+        16
+      ],
+      "unmeasuredProcesses": [
+        15,
+        15,
+        15
+      ]
+    },
+    "cmux": {
+      "version": "0.65.2",
+      "status": "unavailable",
+      "reason": "The running cmux exited before a full tree sample could be taken.",
+      "partialReadOnlyProbe": [
+        {
+          "name": "cmux",
+          "bytes": 502106536
+        },
+        {
+          "name": "cmux-cua (native)",
+          "bytes": 10076880
+        },
+        {
+          "name": "cmux-cua (Codex-compatible)",
+          "bytes": 9650896
+        },
+        {
+          "name": "com.apple.WebKit.Networking",
+          "bytes": 16630480
+        },
+        {
+          "name": "ThemeWidgetControlViewService",
+          "bytes": 7963032
+        }
+      ]
+    }
+  }
+}
