@@ -2,7 +2,7 @@ import Foundation
 import ResonantCore
 import Testing
 
-enum Contracts {
+extension Contracts {
     struct Control {
         @Test func catalogMatchesV1ToolTable() {
             let expected = [
