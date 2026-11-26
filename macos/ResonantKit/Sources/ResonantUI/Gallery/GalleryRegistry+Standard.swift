@@ -49,5 +49,6 @@ extension GalleryRegistry {
         + GalleryScene.editorScenes
         + GalleryScene.emptyProjectScenes
         + GalleryScene.colorSwatchScenes
+        + GalleryScene.p2-real-agent-ui
     )
 }
