@@ -25,6 +25,7 @@ const tabTools = [
 ];
 const down = "\\x1b[B";
 const up = "\\x1b[A";
+const arrowRight = "\\x1b[C";
 
 /** The arrow keys that move a TUI list's cursor from `cursor` to `target`, then Enter (the harness adds it). */
 const moveTo = (target: number, cursor: number) =>
@@ -64,6 +65,8 @@ func emit(_ value: Any) {
     print(String(data: try! JSONSerialization.data(withJSONObject: value), encoding: .utf8)!)
 }
 switch CommandLine.arguments[1] {
+case "activate":
+    guard NSRunningApplication(processIdentifier: pid)?.activate(options: []) == true else { exit(1) }
 case "window":
     let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
     let mine = all.filter { ($0[kCGWindowOwnerPID as String] as? Int32) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 }
@@ -99,10 +102,10 @@ function buildProbe(directory: string) {
   writeFileSync(`${probe}.swift`, probeSource);
   const built = Bun.spawnSync(["/usr/bin/xcrun", "swiftc", "-O", "-o", probe, `${probe}.swift`], { env: toolEnv });
   assert.equal(built.exitCode, 0, `swiftc builds the probe: ${built.stderr}`);
-  return (mode: "window" | "text", pid: number) => {
+  return (mode: "activate" | "window" | "text", pid: number) => {
     const ran = Bun.spawnSync([probe, mode, String(pid)]);
     assert.equal(ran.exitCode, 0, `probe ${mode} exits 0 (2 means no accessibility grant): ${ran.stderr}`);
-    return JSON.parse(ran.stdout.toString());
+    return mode === "activate" ? undefined : JSON.parse(ran.stdout.toString());
   };
 }
 
@@ -175,7 +178,8 @@ async function main() {
         ],
       }, ws, project);
 
-      await ws.perform("order-front");
+      probe("activate", instance.pid);
+      await Bun.sleep(500);
       const window = probe("window", instance.pid);
       stopRecording = record(window, join(instance.home, "recording"));
 
@@ -222,11 +226,12 @@ async function main() {
       const left = (await host()).tabs[tab]!.surfaces[0]!.id;
       const claudeA = await watch("Claude A attached and its set_status", snapshot => statuses(snapshot, tab),
         value => value.length === 1 && value[0] === "needsInput", 120_000, () => answerFolderTrust(left));
+      // The model may call set_status before it prints the list, so the list is read once the turn ends.
+      const doneA = await watch("Claude A idle", snapshot => statuses(snapshot, tab), value => value[0] === "idle", 120_000);
       saveScreens("claude-a-turn");
       const listed = screens()[0]!;
       const missing = tabTools.filter(tool => !listed.includes(tool));
       assert.deepEqual(missing, [], `Claude's reply names every resonant tool; screen:\n${listed}`);
-      const doneA = await watch("Claude A idle", snapshot => statuses(snapshot, tab), value => value[0] === "idle", 120_000);
       shot("1-claude-listed");
       pass("1 claude", `launcher tab; Claude ${agentsOf(await ws.snapshot(), tab)[0]!.agent} attached by its SessionStart hook ` +
         `and listed all ${tabTools.length} resonant tools; status ${[...claudeA, ...doneA.slice(1)].join(" -> ")} ` +
@@ -248,7 +253,11 @@ async function main() {
       const doneB = await watch("Claude B idle", snapshot => statuses(snapshot, tab), value => value[1] === "idle", 120_000);
       pass("2 split", `second Claude in a split of the same tab: [A, B] went ${[...pairB, ...doneB.slice(1)].join(" -> ")}`);
 
+      // A TUI reads one burst of typed text as a paste and keeps its Enter as a newline. A later right arrow, a no-op at
+      // the end of the input, carries the Enter that submits.
       await type(left, setOnly("gamma"));
+      await Bun.sleep(300);
+      await type(left, arrowRight);
       const pairA = await watch("Claude A set_status again", snapshot => statuses(snapshot, tab),
         value => value[0] === "needsInput", 120_000);
       assert.ok(pairA.every(value => JSON.parse(value)[1] === "idle"), `Claude B stays idle while A reports: ${pairA.join(" -> ")}`);
@@ -281,11 +290,11 @@ async function main() {
         return { agents: (entry.agents ?? []).map(agent => agent.agent), status: tabStatus(entry) };
       };
       const codexTrail = await watch("Codex set_status", tabTrack, value => value.status === "needsInput", 180_000, answerHookTrust);
+      const codexDone = await watch("Codex turn end", tabTrack, value => value.status === "idle", 120_000);
       saveScreens("codex-turn");
       const codexScreen = screens()[0]!;
       const codexMissing = tabTools.filter(tool => !codexScreen.includes(tool));
       assert.deepEqual(codexMissing, [], `Codex's reply names every resonant tool; screen:\n${codexScreen}`);
-      const codexDone = await watch("Codex turn end", tabTrack, value => value.status === "idle", 120_000);
       shot("5-codex-done");
       const attached = JSON.parse(codexTrail.at(-1)!).agents.length > 0;
       pass("4 codex", `launcher tab with no trust bypass; ${hookPrompt ? `Codex asked "${hookPrompt}", answered ` +
