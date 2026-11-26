@@ -5,71 +5,71 @@ import ResonantCore
 import Testing
 
 struct TransportTests {
-    @Test func splitFrameCanDivideAUTF8Character() throws {
-        try withServer { _, client in
+    @Test func splitFrameCanDivideAUTF8Character() async throws {
+        try await withServer { _, client in
             let request = Data(#"{"jsonrpc":"2.0","id":1,"method":"café"}"#.utf8) + Data([10])
             let split = try #require(request.firstIndex(of: 0xC3)) + 1
             try client.send(request.prefix(split))
             var readiness = pollfd(fd: client.fd, events: Int16(POLLIN), revents: 0)
             #expect(poll(&readiness, 1, 100) == 0)
             try client.send(request.dropFirst(split))
-            #expect(try client.receive() == .init(id: .integer(1), outcome: .result(.string("café"))))
+            #expect(try await client.receive() == .init(id: .integer(1), outcome: .result(.string("café"))))
         }
     }
 
-    @Test func coalescedFramesReceiveSeparateOrderedResponses() throws {
-        try withServer { _, client in
+    @Test func coalescedFramesReceiveSeparateOrderedResponses() async throws {
+        try await withServer { _, client in
             try client.send(request(1) + request(2))
-            #expect(try client.receive() == response(1))
-            #expect(try client.receive() == response(2))
+            #expect(try await client.receive() == response(1))
+            #expect(try await client.receive() == response(2))
         }
     }
 
-    @Test func acceptsOneMiBAndRejectsOneMoreByteWithoutWaitingForNewline() throws {
-        try withServer { _, client in
+    @Test func acceptsOneMiBAndRejectsOneMoreByteWithoutWaitingForNewline() async throws {
+        try await withServer { _, client in
             var frame = request(1).dropLast()
             frame.append(Data(repeating: 32, count: 1_048_576 - frame.count))
             try client.send(frame + Data([10]))
-            #expect(try client.receive() == response(1))
+            #expect(try await client.receive() == response(1))
             try client.send(frame + Data([32]))
-            #expect(try client.receive() == .init(id: .null, outcome: .error(.init(code: .tooLarge))))
-            #expect(try client.receive() == nil)
+            #expect(try await client.receive() == .init(id: .null, outcome: .error(.init(code: .tooLarge))))
+            #expect(try await client.receive() == nil)
         }
     }
 
-    @Test func closesAStalledPartialFrame() throws {
-        try withServer { _, client in
+    @Test func closesAStalledPartialFrame() async throws {
+        try await withServer { _, client in
             let started = ContinuousClock.now
             try client.send(request(1).dropLast())
-            #expect(try client.receive() == nil)
+            #expect(try await client.receive() == nil)
             #expect(started.duration(to: .now) >= .seconds(5))
         }
     }
 
-    @Test func malformedFramesDoNotDiscardTheNextRequest() throws {
-        try withServer { _, client in
+    @Test func malformedFramesDoNotDiscardTheNextRequest() async throws {
+        try await withServer { _, client in
             let invalidRequest = Data("{}\n".utf8)
             try client.send(Data([0xFF, 10]) + invalidRequest + request(3))
-            #expect(try client.receive() == .init(id: .null, outcome: .error(.init(code: .parseError))))
-            #expect(try client.receive() == .init(id: .null, outcome: .error(.init(code: .invalidRequest))))
-            #expect(try client.receive() == response(3))
+            #expect(try await client.receive() == .init(id: .null, outcome: .error(.init(code: .parseError))))
+            #expect(try await client.receive() == .init(id: .null, outcome: .error(.init(code: .invalidRequest))))
+            #expect(try await client.receive() == response(3))
         }
     }
 
-    @Test func endOfFileDropsTheUnterminatedTail() throws {
-        try withServer { _, client in
+    @Test func endOfFileDropsTheUnterminatedTail() async throws {
+        try await withServer { _, client in
             try client.send(request(1) + request(2).dropLast())
             try Self.check(shutdown(client.fd, SHUT_WR))
-            #expect(try client.receive() == response(1))
-            #expect(try client.receive() == nil)
+            #expect(try await client.receive() == response(1))
+            #expect(try await client.receive() == nil)
         }
     }
 
-    @Test func deadlineRepliesEvenWhenHandlerHasNotReturned() throws {
+    @Test func deadlineRepliesEvenWhenHandlerHasNotReturned() async throws {
         let gate = DispatchGroup()
         gate.enter()
         defer { gate.leave() }
-        try withServer(makeHandler: {
+        try await withServer(makeHandler: {
             { _ in
                 await withCheckedContinuation { continuation in
                     gate.notify(queue: .global()) { continuation.resume() }
@@ -78,13 +78,13 @@ struct TransportTests {
             }
         }, { _, client in
             try client.send(request(7))
-            #expect(try client.receive() == .init(id: .integer(7), outcome: .error(.init(code: .deadlineExceeded))))
-            #expect(try client.receive() == nil)
+            #expect(try await client.receive() == .init(id: .integer(7), outcome: .error(.init(code: .deadlineExceeded))))
+            #expect(try await client.receive() == nil)
         })
     }
 
-    @Test func privateEndpointCannotBeReplacedByASecondListenerAndCanRestart() throws {
-        try withServer { server, client in
+    @Test func privateEndpointCannotBeReplacedByASecondListenerAndCanRestart() async throws {
+        try await withServer { server, client in
             let parent = URL(fileURLWithPath: client.path).deletingLastPathComponent().path
             var info = stat()
             try Self.check(lstat(parent, &info))
@@ -93,27 +93,27 @@ struct TransportTests {
             #expect(info.st_mode & 0o777 == 0o600)
             #expect(throws: POSIXError.self) { try ControlSocketServer(socketPath: client.path) { TransportTests.echo } }
             try client.send(request(1))
-            #expect(try client.receive() == response(1))
+            #expect(try await client.receive() == response(1))
             server.stop()
-            #expect(try client.receive() == nil)
+            #expect(try await client.receive() == nil)
             #expect(!FileManager.default.fileExists(atPath: client.path))
             let restarted = try ControlSocketServer(socketPath: client.path) { TransportTests.echo }
             defer { restarted.stop() }
             let next = try Client(path: client.path)
             try next.send(request(2))
-            #expect(try next.receive() == response(2))
+            #expect(try await next.receive() == response(2))
         }
     }
 
-    @Test func startupReclaimsAStaleSocket() throws {
-        try withServer(prepare: { path in
+    @Test func startupReclaimsAStaleSocket() async throws {
+        try await withServer(prepare: { path in
             let fd = socket(AF_UNIX, SOCK_STREAM, 0)
             try Self.check(fd)
             defer { Darwin.close(fd) }
             try Self.withSocketAddress(path) { try Self.check(bind(fd, $0, $1)) }
         }, { _, client in
             try client.send(request(1))
-            #expect(try client.receive() == response(1))
+            #expect(try await client.receive() == response(1))
         })
     }
 
@@ -130,8 +130,8 @@ struct TransportTests {
     private func withServer(
         makeHandler: @escaping @Sendable () -> ControlSocketServer.Handler = { TransportTests.echo },
         prepare: ((String) throws -> Void)? = nil,
-        _ body: (ControlSocketServer, Client) throws -> Void
-    ) throws {
+        _ body: (ControlSocketServer, Client) async throws -> Void
+    ) async throws {
         let root = "/tmp/rsn-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: root) }
         let path = root + "/state/control.sock"
@@ -143,7 +143,7 @@ struct TransportTests {
         }
         let server = try ControlSocketServer(socketPath: path, makeHandler: makeHandler)
         defer { server.stop() }
-        try body(server, Client(path: path))
+        try await body(server, Client(path: path))
     }
 
     private static func check(_ result: Int32) throws {
@@ -159,7 +159,7 @@ struct TransportTests {
         }
     }
 
-    private final class Client {
+    private final class Client: @unchecked Sendable {
         let fd: Int32
         let path: String
         private var input = Data()
@@ -195,7 +195,16 @@ struct TransportTests {
             }
         }
 
-        func receive() throws -> JSONRPC.Response? {
+        /// Blocks a GCD thread, not a cooperative one: the server's handler tasks need the cooperative pool to reply.
+        func receive() async throws -> JSONRPC.Response? {
+            let response = try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global().async { continuation.resume(with: Result { try self.receiveBlocking() }) }
+            }
+            if response == nil { #expect(input.isEmpty) }
+            return response
+        }
+
+        private func receiveBlocking() throws -> JSONRPC.Response? {
             while true {
                 if let newline = input.firstIndex(of: 10) {
                     let frame = input.prefix(upTo: newline)
@@ -206,10 +215,7 @@ struct TransportTests {
                 let count = chunk.withUnsafeMutableBytes { recv(fd, $0.baseAddress, $0.count, 0) }
                 if count < 0, errno == EINTR { continue }
                 try check(Int32(count))
-                if count == 0 {
-                    #expect(input.isEmpty)
-                    return nil
-                }
+                if count == 0 { return nil }
                 input.append(chunk.prefix(count))
             }
         }
