@@ -14,11 +14,12 @@ private struct ChangesGallery: View {
     @State private var selection: ResonantCore.TabContent? = .diff(Self.projectRow, staged: false)
 
     var body: some View {
-        ChangesListView(worktree: Self.worktree, status: Self.status, selection: selection) { path, staged in
-            selection = .diff(path, staged: staged)
-        } pullRequest: {
-            ChangesPRHeaderView(request: Self.pullRequest, onSelect: {}, onOpenOnGitHub: {})
-        }
+        ChangesListView(
+            worktree: Self.worktree, status: Self.status, selection: selection,
+            onOpenDiff: { path, staged in selection = .diff(path, staged: staged) },
+            onSetStaged: { _, _ in },
+            pullRequest: { ChangesPRHeaderView(request: Self.pullRequest, onSelect: {}, onOpenOnGitHub: {}) }
+        )
     }
 
     private static let projectRow = RepoPath(rawValue: "Sources/Sidebar/ProjectRow.swift")

@@ -26,6 +26,7 @@ public struct GitClient: GitService {
         let head = try await run(["symbolic-ref", "--quiet", "--short", "HEAD"], in: root)
         let originHead = try await run(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], in: root)
         let origin = try await run(["config", "--get", "remote.origin.url"], in: root)
+        let commit = try await run(["rev-parse", "--quiet", "--verify", "--short", "HEAD"], in: root)
         let prefix = "refs/remotes/origin/"
         let baseRef = try originHead.optionalLine()
         return GitWorktree(
@@ -34,7 +35,8 @@ public struct GitClient: GitService {
             baseBranch: baseRef.flatMap { $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : nil },
             remoteURL: try origin.optionalLine(),
             gitDirectory: paths[1],
-            commonDirectory: paths[2]
+            commonDirectory: paths[2],
+            headCommit: try commit.optionalLine()
         )
     }
 
@@ -46,11 +48,7 @@ public struct GitClient: GitService {
     }
 
     public func diff(for path: RepoPath, in worktree: GitWorktree, staged: Bool) async throws -> GitDiff? {
-        let components = path.rawValue.split(separator: "/", omittingEmptySubsequences: false)
-        guard !path.rawValue.utf8.contains(0), !components.isEmpty,
-              components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
-            throw Failure.invalidPath(path)
-        }
+        try Self.validate(path)
         let root = worktree.root
         let flags = Self.diffFlags + ["--patch", "--src-prefix=a/", "--dst-prefix=b/"]
         let args = flags + Self.sideFlags(staged: staged) + ["--"]
@@ -69,6 +67,24 @@ public struct GitClient: GitService {
             }
         }
         return match
+    }
+
+    public func setStaged(_ changes: [GitChange], staged: Bool, in worktree: GitWorktree) async throws {
+        let paths = changes.flatMap(\.indexPaths)
+        guard !paths.isEmpty else { return }
+        for path in paths { try Self.validate(path) }
+        // yagni: paths ride on argv (1 MB on macOS); pass them on stdin if a list ever outgrows it.
+        // update-index, unlike add, accepts a deletion that is already staged, so a repeat is a no-op.
+        let command = staged ? ["update-index", "--add", "--remove"] : ["reset", "--quiet"]
+        _ = try await run(command + ["--"] + paths.map(\.rawValue), in: worktree.root).output()
+    }
+
+    private static func validate(_ path: RepoPath) throws {
+        let components = path.rawValue.split(separator: "/", omittingEmptySubsequences: false)
+        guard !path.rawValue.utf8.contains(0), !components.isEmpty,
+              components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            throw Failure.invalidPath(path)
+        }
     }
 
     private static let diffFlags = [

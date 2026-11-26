@@ -40,7 +40,7 @@ public struct DiffTabView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            ChromeIcon(.file)
+            ChromeIcon(.diff)
                 .frame(width: 14, height: 14)
                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                 .accessibilityHidden(true)

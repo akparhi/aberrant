@@ -7,6 +7,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
     private let status: GitStatus
     private let selection: ResonantCore.TabContent?
     private let onOpenDiff: ((RepoPath, Bool) -> Void)?
+    private let onSetStaged: (([GitChange], Bool) -> Void)?
     private let pullRequest: PullRequestRow
     @State private var collapsedTitles: Set<String> = []
     @Environment(\.chromeTheme) private var chrome
@@ -16,24 +17,29 @@ public struct ChangesListView<PullRequestRow: View>: View {
         self.status = status
         self.selection = nil
         self.onOpenDiff = nil
+        self.onSetStaged = nil
         self.pullRequest = EmptyView()
     }
 
     public init(
         worktree: GitWorktree, status: GitStatus, selection: ResonantCore.TabContent? = nil,
-        onOpenDiff: @escaping (RepoPath, Bool) -> Void
+        onOpenDiff: @escaping (RepoPath, Bool) -> Void, onSetStaged: (([GitChange], Bool) -> Void)? = nil
     ) where PullRequestRow == EmptyView {
-        self.init(worktree: worktree, status: status, selection: selection, onOpenDiff: onOpenDiff) { EmptyView() }
+        self.init(
+            worktree: worktree, status: status, selection: selection, onOpenDiff: onOpenDiff, onSetStaged: onSetStaged
+        ) { EmptyView() }
     }
 
     public init(
         worktree: GitWorktree, status: GitStatus, selection: ResonantCore.TabContent? = nil,
-        onOpenDiff: @escaping (RepoPath, Bool) -> Void, @ViewBuilder pullRequest: () -> PullRequestRow
+        onOpenDiff: @escaping (RepoPath, Bool) -> Void, onSetStaged: (([GitChange], Bool) -> Void)? = nil,
+        @ViewBuilder pullRequest: () -> PullRequestRow
     ) {
         self.worktree = worktree
         self.status = status
         self.selection = selection
         self.onOpenDiff = onOpenDiff
+        self.onSetStaged = onSetStaged
         self.pullRequest = pullRequest()
     }
 
@@ -67,8 +73,7 @@ public struct ChangesListView<PullRequestRow: View>: View {
     private var branchRow: some View {
         let branch = worktree.branch ?? "Detached HEAD"
         return HStack(spacing: 6) {
-            Image(systemName: "arrow.triangle.branch")
-                .font(.system(size: 11))
+            ChromeGlyph(.gitBranch)
                 .frame(width: 13, height: 13)
                 .foregroundStyle(chrome.faintForeground.swiftUIColor)
             Text(branch)
@@ -97,31 +102,58 @@ public struct ChangesListView<PullRequestRow: View>: View {
                 }
             }
         } header: {
-            Button {
-                if isCollapsed { collapsedTitles.remove(title) } else { collapsedTitles.insert(title) }
-            } label: {
-                HStack(spacing: 5) {
-                    Caret()
-                        .frame(width: 8, height: 4.4)
-                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
-                        .frame(width: 12, height: 12)
-                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
-                    Text(title)
-                        .textStyle(.groupLabel)
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                    Text(changes.count, format: .number)
-                        .textStyle(.detail)
-                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+            HStack(spacing: 0) {
+                groupToggle(title, count: changes.count, isCollapsed: isCollapsed)
+                if let onSetStaged, !changes.isEmpty {
+                    stageAllButton(staged: staged) { onSetStaged(changes, !staged) }
                 }
-                .padding(.leading, 6)
-                .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(title), \(changes.count) files")
-            .accessibilityValue(isCollapsed ? "Collapsed" : "Expanded")
-            .accessibilityAddTraits(.isHeader)
         }
+    }
+
+    private func groupToggle(_ title: String, count: Int, isCollapsed: Bool) -> some View {
+        Button {
+            if isCollapsed { collapsedTitles.remove(title) } else { collapsedTitles.insert(title) }
+        } label: {
+            HStack(spacing: 5) {
+                Caret()
+                    .frame(width: 8, height: 4.4)
+                    .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                    .frame(width: 12, height: 12)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                Text(title)
+                    .textStyle(.groupLabel)
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                Text(count, format: .number)
+                    .textStyle(.detail)
+                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
+            }
+            .padding(.leading, 6)
+            .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(count) files")
+        .accessibilityValue(isCollapsed ? "Collapsed" : "Expanded")
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The mock's 13 pt minus (Staged) or plus (Unstaged), 8 pt in from the row's trailing edge.
+    private func stageAllButton(staged: Bool, action: @escaping () -> Void) -> some View {
+        let label = staged ? "Unstage All" : "Stage All"
+        return Button(action: action) {
+            StageGlyph(isPlus: !staged)
+                .stroke(style: StrokeStyle(lineWidth: 13 * StageGlyph.weight, lineCap: .round))
+                .frame(width: 13, height: 13)
+                .padding(.horizontal, 4)
+                .frame(height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+        .padding(.trailing, 4)
+        .accessibilityLabel(label)
+        .help(label)
     }
 
     @ViewBuilder
@@ -140,8 +172,17 @@ public struct ChangesListView<PullRequestRow: View>: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityHint(staged ? "Opens the staged diff" : "Opens the unstaged diff")
             .help(change.path.rawValue)
+            .contextMenu { stageActions(change, staged: staged) }
+            .accessibilityActions { stageActions(change, staged: staged) }
         } else {
             rowLabel(change, isSelected: false)
+        }
+    }
+
+    @ViewBuilder
+    private func stageActions(_ change: GitChange, staged: Bool) -> some View {
+        if let onSetStaged {
+            Button(staged ? "Unstage" : "Stage") { onSetStaged([change], !staged) }
         }
     }
 
@@ -210,6 +251,24 @@ public struct ChangesListView<PullRequestRow: View>: View {
         case .renamed: ("R", "Renamed", chrome.accent)
         case .copied: ("C", "Copied", chrome.accent)
         case .unmerged: ("U", "Unmerged", chrome.danger)
+        }
+    }
+}
+
+/// Phosphor's plus-bold or minus-bold: round-capped bars from 40 to 216 on its 256 grid, 24 thick.
+private struct StageGlyph: Shape {
+    static let weight: CGFloat = 24 / 256
+    let isPlus: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let inset = rect.width * 40 / 256
+        return Path { path in
+            path.move(to: CGPoint(x: rect.minX + inset, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX - inset, y: rect.midY))
+            if isPlus {
+                path.move(to: CGPoint(x: rect.midX, y: rect.minY + inset))
+                path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - inset))
+            }
         }
     }
 }

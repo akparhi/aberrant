@@ -9,10 +9,12 @@ public struct GitWorktree: Equatable, Sendable {
     public let gitDirectory: URL?
     /// Holds the refs and objects every worktree of the repository shares.
     public let commonDirectory: URL?
+    /// HEAD's abbreviated SHA, or nil before the first commit.
+    public let headCommit: String?
 
     public init(
         root: URL, branch: String?, baseBranch: String? = nil, remoteURL: String? = nil,
-        gitDirectory: URL? = nil, commonDirectory: URL? = nil
+        gitDirectory: URL? = nil, commonDirectory: URL? = nil, headCommit: String? = nil
     ) {
         self.root = root
         self.branch = branch
@@ -20,6 +22,7 @@ public struct GitWorktree: Equatable, Sendable {
         self.remoteURL = remoteURL
         self.gitDirectory = gitDirectory
         self.commonDirectory = commonDirectory
+        self.headCommit = headCommit
     }
 }
 
@@ -55,6 +58,12 @@ public struct GitChange: Equatable, Sendable {
         self.path = path
         self.kind = kind
         self.lineCounts = lineCounts
+    }
+
+    /// Every path the change touches in the index: a rename removes its source as well as adding its path.
+    public var indexPaths: [RepoPath] {
+        if case .renamed(let source) = kind { return [source, path] }
+        return [path]
     }
 }
 

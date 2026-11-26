@@ -48,7 +48,7 @@ final class Notifications {
             delivery.deliver(notification)
         case .show(let id), .discard(let id):
             withdraw(id)
-        case .materialize, .hide, .applyTheme, .confirmDiscardEdits, .persist:
+        case .materialize, .hide, .applyTheme, .confirmDiscardEdits, .persist, .setStaged:
             break
         }
     }

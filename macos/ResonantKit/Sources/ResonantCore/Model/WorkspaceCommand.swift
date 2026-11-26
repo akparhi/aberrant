@@ -23,6 +23,8 @@ public enum WorkspaceCommand: Sendable {
     case setPanelSplit(ProjectID, Double)
     case setPanelWidth(ProjectID, Double)
     case selectPullRequest(ProjectID, PullRequestRef?)
+    /// Stages the changes, or unstages them when `staged` is false. Paths are relative to the project's worktree.
+    case setStaged(ProjectID, [GitChange], staged: Bool)
     case toggleSidebar
     case setTheme(ThemePair)
     case cycleTheme

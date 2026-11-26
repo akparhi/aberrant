@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import os
 import ResonantCore
 import ResonantUI
 import SwiftUI
@@ -15,6 +16,10 @@ extension Composition {
         }
         panelAreas.upper[.changes] = { [store] context in
             AnyView(ChangesArea(store: store, files: projects.files(for: context.project), context: context))
+        }
+        effectObservers.append { effect in
+            guard case .setStaged(let project, let changes, let staged) = effect else { return }
+            projects.files(for: project)?.setStaged(changes, staged: staged)
         }
     }
 }
@@ -82,6 +87,8 @@ private final class ProjectFiles: ObservableObject {
         case failed
     }
 
+    private static let logger = Logger(subsystem: "resonant", category: "changes")
+
     let root: URL
     let tree: FileTreeModel
     @Published private(set) var changes = Changes.loading
@@ -111,6 +118,20 @@ private final class ProjectFiles: ObservableObject {
 
     func stop() {
         watch?.cancel()
+    }
+
+    /// Updates the index, then reads the status again rather than waiting for the watcher to see the index change.
+    func setStaged(_ changes: [GitChange], staged: Bool) {
+        Task { [weak self, git, root] in
+            do {
+                if let worktree = try await git.worktree(containing: root) {
+                    try await git.setStaged(changes, staged: staged, in: worktree)
+                }
+            } catch {
+                Self.logger.error("git \(staged ? "stage" : "unstage") failed: \(String(describing: error))")
+            }
+            await self?.refresh()
+        }
     }
 
     private func refresh() async {
@@ -238,9 +259,11 @@ private struct ChangesBody: View {
             case .failed:
                 message("Couldn’t read changes")
             case .loaded(let worktree, let status):
-                ChangesListView(worktree: worktree, status: status, selection: selectedContent(store.state, project)) {
-                    store.send(.open(project, .diff($0, staged: $1), pin: false, origin: nil))
-                }
+                ChangesListView(
+                    worktree: worktree, status: status, selection: selectedContent(store.state, project),
+                    onOpenDiff: { store.send(.open(project, .diff($0, staged: $1), pin: false, origin: nil)) },
+                    onSetStaged: { store.send(.setStaged(project, $0, staged: $1)) }
+                )
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
