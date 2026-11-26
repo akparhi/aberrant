@@ -1,6 +1,7 @@
-// Checks the workspace window's 38 pt title row: where it drags the window, and that the traffic lights
-// sit at the mock's centers (z7betm) through clicks, keystrokes, focus changes, drags, a resize and a fullscreen
-// round trip, in two launches. P0-09c saw the lights drop to 16 pt after tab clicks, a split, a shrink and ⌘T.
+// Checks the workspace window's 38 pt title row: that no system titlebar or title is drawn, where the row drags the
+// window, and that the traffic lights keep the mock's 12 pt size and centers (z7betm) through clicks, keystrokes,
+// focus changes, drags, a resize and a fullscreen round trip, in two launches, with AppKit's glyphs on hover.
+// P0-09c saw the lights drop to 16 pt after tab clicks, a split, a shrink and ⌘T.
 // AppKit's drag region ends at 32 pt, so the row's last 6 pt are not asserted.
 // It takes the UI lock itself, and focus while it runs, because it drags with real mouse events.
 import { mkdtempSync, rmSync } from "node:fs";
@@ -14,6 +15,7 @@ const lockHeld = "RESONANT_UI_LOCK_HELD";
 
 /** Centers of the close, minimize and zoom buttons in points from the window's top-left, as the mock draws them. */
 const expectedCenters = [[26, 19], [46, 19], [66, 19]] as const;
+const expectedDiameter = 12;
 const titleRow = 38;
 const tolerance = 0.5;
 const captureTolerance = 1;
@@ -72,13 +74,21 @@ func geometry(_ pid: pid_t) throws -> [String: Any] {
     let window = try window(pid)
     let bounds = try frame(window)
     var lights: [[Double]] = []
+    // AppKit reports a window button's accessibility frame 1 pt larger than the button on every side.
+    let accessibilityOutset = 1.0
     for key in [kAXCloseButtonAttribute, kAXMinimizeButtonAttribute, kAXZoomButtonAttribute] {
         guard let button: AXUIElement = attribute(window, key) else { throw Failure(description: "no \(key)") }
         let rect = try frame(button)
-        lights.append([rect.midX - bounds.minX, rect.midY - bounds.minY])
+        lights.append([rect.midX - bounds.minX, rect.midY - bounds.minY, rect.width - 2 * accessibilityOutset, rect.height - 2 * accessibilityOutset])
     }
     let fullscreen: Bool = attribute(window, "AXFullScreen") ?? false
-    return ["frame": [bounds.minX, bounds.minY, bounds.width, bounds.height], "lights": lights, "fullscreen": fullscreen]
+    // A visible system title is an AXStaticText child of the window.
+    let children: [AXUIElement] = attribute(window, kAXChildrenAttribute) ?? []
+    let systemTitle = children.contains { (attribute($0, kAXRoleAttribute) as String?) == kAXStaticTextRole }
+    return [
+        "frame": [bounds.minX, bounds.minY, bounds.width, bounds.height], "lights": lights,
+        "fullscreen": fullscreen, "systemTitle": systemTitle,
+    ]
 }
 
 func waitUntil(_ seconds: Double, _ condition: () throws -> Bool) throws {
@@ -160,7 +170,15 @@ func windowID(_ pid: pid_t) throws -> CGWindowID {
     return id
 }
 
-/// Captures the window without its shadow and finds the centers of the red, yellow and green lights in points.
+/// Moves the pointer to a point given in window coordinates.
+func hover(_ pid: pid_t, x: Double, y: Double) throws {
+    let bounds = try frame(try window(pid))
+    post(.mouseMoved, CGPoint(x: bounds.minX + x, y: bounds.minY + y))
+    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+}
+
+/// Captures the window without its shadow and measures the red, yellow and green lights in points: center, width,
+/// height, and how many dark glyph pixels sit inside each.
 func capture(_ pid: pid_t, _ path: String) throws -> [String: Any] {
     let id = try windowID(pid)
     let tool = Process()
@@ -173,37 +191,60 @@ func capture(_ pid: pid_t, _ path: String) throws -> [String: Any] {
     }
     let bounds = try frame(try window(pid))
     let scale = Double(image.pixelsWide) / bounds.width
-    var sums = Array(repeating: (x: 0.0, y: 0.0, n: 0.0), count: 3)
+    var sums = Array(repeating: (x: 0.0, y: 0.0, n: 0.0, minX: Int.max, maxX: Int.min, minY: Int.max, maxY: Int.min), count: 3)
     for y in 0..<Int(Double(titleRowPoints) * scale) {
         for x in 0..<Int(100 * scale) {
-            guard let c = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-            let r = c.redComponent, g = c.greenComponent, b = c.blueComponent
-            let light: Int? = r > 0.8 && g < 0.55 && b < 0.55 ? 0
-                : r > 0.8 && g > 0.6 && b < 0.4 ? 1
-                : g > 0.6 && r < 0.45 && b < 0.5 ? 2 : nil
+            guard let c = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                  c.saturationComponent > 0.35, c.brightnessComponent > 0.35 else { continue }
+            let hue = c.hueComponent
+            let light: Int? = hue < 0.04 || hue > 0.95 ? 0 : hue > 0.08 && hue < 0.16 ? 1 : hue > 0.22 && hue < 0.45 ? 2 : nil
             guard let light else { continue }
             sums[light].x += Double(x) + 0.5
             sums[light].y += Double(y) + 0.5
             sums[light].n += 1
+            sums[light].minX = min(sums[light].minX, x)
+            sums[light].maxX = max(sums[light].maxX, x + 1)
+            sums[light].minY = min(sums[light].minY, y)
+            sums[light].maxY = max(sums[light].maxY, y + 1)
         }
     }
     let minimum = 20 * scale * scale
     guard sums.allSatisfy({ $0.n > minimum }) else {
         throw Failure(description: "lights not found in capture: \(sums.map { Int($0.n) })")
     }
-    // With nothing in the content yet, a hidden, transparent titlebar leaves the row the same color as the content below it.
+    // AppKit draws the hover glyphs in a darker shade of each light; the light's own edge stays out of the 4 pt radius.
+    let glyphs = sums.map { light -> Int in
+        let cx = light.x / light.n, cy = light.y / light.n, radius = 4 * scale
+        var levels: [CGFloat] = []
+        for y in Int(cy - radius)...Int(cy + radius) {
+            for x in Int(cx - radius)...Int(cx + radius) where hypot(Double(x) + 0.5 - cx, Double(y) + 0.5 - cy) <= radius {
+                guard let c = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                levels.append((c.redComponent + c.greenComponent + c.blueComponent) / 3)
+            }
+        }
+        let brightest = levels.max() ?? 0
+        return levels.filter { $0 < 0.6 * brightest }.count
+    }
     func rgb(_ x: Int, _ y: Int) -> [CGFloat] {
         guard let c = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return [-1, -1, -1] }
         return [c.redComponent, c.greenComponent, c.blueComponent]
     }
-    let content = rgb(image.pixelsWide / 2, Int(Double(titleRowPoints + 30) * scale))
-    var rowMismatches = 0
-    for y in stride(from: Int(2 * scale), to: Int(Double(titleRowPoints - 2) * scale), by: 2) {
-        for x in stride(from: Int(90 * scale), to: image.pixelsWide - Int(10 * scale), by: 4) {
-            if zip(rgb(x, y), content).contains(where: { abs($0 - $1) > 0.03 }) { rowMismatches += 1 }
-        }
+    func differs(_ a: [CGFloat], _ b: [CGFloat]) -> Bool { zip(a, b).contains { abs($0 - $1) > 0.03 } }
+    // The sidebar's corner of the row holds only the lights, so a system titlebar's 32 pt band would show as a color change.
+    let sidebarX = Int(150 * scale)
+    let sidebarRow = rgb(sidebarX, Int(Double(titleRowPoints - 2) * scale))
+    let titlebarBand = (Int(scale)..<Int(Double(titleRowPoints - 1) * scale)).filter { differs(rgb(sidebarX, $0), sidebarRow) }.count
+    // Past the action buttons, the row's color runs down to where the content starts.
+    let edgeX = image.pixelsWide - Int(3 * scale)
+    let rowColor = rgb(edgeX, Int(20 * scale))
+    var rowEnd = Int(20 * scale)
+    while rowEnd < Int(60 * scale), !differs(rgb(edgeX, rowEnd), rowColor) { rowEnd += 1 }
+    let lights = sums.map {
+        [$0.x / $0.n / scale, $0.y / $0.n / scale, Double($0.maxX - $0.minX) / scale, Double($0.maxY - $0.minY) / scale]
     }
-    return ["scale": scale, "lights": sums.map { [$0.x / $0.n / scale, $0.y / $0.n / scale] }, "rowMismatches": rowMismatches]
+    return [
+        "scale": scale, "lights": lights, "glyphs": glyphs, "titlebarBand": titlebarBand, "rowHeight": Double(rowEnd) / scale,
+    ]
 }
 
 let args = CommandLine.arguments
@@ -237,6 +278,7 @@ do {
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         result = try geometry(pid)
     case "capture": result = try capture(pid, args[3])
+    case "hover": try hover(pid, x: Double(args[3])!, y: Double(args[4])!); result = [:] as [String: Any]
     case "focus":
         bringToFront(pid)
         result = [:] as [String: Any]
@@ -250,8 +292,8 @@ do {
 }
 `;
 
-type Geometry = { frame: number[]; lights: number[][]; fullscreen: boolean };
-type Capture = { scale: number; lights: number[][]; rowMismatches: number };
+type Geometry = { frame: number[]; lights: number[][]; fullscreen: boolean; systemTitle: boolean };
+type Capture = { scale: number; lights: number[][]; glyphs: number[]; titlebarBand: number; rowHeight: number };
 
 function frontmostPid() {
   const front = Bun.spawnSync(["/usr/bin/lsappinfo", "front"]);
@@ -259,15 +301,22 @@ function frontmostPid() {
   return info.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1];
 }
 
-function assertCenters(label: string, lights: number[][], within: number) {
-  lights.forEach(([x, y], index) => {
+/** Each light is `[centerX, centerY, width, height]` in points from the window's top-left. */
+function assertLights(label: string, lights: number[][], within: number) {
+  lights.forEach(([x, y, width, height], index) => {
     const [ex, ey] = expectedCenters[index]!;
     if (Math.abs(x! - ex) > within || Math.abs(y! - ey) > within) {
       throw new Error(`${label}: light ${index} center is (${x!.toFixed(2)}, ${y!.toFixed(2)}), expected (${ex}, ${ey})`);
     }
+    if (Math.abs(width! - expectedDiameter) > within || Math.abs(height! - expectedDiameter) > within) {
+      throw new Error(`${label}: light ${index} is ${width} x ${height} pt, expected ${expectedDiameter} pt`);
+    }
   });
-  process.stdout.write(`${label}: ${lights.map(([x, y]) => `(${x!.toFixed(2)}, ${y!.toFixed(2)})`).join(" ")}\n`);
+  const shown = lights.map(([x, y, width, height]) => `(${x!.toFixed(2)}, ${y!.toFixed(2)}) ${width!.toFixed(1)}x${height!.toFixed(1)}`);
+  process.stdout.write(`${label}: ${shown.join(" ")}\n`);
 }
+
+const shots = join(repoRoot, ".tmp/verify/p1-window-titlebar");
 
 async function scenario(scratch: string) {
   const probe = join(scratch, "probe");
@@ -287,12 +336,16 @@ async function scenario(scratch: string) {
           return JSON.parse(result.stdout.toString());
         };
         const checkCapture = (label: string) => {
-          const shot = join(repoRoot, ".tmp/verify/p1-08", `launch${launch}-${label}.png`);
+          const shot = join(shots, `launch${launch}-${label}.png`);
           const capture = run<Capture>("capture", shot);
-          assertCenters(`launch ${launch} ${label} capture`, capture.lights, captureTolerance);
-          if (capture.rowMismatches !== 0) {
-            throw new Error(`launch ${launch} ${label}: ${capture.rowMismatches} title-row pixels differ from the content, so a titlebar or title is drawn`);
+          assertLights(`launch ${launch} ${label} capture`, capture.lights, captureTolerance);
+          if (capture.titlebarBand !== 0) {
+            throw new Error(`launch ${launch} ${label}: ${capture.titlebarBand} pixel rows in the sidebar's top 38 pt differ, so a system titlebar is drawn`);
           }
+          if (Math.abs(capture.rowHeight - titleRow) > tolerance) {
+            throw new Error(`launch ${launch} ${label}: the title row is ${capture.rowHeight} pt tall, expected ${titleRow}`);
+          }
+          return capture;
         };
 
         await instance.withControl(async control => {
@@ -301,17 +354,26 @@ async function scenario(scratch: string) {
         });
 
         const start = run<Geometry>("activate");
-        assertCenters(`launch ${launch} start`, start.lights, tolerance);
+        if (start.systemTitle) throw new Error(`launch ${launch}: the window shows a system title`);
+        assertLights(`launch ${launch} start`, start.lights, tolerance);
         launchCenters.push(start.lights);
-        checkCapture("start");
+        const resting = checkCapture("start");
+
+        run("hover", ...expectedCenters[0]);
+        const hovered = checkCapture("hover");
+        run("hover", start.frame[2]! / 2, 200);
+        if (resting.glyphs.some(count => count !== 0) || hovered.glyphs.some(count => count < 20)) {
+          throw new Error(`launch ${launch}: hovering the lights showed no glyphs (dark pixels ${resting.glyphs} at rest, ${hovered.glyphs} on hover)`);
+        }
+        process.stdout.write(`launch ${launch}: glyph pixels ${resting.glyphs} at rest, ${hovered.glyphs} on hover\n`);
 
         const width = start.frame[2]!;
         const height = start.frame[3]!;
-        const afterEach = (label: string) => assertCenters(`launch ${launch} after ${label}`, run<Geometry>("geometry").lights, tolerance);
+        const afterEach = (label: string) => assertLights(`launch ${launch} after ${label}`, run<Geometry>("geometry").lights, tolerance);
 
         // Where the tab strip's tabs sit, in AppKit's titlebar and in the band below it, then in the content.
         for (const [x, y] of [[140, 19], [300, 35], [width / 2, 200]] as const) {
-          assertCenters(`launch ${launch} after click at (${x}, ${y})`, run<Geometry>("click", x, y).lights, tolerance);
+          assertLights(`launch ${launch} after click at (${x}, ${y})`, run<Geometry>("click", x, y).lights, tolerance);
         }
         for (const [name, keyCode] of [["⌘T", 17], ["⌘D", 2]] as const) {
           run("command", keyCode);
@@ -336,13 +398,13 @@ async function scenario(scratch: string) {
         checkCapture("drag");
 
         const shrunk = run<Geometry>("resize", width - 200, height - 120);
-        assertCenters(`launch ${launch} after shrink`, shrunk.lights, tolerance);
+        assertLights(`launch ${launch} after shrink`, shrunk.lights, tolerance);
         checkCapture("resize");
 
         if (!run<Geometry>("fullscreen", "on").fullscreen) throw new Error("Window did not enter fullscreen");
         const restored = run<Geometry>("fullscreen", "off");
         if (restored.fullscreen) throw new Error("Window did not leave fullscreen");
-        assertCenters(`launch ${launch} after fullscreen`, restored.lights, tolerance);
+        assertLights(`launch ${launch} after fullscreen`, restored.lights, tolerance);
         run("activate");
         checkCapture("fullscreen");
       });
@@ -367,7 +429,7 @@ if (process.env[lockHeld] !== "1") {
 } else {
   const scratch = mkdtempSync(join(tmpdir(), "resonant-titlebar-"));
   try {
-    await Bun.$`mkdir -p ${join(repoRoot, ".tmp/verify/p1-08")}`.quiet();
+    await Bun.$`mkdir -p ${shots}`.quiet();
     await scenario(scratch);
     process.stdout.write("p1-window-titlebar passed\n");
   } catch (error) {
