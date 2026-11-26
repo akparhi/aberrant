@@ -47,5 +47,6 @@ extension GalleryRegistry {
         + GalleryScene.tabStripLiveScenes
         + GalleryScene.mockScenes
         + GalleryScene.editorScenes
+        + GalleryScene.emptyProjectScenes
     )
 }
