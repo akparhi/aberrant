@@ -5,12 +5,26 @@ public protocol GitService: Sendable {
     func worktree(containing directory: URL) async throws -> GitWorktree?
     func status(in worktree: GitWorktree) async throws -> GitStatus
 
+    /// `status` without line counts, which `countingLines` adds. Lets a caller show the changes before counting them.
+    func changes(in worktree: GitWorktree) async throws -> GitStatus
+    func countingLines(_ changes: GitStatus, in worktree: GitWorktree) async throws -> GitStatus
+
     /// The path is relative to the worktree root. Returns nil if that side has no diff for the path.
     func diff(for path: RepoPath, in worktree: GitWorktree, staged: Bool) async throws -> GitDiff?
 
     /// Stages the changes' working-tree state, or resets their index entries to HEAD's when `staged` is false.
     /// Running it twice leaves the same index.
     func setStaged(_ changes: [GitChange], staged: Bool, in worktree: GitWorktree) async throws
+}
+
+extension GitService {
+    public func changes(in worktree: GitWorktree) async throws -> GitStatus {
+        try await status(in: worktree)
+    }
+
+    public func countingLines(_ changes: GitStatus, in worktree: GitWorktree) async throws -> GitStatus {
+        changes
+    }
 }
 
 public struct InMemoryGitService: GitService {
