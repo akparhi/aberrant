@@ -105,5 +105,91 @@
         }
       ]
     }
+  },
+  "pairs": {
+    "Debug": {
+      "configuration": "Debug",
+      "runs": 3,
+      "results": {
+        "surfaces-1": {
+          "status": "lower-bound",
+          "coldMedianBytes": 79742704,
+          "warmMedianBytes": 79103728,
+          "noiseFloorBytes": 26886240,
+          "runs": [
+            {
+              "coldBytes": 53003920,
+              "warmBytes": 52954768,
+              "unreadable": 1,
+              "ambiguous": 60
+            },
+            {
+              "coldBytes": 79890160,
+              "warmBytes": 79841008,
+              "unreadable": 1,
+              "ambiguous": 60
+            },
+            {
+              "coldBytes": 79742704,
+              "warmBytes": 79103728,
+              "unreadable": 1,
+              "ambiguous": 60
+            }
+          ]
+        },
+        "surfaces-5": {
+          "status": "lower-bound",
+          "coldMedianBytes": 151916312,
+          "warmMedianBytes": 147279688,
+          "noiseFloorBytes": 9076712,
+          "runs": [
+            {
+              "coldBytes": 148115272,
+              "warmBytes": 147279688,
+              "unreadable": 5,
+              "ambiguous": 60
+            },
+            {
+              "coldBytes": 153685760,
+              "warmBytes": 147836672,
+              "unreadable": 5,
+              "ambiguous": 61
+            },
+            {
+              "coldBytes": 151916312,
+              "warmBytes": 138759960,
+              "unreadable": 5,
+              "ambiguous": 61
+            }
+          ]
+        },
+        "surfaces-15": {
+          "status": "lower-bound",
+          "coldMedianBytes": 398779104,
+          "warmMedianBytes": 398009056,
+          "noiseFloorBytes": 151208104,
+          "runs": [
+            {
+              "coldBytes": 303391384,
+              "warmBytes": 273539736,
+              "unreadable": 15,
+              "ambiguous": 61
+            },
+            {
+              "coldBytes": 424518464,
+              "warmBytes": 424747840,
+              "unreadable": 15,
+              "ambiguous": 61
+            },
+            {
+              "coldBytes": 398779104,
+              "warmBytes": 398009056,
+              "unreadable": 15,
+              "ambiguous": 61
+            }
+          ]
+        }
+      }
+    }
   }
 }
