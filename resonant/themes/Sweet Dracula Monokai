@@ -1,0 +1,23 @@
+# Sweet Dracula Monokai: built from the Claude theme's colours (palette MIT)
+palette = 0=#262a3b
+palette = 1=#f92672
+palette = 2=#a6e22e
+palette = 3=#e6db74
+palette = 4=#66d9ef
+palette = 5=#ae81ff
+palette = 6=#8be9fd
+palette = 7=#d4d4d4
+palette = 8=#6272a4
+palette = 9=#ff6188
+palette = 10=#b8f04a
+palette = 11=#f4ee9a
+palette = 12=#8be9fd
+palette = 13=#ff79c6
+palette = 14=#9ff0ff
+palette = 15=#ffffff
+background = #211f2d
+foreground = #d4d4d4
+cursor-color = #ff79c6
+cursor-text = #211f2d
+selection-background = #333b55
+selection-foreground = #ffffff
