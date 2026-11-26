@@ -26,5 +26,6 @@ extension GalleryRegistry {
         + GalleryScene.prStateScenes
         + GalleryScene.prChecksScenes
         + GalleryScene.notesScenes
+        + GalleryScene.cuaPermissionScenes
     )
 }
