@@ -1,0 +1,29 @@
+{
+ "frame": "z7betm",
+ "scene": "mock-main",
+ "theme": "oldest-house",
+ "nodes": {
+  "PxjIq": { "label": "Projects", "role": "AXStaticText" },
+  "Y13ez": { "label": "Add Project" },
+  "vHUsG": { "role": "AXOpaqueProviderGroup" },
+  "kbIME": { "label": "context-engineering" },
+  "ned0N": { "label": "athena-web" },
+  "Awn2Y": { "label": "workspace" },
+  "KOG5z": { "label": "live-trade" },
+  "SsUcc": { "label": "Samsung" },
+  "X0LCR": { "label": "Claude · plan" },
+  "NJqQg": { "label": "Codex · review" },
+  "WpJMl": { "label": "zsh" },
+  "tVfKg": { "label": "New tab" },
+  "S38sxY": { "label": "Claude" },
+  "hK5Bs": { "label": "Codex" },
+  "PQ9hK": { "label": "Cycle theme" }
+ },
+ "ignore": {
+  "N23dBy": "Traffic lights are AppKit's standard window buttons, outside the SwiftUI scene",
+  "AR6NS/OrF7i": "Terminal scrollback is drawn by Ghostty, which the gallery cannot render",
+  "AR6NS/z9yFZ": "Terminal spacer inside the Ghostty surface",
+  "AR6NS/fA86p": "Claude Code's prompt box is drawn by Ghostty, which the gallery cannot render"
+ },
+ "regions": ["aj8oC", "oipVL", "AR6NS"]
+}
