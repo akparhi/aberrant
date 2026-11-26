@@ -16,19 +16,30 @@ public struct PRHeadBanner: View {
 
     public var body: some View {
         if hasNewCommits {
-            HStack(spacing: 8) {
-                Text("New commits available")
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
-                Spacer(minLength: 0)
-                Button("Load new commits", action: onReload)
-                    .buttonStyle(.bordered)
-                    .tint(chrome.accent.swiftUIColor)
-                    .fixedSize()
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 10, weight: .medium))
+                    .frame(width: 12, height: 12)
+                    .foregroundStyle(chrome.attention.swiftUIColor)
+                    .accessibilityHidden(true)
+                Text("New commits pushed")
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                Spacer(minLength: 6)
+                Button(action: onReload) {
+                    Text("Load new commits")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(chrome.accent.swiftUIColor)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .fixedSize(horizontal: true, vertical: false)
             }
-            .font(.callout)
+            .font(.system(size: 11))
+            .lineLimit(1)
             .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 6))
+            .frame(height: 26)
+            .background(chrome.prViewerSubtleFill.swiftUIColor)
         }
     }
 }

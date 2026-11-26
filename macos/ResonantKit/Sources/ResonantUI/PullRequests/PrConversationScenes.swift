@@ -4,7 +4,7 @@ import SwiftUI
 
 extension GalleryScene {
     static let prConversationScenes: [GalleryScene] = [
-        GalleryScene("pr-conversation", size: CGSize(width: 360, height: 520)) { _ in
+        GalleryScene("pr-conversation", size: CGSize(width: 320, height: 520)) { _ in
             PRConversationGallery()
         },
     ]
@@ -24,16 +24,21 @@ private struct PRConversationGallery: View {
         }
     }()
 
+    @Environment(\.chromeTheme) private var chrome
     @State private var comments = thread
     @State private var service = FakePullRequestService(fixtures: [.init(pullRequest: request, comments: thread)])
 
     var body: some View {
-        PRConversationView(comments: comments) { body in
-            Task {
-                if let posted = try? await service.comment(on: Self.request.summary.ref, body: body) {
-                    comments.append(posted)
+        ScrollView {
+            PRConversationView(comments: comments) { body in
+                Task {
+                    if let posted = try? await service.comment(on: Self.request.summary.ref, body: body) {
+                        comments.append(posted)
+                    }
                 }
             }
+            .padding(12)
         }
+        .background(chrome.surface.swiftUIColor)
     }
 }

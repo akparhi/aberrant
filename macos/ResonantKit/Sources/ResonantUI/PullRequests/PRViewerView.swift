@@ -37,8 +37,10 @@ public struct PRViewerView: View {
         self.init(request: request, onOpenOnGitHub: onOpenOnGitHub, onPopOut: onPopOut, content: Content { section in
             switch section {
             case .summary:
-                PRSummaryView(markdown: request.body)
-                PRChecksView(checks: request.checks)
+                VStack(alignment: .leading, spacing: 14) {
+                    PRSummaryView(markdown: request.body)
+                    PRChecksView(checks: request.checks)
+                }
             case .code:
                 Text(request.changes.fileCount == 0 ? "No changed files" : "Changed files unavailable")
             }
@@ -66,15 +68,16 @@ public struct PRViewerView: View {
     public var body: some View {
         VStack(spacing: 0) {
             PRHeaderView(request: request, onOpenOnGitHub: onOpenOnGitHub, onPopOut: onPopOut)
-            rule
             HStack(spacing: 18) {
                 ForEach(Section.allCases, id: \.self) { section in
                     tab(section)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 32)
             .padding(.horizontal, 12)
-            rule
+            .background(alignment: .top) { rule }
+            .background(alignment: .bottom) { rule }
             content.banner()
             ZStack {
                 pane(.summary)
@@ -96,8 +99,7 @@ public struct PRViewerView: View {
         ScrollView {
             content.section(section)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -113,19 +115,14 @@ public struct PRViewerView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(section == .summary ? "Summary" : "Code")
-                    .fontWeight(selected ? .medium : .regular)
                 if section == .code {
-                    Text(request.changes.fileCount, format: .number)
-                        .font(.system(size: 10))
-                        .monospacedDigit()
-                        .padding(.horizontal, 5)
-                        .background(chrome.raised.swiftUIColor, in: .rect(cornerRadius: 4))
+                    PRCountBadge(count: request.changes.fileCount, emphasized: selected)
                         .accessibilityLabel("\(request.changes.fileCount) changed files")
                 }
             }
-            .font(.system(size: 12))
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle((selected ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
-            .frame(height: 30)
+            .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
                 if selected {
@@ -136,4 +133,47 @@ public struct PRViewerView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
+
+struct PRCountBadge: View {
+    @Environment(\.chromeTheme) private var chrome
+    let count: Int
+    var emphasized = false
+
+    var body: some View {
+        Text(count, format: .number)
+            .font(.system(size: 10, weight: .semibold))
+            .monospacedDigit()
+            .foregroundStyle((emphasized ? chrome.foreground : chrome.mutedForeground).swiftUIColor)
+            .padding(.horizontal, 5)
+            .frame(height: 15)
+            .background(chrome.prViewerSubtleFill.swiftUIColor, in: .rect(cornerRadius: 4))
+    }
+}
+
+struct PRSectionHeading: View {
+    @Environment(\.chromeTheme) private var chrome
+    let title: LocalizedStringKey
+    var count: Int?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(height: 13)
+                .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
+            if let count {
+                PRCountBadge(count: count)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// yagni: closest existing tokens until MP-01 adds these; see .tmp/coord/parity/token-requests.tsv (MP-11).
+extension ChromeTheme {
+    var prViewerFaint: ThemeColor { mutedForeground }
+    var prViewerSecondary: ThemeColor { foreground }
+    var prViewerSubtleFill: ThemeColor { raised }
 }

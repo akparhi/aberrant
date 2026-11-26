@@ -14,20 +14,18 @@ public struct PRSummaryView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Description")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                .accessibilityAddTraits(.isHeader)
+            PRSectionHeading(title: "Description")
 
             if markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("No description provided.")
-                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    .foregroundStyle(chrome.prViewerFaint.swiftUIColor)
             } else {
                 ResonantMarkdown.MarkdownView(markdown: markdown)
-                    .foregroundStyle(chrome.foreground.swiftUIColor)
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             }
         }
-        .font(.callout)
+        .font(.system(size: 12))
+        .lineSpacing(2.5)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
