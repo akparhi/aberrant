@@ -8,12 +8,17 @@ public struct Launcher: Equatable, Sendable {
     public var name: String
     public var run: String
     public var mode: LauncherMode
+    /// Registers the `resonant-cua` MCP server in the agent's config. Attaching is not consent to use it.
+    public var computerUse: Bool
 
-    public init(id: LauncherID, name: String, run: String, mode: LauncherMode = .initialInput) {
+    public init(
+        id: LauncherID, name: String, run: String, mode: LauncherMode = .initialInput, computerUse: Bool = true
+    ) {
         self.id = id
         self.name = name
         self.run = run
         self.mode = mode
+        self.computerUse = computerUse
     }
 }
 
