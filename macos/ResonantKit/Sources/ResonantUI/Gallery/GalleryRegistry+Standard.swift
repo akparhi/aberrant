@@ -25,5 +25,6 @@ extension GalleryRegistry {
         + GalleryScene.sessionIconsScenes
         + GalleryScene.prStateScenes
         + GalleryScene.prChecksScenes
+        + GalleryScene.notesScenes
     )
 }
