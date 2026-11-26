@@ -43,7 +43,7 @@ public struct SidebarView: View {
                 Spacer(minLength: 0)
                 Button(action: onAddProject) {
                     Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .frame(width: 23, height: 23)
                         .contentShape(Rectangle())
                 }

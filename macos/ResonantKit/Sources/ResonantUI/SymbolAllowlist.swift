@@ -3,7 +3,6 @@ public enum SymbolAllowlist {
     public static let sidebar = "rectangle.lefthalf.filled"
     public static let panel = "rectangle.righthalf.filled"
     public static let file = "doc.fill"
-    public static let terminal = "terminal.fill"
 
-    public static let names: Set<String> = [palette, sidebar, panel, file, terminal]
+    public static let names: Set<String> = [palette, sidebar, panel, file]
 }

@@ -38,7 +38,7 @@ struct EmptyProjectTests {
         window.orderBack(nil)
         defer { window.close() }
 
-        for rowCentreFromTop in [409.0, 465, 521] {
+        for rowCentreFromTop in [413.0, 469, 525] {
             try await click(NSPoint(x: 590, y: 862 - rowCentreFromTop), in: window)
         }
         #expect(commands == [

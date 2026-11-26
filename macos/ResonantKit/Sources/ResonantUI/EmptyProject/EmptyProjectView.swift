@@ -61,15 +61,17 @@ public struct EmptyProjectView: View {
     private var heading: some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
-                Image(systemName: "folder")
-                    .font(.system(size: 15))
+                Image(systemName: "folder.fill")
+                    .resizable()
+                    .frame(width: 15, height: 13)
                     .foregroundStyle((project.color.themeColor ?? chrome.accent).swiftUIColor)
                     .frame(width: 18, height: 18)
                     .accessibilityHidden(true)
                 Text(project.name)
-                    .textStyle(.emptyTitle)
+                    // `.textStyle` sets an exact 29 pt line, which drops Inter 24 a point below the mock; the natural line does not.
+                    .font(TextStyle.emptyTitle.font).tracking(TextStyle.emptyTitle.tracking)
+                    .frame(height: TextStyle.emptyTitle.lineBox)
                     .foregroundStyle(chrome.strongForeground.swiftUIColor)
-                    .frame(height: 24)
             }
             Text("\(Self.abbreviatedPath(project.cwd)) · no sessions yet")
                 .textStyle(.input)

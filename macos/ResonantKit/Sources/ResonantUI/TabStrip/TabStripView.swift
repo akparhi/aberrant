@@ -46,7 +46,9 @@ public struct TabStripView: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { tabsAndMenuWidth = $0 }
             Button(action: onNewTab) {
                 Image(systemName: "plus")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.system(size: 14.5, weight: .bold))
+                    // SF centres the glyph's box, not its ink: the plus sits half a point below the 38 pt row's centre.
+                    .offset(y: -0.5)
                     .frame(width: 34, height: Self.rowHeight)
                     .contentShape(Rectangle())
             }

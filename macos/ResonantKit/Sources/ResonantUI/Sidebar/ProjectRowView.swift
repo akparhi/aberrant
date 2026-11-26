@@ -49,7 +49,6 @@ public struct ProjectRowView: View {
                         .textStyle(isSelected ? .projectNameSelected : .projectName)
                         .foregroundStyle(nameInk.swiftUIColor)
                         .lineLimit(1)
-                        .frame(height: 16)
                     if let details {
                         HStack(spacing: 0) {
                             activity(details)
@@ -75,7 +74,7 @@ public struct ProjectRowView: View {
             if let details {
                 pullRequestChip(details)
                     .padding(.trailing, 6)
-                    .padding(.bottom, 6.5)
+                    .padding(.bottom, 5)
             }
         }
         .background {
@@ -118,7 +117,6 @@ public struct ProjectRowView: View {
         .textStyle(.secondary)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
         .lineLimit(1)
-        .frame(height: 14)
     }
 
     @ViewBuilder private func pullRequestChip(_ details: Details) -> some View {

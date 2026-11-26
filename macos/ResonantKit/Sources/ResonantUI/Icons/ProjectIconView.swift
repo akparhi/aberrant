@@ -20,7 +20,8 @@ public struct ProjectIconView: View {
                 image.renderingMode(.original).resizable().scaledToFill()
             } else {
                 Text(project.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1).uppercased())
-                    .textStyle(size > 16 ? .railInitial : .projectInitial)
+                    // The natural line, centred in the tile: `.textStyle`'s exact one-em line drops the initial 2 pt below the mock.
+                    .font((size > 16 ? TextStyle.railInitial : .projectInitial).font)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(Self.initialInk)
