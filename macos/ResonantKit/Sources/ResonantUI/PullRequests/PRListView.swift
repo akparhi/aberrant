@@ -30,10 +30,6 @@ public struct PRListView: View {
                         PRListRow(link: link, request: requests[link.ref])
                     }
                     .buttonStyle(.plain)
-                    Rectangle()
-                        .fill(chrome.border.swiftUIColor)
-                        .frame(height: 1)
-                        .accessibilityHidden(true)
                 }
                 if links.isEmpty {
                     Button("Link pull request…", action: onLink)
@@ -58,47 +54,53 @@ private struct PRListRow: View {
     @State private var isHovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                if let request {
+                    PRNumberLabel(state: request.summary.state, number: link.ref.number)
+                    Text(request.summary.title)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                } else {
+                    Text(verbatim: "#\(link.ref.number)")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(0.1)
+                        .foregroundStyle(chrome.foreground.swiftUIColor)
+                }
+            }
+            .frame(height: 17)
+
             HStack(spacing: 5) {
                 if let request {
-                    PRStateIcon(state: request.summary.state)
-                }
-                Text("#\(link.ref.number)")
-                    .font(.caption.monospacedDigit())
-                    .fixedSize()
-                if let request {
-                    Text(request.summary.title).font(.callout)
+                    Image(systemName: "point.3.filled.connected.trianglepath.dotted")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
+                        .accessibilityHidden(true)
+                    Text(request.summary.headBranch)
+                        .font(.system(size: 11, design: .monospaced))
+                } else {
+                    Text("Details unavailable").font(.system(size: 11))
                 }
             }
-            .foregroundStyle(chrome.foreground.swiftUIColor)
-            .lineLimit(1)
+            .frame(height: 15)
 
-            if let request {
-                Label(request.summary.headBranch, systemImage: "point.3.connected.trianglepath.dotted")
-                    .font(.caption.monospaced())
-                    .lineLimit(1)
-            } else {
-                Text("Details unavailable").font(.caption)
+            HStack(spacing: 0) {
+                checks.fixedSize()
+                Spacer(minLength: 5)
+                sourceBadge
             }
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    checks
-                    Spacer(minLength: 0)
-                    sourceBadge
-                }
-                VStack(alignment: .leading, spacing: 5) {
-                    checks
-                    sourceBadge.frame(maxWidth: .infinity, alignment: .trailing)
-                }
-            }
-            .font(.caption2)
+            .frame(height: 16)
         }
+        .lineLimit(1)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(chrome.selection.swiftUIColor.opacity(isHovered ? 1 : 0))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(chrome.border.swiftUIColor).frame(height: 1)
+        }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
@@ -112,9 +114,10 @@ private struct PRListRow: View {
         case .created: "Created in session"
         }
         return Text(title)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 4))
+            .font(.system(size: 10, weight: .medium))
+            .padding(.horizontal, 6)
+            .frame(height: 16)
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 4))
             .fixedSize()
     }
 
@@ -122,29 +125,36 @@ private struct PRListRow: View {
     private var checks: some View {
         if let request {
             if request.checks.isEmpty {
-                Text("No checks")
+                Text("No checks").font(.system(size: 11))
             } else {
                 let counts = Dictionary(grouping: request.checks, by: \.state).mapValues(\.count)
-                HStack(spacing: 6) {
-                    checkCount(counts[.passed], "passed", icon: "checkmark.circle.fill", color: chrome.success)
-                    checkCount(counts[.failed], "failed", icon: "xmark.circle.fill", color: chrome.danger)
-                    checkCount(counts[.pending], "running", icon: "circle.lefthalf.filled", color: chrome.attention)
-                    checkCount(counts[.skipped], "skipped", icon: "minus.circle.fill", color: chrome.mutedForeground)
+                let items = [
+                    CheckCount(count: counts[.passed], status: "passed", icon: "checkmark.circle.fill", color: chrome.success),
+                    CheckCount(count: counts[.failed], status: "failed", icon: "xmark.circle.fill", color: chrome.danger),
+                    CheckCount(count: counts[.pending], status: "running", icon: "circle.lefthalf.filled", color: chrome.attention),
+                    CheckCount(count: counts[.skipped], status: "skipped", icon: "minus.circle.fill", color: chrome.mutedForeground),
+                ].filter { $0.count != nil }
+                HStack(spacing: 5) {
+                    ForEach(items, id: \.status) { item in
+                        Image(systemName: item.icon)
+                            .resizable()
+                            .frame(width: 10, height: 10)
+                            .foregroundStyle(item.color.swiftUIColor)
+                            .accessibilityHidden(true)
+                        Text(item.status == items.last?.status ? item.label : "\(item.label) ·")
+                            .font(.system(size: 11))
+                    }
                 }
-                .fixedSize()
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func checkCount(_ count: Int?, _ status: String, icon: String, color: ThemeColor) -> some View {
-        if let count {
-            HStack(spacing: 3) {
-                Image(systemName: icon)
-                    .foregroundStyle(color.swiftUIColor)
-                    .accessibilityHidden(true)
-                Text("\(count) \(status)").monospacedDigit()
-            }
-        }
-    }
+private struct CheckCount {
+    let count: Int?
+    let status: String
+    let icon: String
+    let color: ThemeColor
+
+    var label: String { "\(count ?? 0) \(status)" }
 }
