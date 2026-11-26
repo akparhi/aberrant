@@ -16,6 +16,7 @@ public struct WorkspaceState: Equatable, Sendable {
     public var panels: [ProjectID: PanelState]
     public var sidebarCollapsed: Bool
     public var theme: ThemePair
+    public var themes: [ThemePair]
 
     public init(
         projects: [Project] = [],
@@ -24,7 +25,8 @@ public struct WorkspaceState: Equatable, Sendable {
         selectedTab: [ProjectID: TabID] = [:],
         panels: [ProjectID: PanelState] = [:],
         sidebarCollapsed: Bool = false,
-        theme: ThemePair
+        theme: ThemePair,
+        themes: [ThemePair] = []
     ) {
         self.projects = projects
         self.tabs = tabs
@@ -33,5 +35,6 @@ public struct WorkspaceState: Equatable, Sendable {
         self.panels = panels
         self.sidebarCollapsed = sidebarCollapsed
         self.theme = theme
+        self.themes = themes
     }
 }
