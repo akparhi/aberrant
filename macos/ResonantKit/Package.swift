@@ -27,7 +27,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "ResonantCore"),
-        .target(name: "ResonantUI", dependencies: ["ResonantCore", "ResonantEditor", "ResonantMarkdown"], resources: [.process("Gallery/Resources")]),
+        .target(name: "ResonantUI", dependencies: ["ResonantCore", "ResonantEditor", "ResonantMarkdown"], resources: [.process("Gallery/Resources"), .copy("Resources/Fonts")]),
         .target(name: "ResonantEditor", dependencies: [
             "ResonantCore",
             .product(name: "SwiftTreeSitter", package: "swift-tree-sitter"),
