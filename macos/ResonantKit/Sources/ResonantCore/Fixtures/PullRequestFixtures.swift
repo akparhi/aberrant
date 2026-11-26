@@ -7,9 +7,18 @@ public enum PullRequestFixtures {
         content: Content(
             body: "## Summary\nPreserve the selection when a clean notes document reloads.\n\n- Clamp the selection if the file shrank.\n- Leave unsaved edits alone.",
             checks: [
-                PullRequestCheck(id: "101", name: "Build", state: .passed),
-                PullRequestCheck(id: "102", name: "Kit tests", state: .failed),
-                PullRequestCheck(id: "103", name: "macOS smoke test", state: .pending),
+                PullRequestCheck(
+                    id: "101", name: "Build", state: .passed, url: URL(string: "https://github.com/example/terminal-lab/actions/runs/101"),
+                    startedAt: Date(timeIntervalSince1970: 1_798_480_000), completedAt: Date(timeIntervalSince1970: 1_798_480_134)
+                ),
+                PullRequestCheck(
+                    id: "102", name: "Kit tests", state: .failed, url: URL(string: "https://github.com/example/terminal-lab/actions/runs/102"),
+                    startedAt: Date(timeIntervalSince1970: 1_798_480_000), completedAt: Date(timeIntervalSince1970: 1_798_480_062)
+                ),
+                PullRequestCheck(
+                    id: "103", name: "macOS smoke test", state: .pending,
+                    startedAt: Date(timeIntervalSince1970: 1_798_480_000)
+                ),
             ],
             comments: [
                 PullRequestComment(
@@ -19,6 +28,10 @@ public enum PullRequestFixtures {
                 PullRequestComment(
                     id: "202", author: "cass", body: "Added that case in `NotesSelectionTests`.",
                     createdAt: Date(timeIntervalSince1970: 1_798_477_200)
+                ),
+                PullRequestComment(
+                    id: "review-203", author: "riley", body: "",
+                    createdAt: Date(timeIntervalSince1970: 1_798_478_000), verdict: .approved
                 ),
             ],
             changes: [

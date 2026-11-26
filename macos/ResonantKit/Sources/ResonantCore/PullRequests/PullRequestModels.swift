@@ -78,26 +78,51 @@ public struct PullRequestCheck: Equatable, Identifiable, Sendable {
     public let name: String
     public let state: State
     public let url: URL?
+    public let startedAt: Date?
+    public let completedAt: Date?
 
-    public init(id: String, name: String, state: State, url: URL? = nil) {
+    public init(
+        id: String, name: String, state: State, url: URL? = nil, startedAt: Date? = nil, completedAt: Date? = nil
+    ) {
         self.id = id
         self.name = name
         self.state = state
         self.url = url
+        self.startedAt = startedAt
+        self.completedAt = completedAt
+    }
+
+    /// Wall time of a finished run. Nil while it runs, and for status contexts, which report no start.
+    public var duration: TimeInterval? {
+        guard let startedAt, let completedAt, completedAt >= startedAt else { return nil }
+        return completedAt.timeIntervalSince(startedAt)
+    }
+
+    /// What Fix hands a new Claude session in the project.
+    public func fixPrompt(for ref: PullRequestRef) -> String {
+        let log = url.map { "The log is at \($0.absoluteString)." } ?? "GitHub reports no log URL for it."
+        return "The check \"\(name)\" failed on pull request \(ref.repo)#\(ref.number). \(log) Find the cause and fix it."
     }
 }
 
+/// One entry of a pull request's conversation: an issue comment, or a submitted review when `verdict` is set.
 public struct PullRequestComment: Equatable, Identifiable, Sendable {
+    public enum Verdict: Equatable, Sendable {
+        case approved, changesRequested, dismissed
+    }
+
     public let id: String
     public let author: String?
     public let body: String
     public let createdAt: Date
+    public let verdict: Verdict?
 
-    public init(id: String, author: String?, body: String, createdAt: Date) {
+    public init(id: String, author: String?, body: String, createdAt: Date, verdict: Verdict? = nil) {
         self.id = id
         self.author = author
         self.body = body
         self.createdAt = createdAt
+        self.verdict = verdict
     }
 }
 

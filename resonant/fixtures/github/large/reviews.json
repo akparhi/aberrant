@@ -1,0 +1,310 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/ghostty-org/ghostty/pulls/12726/reviews",
+    "query": {
+      "per_page": "100"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "etag": "W/\"15bcb06c5b1958e0dc585689dceb9fd1f4d0f8c76a29c42acdbe8ddbbbdcc5b7\"",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": [
+    {
+      "id": 4309781737,
+      "node_id": "PRR_kwDOHFhdAs8AAAABAOIM6Q",
+      "user": {
+        "login": "jacobsandlund",
+        "id": 698077,
+        "node_id": "MDQ6VXNlcjY5ODA3Nw==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/698077?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jacobsandlund",
+        "html_url": "https://github.com/jacobsandlund",
+        "followers_url": "https://api.github.com/users/jacobsandlund/followers",
+        "following_url": "https://api.github.com/users/jacobsandlund/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jacobsandlund/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jacobsandlund/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jacobsandlund/subscriptions",
+        "organizations_url": "https://api.github.com/users/jacobsandlund/orgs",
+        "repos_url": "https://api.github.com/users/jacobsandlund/repos",
+        "events_url": "https://api.github.com/users/jacobsandlund/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jacobsandlund/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "uucode related changes look good!",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4309781737",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726",
+      "author_association": "CONTRIBUTOR",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4309781737"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726"
+        }
+      },
+      "submitted_at": "2026-05-18T11:37:11Z",
+      "commit_id": "dec86c1dd04083ef673548649f18061d81b37327"
+    },
+    {
+      "id": 4740777371,
+      "node_id": "PRR_kwDOHFhdAs8AAAABGpKFmw",
+      "user": {
+        "login": "mitchellh",
+        "id": 1299,
+        "node_id": "MDQ6VXNlcjEyOTk=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/1299?u=a7c8c7406e5805a546027066d5a5e2aa45ad431d&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/mitchellh",
+        "html_url": "https://github.com/mitchellh",
+        "followers_url": "https://api.github.com/users/mitchellh/followers",
+        "following_url": "https://api.github.com/users/mitchellh/following{/other_user}",
+        "gists_url": "https://api.github.com/users/mitchellh/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/mitchellh/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/mitchellh/subscriptions",
+        "organizations_url": "https://api.github.com/users/mitchellh/orgs",
+        "repos_url": "https://api.github.com/users/mitchellh/repos",
+        "events_url": "https://api.github.com/users/mitchellh/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/mitchellh/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "Honestly looking amazing!!! I did a quick pass over and these were the only two things that stood out. The rest looks pretty clean and straightforward.\n\nI'm working on benchmarks now.",
+      "state": "CHANGES_REQUESTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4740777371",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726",
+      "author_association": "CONTRIBUTOR",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4740777371"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726"
+        }
+      },
+      "submitted_at": "2026-07-21T03:04:14Z",
+      "commit_id": null
+    },
+    {
+      "id": 4740884648,
+      "node_id": "PRR_kwDOHFhdAs8AAAABGpQoqA",
+      "user": {
+        "login": "vancluever",
+        "id": 10704423,
+        "node_id": "MDQ6VXNlcjEwNzA0NDIz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/10704423?u=a01f474905d8efebbf740b1921fa9f4058366efc&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/vancluever",
+        "html_url": "https://github.com/vancluever",
+        "followers_url": "https://api.github.com/users/vancluever/followers",
+        "following_url": "https://api.github.com/users/vancluever/following{/other_user}",
+        "gists_url": "https://api.github.com/users/vancluever/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/vancluever/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/vancluever/subscriptions",
+        "organizations_url": "https://api.github.com/users/vancluever/orgs",
+        "repos_url": "https://api.github.com/users/vancluever/repos",
+        "events_url": "https://api.github.com/users/vancluever/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/vancluever/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4740884648",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726",
+      "author_association": "CONTRIBUTOR",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4740884648"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726"
+        }
+      },
+      "submitted_at": "2026-07-21T03:07:54Z",
+      "commit_id": null
+    },
+    {
+      "id": 4748597623,
+      "node_id": "PRR_kwDOHFhdAs8AAAABGwnZdw",
+      "user": {
+        "login": "mitchellh",
+        "id": 1299,
+        "node_id": "MDQ6VXNlcjEyOTk=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/1299?u=a7c8c7406e5805a546027066d5a5e2aa45ad431d&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/mitchellh",
+        "html_url": "https://github.com/mitchellh",
+        "followers_url": "https://api.github.com/users/mitchellh/followers",
+        "following_url": "https://api.github.com/users/mitchellh/following{/other_user}",
+        "gists_url": "https://api.github.com/users/mitchellh/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/mitchellh/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/mitchellh/subscriptions",
+        "organizations_url": "https://api.github.com/users/mitchellh/orgs",
+        "repos_url": "https://api.github.com/users/mitchellh/repos",
+        "events_url": "https://api.github.com/users/mitchellh/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/mitchellh/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "APPROVED. LETS GO. Amazing work @vancluever.\n\nThere are definitely touch-ups to do, as you pointed out yourself, but lets do this on main. \n\nNote, the performance issues above were resolved.",
+      "state": "APPROVED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748597623",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726",
+      "author_association": "CONTRIBUTOR",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748597623"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726"
+        }
+      },
+      "submitted_at": "2026-07-21T20:04:02Z",
+      "commit_id": null
+    },
+    {
+      "id": 4748601839,
+      "node_id": "PRR_kwDOHFhdAs8AAAABGwnp7w",
+      "user": {
+        "login": "tristan957",
+        "id": 11936772,
+        "node_id": "MDQ6VXNlcjExOTM2Nzcy",
+        "avatar_url": "https://avatars.githubusercontent.com/u/11936772?u=58b66ee79490aadd1b8fdfd0be349ab81c602010&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/tristan957",
+        "html_url": "https://github.com/tristan957",
+        "followers_url": "https://api.github.com/users/tristan957/followers",
+        "following_url": "https://api.github.com/users/tristan957/following{/other_user}",
+        "gists_url": "https://api.github.com/users/tristan957/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/tristan957/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/tristan957/subscriptions",
+        "organizations_url": "https://api.github.com/users/tristan957/orgs",
+        "repos_url": "https://api.github.com/users/tristan957/repos",
+        "events_url": "https://api.github.com/users/tristan957/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/tristan957/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748601839",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726",
+      "author_association": "MEMBER",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748601839"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726"
+        }
+      },
+      "submitted_at": "2026-07-21T20:04:36Z",
+      "commit_id": null
+    },
+    {
+      "id": 4748608798,
+      "node_id": "PRR_kwDOHFhdAs8AAAABGwoFHg",
+      "user": {
+        "login": "tristan957",
+        "id": 11936772,
+        "node_id": "MDQ6VXNlcjExOTM2Nzcy",
+        "avatar_url": "https://avatars.githubusercontent.com/u/11936772?u=58b66ee79490aadd1b8fdfd0be349ab81c602010&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/tristan957",
+        "html_url": "https://github.com/tristan957",
+        "followers_url": "https://api.github.com/users/tristan957/followers",
+        "following_url": "https://api.github.com/users/tristan957/following{/other_user}",
+        "gists_url": "https://api.github.com/users/tristan957/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/tristan957/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/tristan957/subscriptions",
+        "organizations_url": "https://api.github.com/users/tristan957/orgs",
+        "repos_url": "https://api.github.com/users/tristan957/repos",
+        "events_url": "https://api.github.com/users/tristan957/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/tristan957/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748608798",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726",
+      "author_association": "MEMBER",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748608798"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726"
+        }
+      },
+      "submitted_at": "2026-07-21T20:05:35Z",
+      "commit_id": null
+    },
+    {
+      "id": 4748610519,
+      "node_id": "PRR_kwDOHFhdAs8AAAABGwoL1w",
+      "user": {
+        "login": "mitchellh",
+        "id": 1299,
+        "node_id": "MDQ6VXNlcjEyOTk=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/1299?u=a7c8c7406e5805a546027066d5a5e2aa45ad431d&v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/mitchellh",
+        "html_url": "https://github.com/mitchellh",
+        "followers_url": "https://api.github.com/users/mitchellh/followers",
+        "following_url": "https://api.github.com/users/mitchellh/following{/other_user}",
+        "gists_url": "https://api.github.com/users/mitchellh/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/mitchellh/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/mitchellh/subscriptions",
+        "organizations_url": "https://api.github.com/users/mitchellh/orgs",
+        "repos_url": "https://api.github.com/users/mitchellh/repos",
+        "events_url": "https://api.github.com/users/mitchellh/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/mitchellh/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "body": "",
+      "state": "COMMENTED",
+      "html_url": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748610519",
+      "pull_request_url": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726",
+      "author_association": "CONTRIBUTOR",
+      "is_copilot_code_review": false,
+      "copilot_code_review_effort": null,
+      "_links": {
+        "html": {
+          "href": "https://github.com/ghostty-org/ghostty/pull/12726#pullrequestreview-4748610519"
+        },
+        "pull_request": {
+          "href": "https://api.github.com/repos/ghostty-org/ghostty/pulls/12726"
+        }
+      },
+      "submitted_at": "2026-07-21T20:05:50Z",
+      "commit_id": null
+    }
+  ]
+}

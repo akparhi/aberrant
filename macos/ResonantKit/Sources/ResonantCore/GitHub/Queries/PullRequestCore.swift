@@ -17,7 +17,7 @@ public struct GitHubPullRequestCoreQuery: Sendable {
               author { login }
               commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
                 __typename
-                ... on CheckRun { id name status conclusion detailsUrl }
+                ... on CheckRun { id name status conclusion detailsUrl startedAt completedAt }
                 ... on StatusContext { id context state targetUrl }
               } } } } } }
             }
@@ -139,12 +139,21 @@ public struct GitHubPullRequestCoreQuery: Sendable {
         let state: String?
         let detailsUrl: String?
         let targetUrl: String?
+        let startedAt: String?
+        let completedAt: String?
 
         func check(index: Int) -> PullRequestCheck? {
             guard let name = name ?? context, let state = checkState else { return nil }
             // Recorded fixtures predate the `id` field, and one workflow can repeat a check name.
             let id = id ?? "\(index):\(name)"
-            return PullRequestCheck(id: id, name: name, state: state, url: (detailsUrl ?? targetUrl).flatMap(URL.init(string:)))
+            return PullRequestCheck(
+                id: id, name: name, state: state, url: (detailsUrl ?? targetUrl).flatMap(URL.init(string:)),
+                startedAt: startedAt.flatMap(Self.date), completedAt: completedAt.flatMap(Self.date)
+            )
+        }
+
+        private static func date(_ text: String) -> Date? {
+            try? Date(text, strategy: .iso8601)
         }
 
         private var checkState: PullRequestCheck.State? {

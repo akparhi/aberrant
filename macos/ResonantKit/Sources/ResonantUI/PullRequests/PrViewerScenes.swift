@@ -22,6 +22,8 @@ extension GalleryScene {
 }
 
 enum PrViewerMock {
+    private static let started = Date(timeIntervalSince1970: 1_798_480_000)
+
     static let request = PullRequest(
         summary: PullRequestSummary(
             ref: PullRequestRef(host: "github.com", repo: "akparhi/resonant", number: 1287),
@@ -38,9 +40,13 @@ enum PrViewerMock {
         headSHA: "5d0c1f4e2b7a9c3d8e6f1a2b3c4d5e6f7a8b9c0d",
         changes: PullRequestChanges(additions: 120, deletions: 34, fileCount: 8),
         checks: [
-            PullRequestCheck(id: "1", name: "build · macos", state: .passed),
-            PullRequestCheck(id: "2", name: "swift-test", state: .failed),
-            PullRequestCheck(id: "3", name: "lint", state: .pending),
+            PullRequestCheck(id: "1", name: "build · macos", state: .passed, startedAt: started, completedAt: started + 134),
+            PullRequestCheck(
+                id: "2", name: "swift-test", state: .failed,
+                url: URL(string: "https://github.com/akparhi/resonant/actions/runs/1287/job/2"),
+                startedAt: started, completedAt: started + 62
+            ),
+            PullRequestCheck(id: "3", name: "lint", state: .pending, startedAt: started),
         ],
         mergeSettings: PullRequestMergeSettings(squashMergeAllowed: true, mergeCommitAllowed: true)
     )
@@ -51,6 +57,9 @@ enum PrViewerMock {
                 id: "1", author: "akparhi",
                 body: "Switched the list to the linked-PR source, so agent links show first.",
                 createdAt: now.addingTimeInterval(-2 * 3_600)
+            ),
+            PullRequestComment(
+                id: "review-1", author: "mara", body: "", createdAt: now.addingTimeInterval(-3_600), verdict: .approved
             ),
             PullRequestComment(
                 id: "2", author: "akparhi", body: "Fixing swift-test, then merging.",
@@ -70,7 +79,7 @@ private struct PrViewerScene: View {
             case .summary:
                 VStack(alignment: .leading, spacing: 14) {
                     PRSummaryView(markdown: request.body)
-                    PRChecksView(checks: request.checks)
+                    PRChecksView(checks: request.checks, onFix: { _ in })
                     PRConversationView(comments: PrViewerMock.comments(), onSubmit: { _ in })
                 }
             case .code:

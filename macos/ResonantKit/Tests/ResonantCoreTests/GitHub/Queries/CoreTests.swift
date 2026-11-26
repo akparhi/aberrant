@@ -102,6 +102,20 @@ import Testing
         #expect(pull.summary.state == .closed)
     }
 
+    @Test func checkRunsCarryTheirRunTime() async throws {
+        let body = Self.syntheticBody(squash: true, merge: true, contexts: """
+            {"__typename":"CheckRun","id":"CR_1","name":"build","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":null,
+             "startedAt":"2026-11-27T10:00:00Z","completedAt":"2026-11-27T10:02:14Z"},
+            {"__typename":"CheckRun","id":"CR_2","name":"lint","status":"IN_PROGRESS","conclusion":null,"detailsUrl":null,
+             "startedAt":"2026-11-27T10:00:00Z","completedAt":null},
+            {"__typename":"StatusContext","id":"SC_1","context":"ci/legacy","state":"SUCCESS","targetUrl":null}
+            """)
+        let pull = try await GitHubPullRequestCoreQuery(transport: Transport(status: 200, body: body)).pullRequest(Self.ref)
+
+        #expect(pull.checks.map(\.duration) == [134, nil, nil])
+        #expect(pull.checks[1].startedAt == Date(timeIntervalSince1970: 1_795_773_600))
+    }
+
     @Test func aMissingPullRequestIsNotFound() async {
         let body = Data(#"""
             {"data":{"repository":{"squashMergeAllowed":true,"mergeCommitAllowed":true,"pullRequest":null}},

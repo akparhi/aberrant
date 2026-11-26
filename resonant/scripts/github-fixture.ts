@@ -24,6 +24,7 @@ type PullRequest = {
   diff: Recorded;
   filePages: Recorded[];
   comments: Recorded;
+  reviews: Recorded;
 };
 
 export type Mutation = { seq: number; method: string; path: string; query: Record<string, string>; body: Json; status: number };
@@ -59,6 +60,7 @@ async function loadPullRequests(root: string): Promise<PullRequest[]> {
       diff: await read(name, 'diff.json'),
       filePages: await Promise.all(Array.from({ length: pagesOnDisk }, (_, index) => read(name, `files-page-${index + 1}.json`))),
       comments: await read(name, 'issue-comments.json'),
+      reviews: await read(name, 'reviews.json'),
     });
   }
   return loaded;
@@ -161,6 +163,7 @@ export async function startFixtureServer(options: { port?: number; root?: string
       return recorded ? serveRecorded(recorded, request, origin) : json(200, []);
     }
     if (route === 'issues/comments') return serveRecorded(pr.comments, request, origin);
+    if (route === 'pulls/reviews') return serveRecorded(pr.reviews, request, origin);
     return undefined;
   }
 

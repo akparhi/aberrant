@@ -24,7 +24,6 @@ public struct PRSummaryView: View {
             }
         }
         .textStyle(.body)
-        .lineSpacing(2.5)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

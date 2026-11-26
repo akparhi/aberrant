@@ -31,7 +31,6 @@ public struct PRHeaderView: View {
             .frame(height: 24)
             Text(verbatim: request.summary.title)
                 .textStyle(.prTitle)
-                .padding(.vertical, 1)
                 .contentShape(Rectangle())
                 .foregroundStyle(chrome.strongForeground.swiftUIColor)
                 .lineLimit(2)
@@ -64,7 +63,7 @@ public struct PRHeaderView: View {
             .foregroundStyle(stateTint.swiftUIColor)
             .padding(.horizontal, 6)
             .frame(height: 16)
-            .background(stateTint.swiftUIColor.opacity(0.12), in: .rect(cornerRadius: 4))
+            .background(stateTint.swiftUIColor.opacity(PRStateTint.washOpacity), in: .rect(cornerRadius: 4))
     }
 
     private var branches: some View {
@@ -135,4 +134,9 @@ public struct PRHeaderView: View {
         .accessibilityLabel(title)
         .help(title)
     }
+}
+
+enum PRStateTint {
+    /// The mock's state washes, such as `#a8c2661f`: a state colour at alpha 0x1F.
+    static let washOpacity = 31.0 / 255
 }

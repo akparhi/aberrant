@@ -1,5 +1,6 @@
 // Records GitHub API responses for public pull requests into resonant/fixtures/github/<name>/.
-// Usage: bun resonant/scripts/record-github-fixture.ts [--only <name>] [--check]
+// Usage: bun resonant/scripts/record-github-fixture.ts [--only <name>] [--reviews] [--check]
+// `--reviews` records only reviews.json, leaving every other frozen file as it is.
 // The token comes from `gh auth token`, is kept in memory and never written. Every file is scrubbed, then
 // `--check` (also run after recording) fails if a token, an email or the recording user's login is found.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -84,10 +85,13 @@ async function write(dir: string, file: string, recorded: Recorded) {
   await writeFile(join(dir, file), JSON.stringify(scrub(recorded), null, 2) + '\n');
 }
 
-async function record(target: Target) {
-  const { owner, repo, number } = target;
+async function assertPublic({ owner, repo }: Target) {
   const repository = await call('GET', `/repos/${owner}/${repo}`);
   if ((repository.body as { private: boolean }).private) throw new Error(`${owner}/${repo} is private; refusing to record`);
+}
+
+async function record(target: Target) {
+  const { owner, repo, number } = target;
   const dir = join(root, target.name);
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
@@ -103,7 +107,12 @@ async function record(target: Target) {
   }
   await write(dir, 'diff.json', await call('GET', `/repos/${owner}/${repo}/pulls/${number}`, {}, undefined, 'application/vnd.github.diff', true));
   await write(dir, 'issue-comments.json', await call('GET', `/repos/${owner}/${repo}/issues/${number}/comments`, { per_page: String(perPage) }));
+  await recordReviews(target);
   console.log(`${target.name}: ${owner}/${repo}#${number}, ${changed} files, ${pages} file pages`);
+}
+
+async function recordReviews({ name, owner, repo, number }: Target) {
+  await write(join(root, name), 'reviews.json', await call('GET', `/repos/${owner}/${repo}/pulls/${number}/reviews`, { per_page: String(perPage) }));
 }
 
 export async function check(): Promise<string[]> {
@@ -125,9 +134,12 @@ export async function check(): Promise<string[]> {
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { only: { type: 'string' }, check: { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { only: { type: 'string' }, reviews: { type: 'boolean' }, check: { type: 'boolean' } } });
   if (!values.check) {
-    for (const target of targets.filter(t => !values.only || t.name === values.only)) await record(target);
+    for (const target of targets.filter(t => !values.only || t.name === values.only)) {
+      await assertPublic(target);
+      await (values.reviews ? recordReviews(target) : record(target));
+    }
   }
   const problems = await check();
   if (problems.length) {

@@ -19,7 +19,7 @@ private struct PRConversationGallery: View {
             let example = examples[index % examples.count]
             return PullRequestComment(
                 id: "gallery-\(index)", author: example.author, body: example.body,
-                createdAt: start.addingTimeInterval(Double(index) * 3_600)
+                createdAt: start.addingTimeInterval(Double(index) * 3_600), verdict: example.verdict
             )
         }
     }()
