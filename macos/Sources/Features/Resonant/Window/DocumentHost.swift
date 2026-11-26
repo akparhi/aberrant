@@ -1,4 +1,5 @@
 import AppKit
+import os
 import ResonantCore
 import ResonantEditor
 import ResonantUI
@@ -78,6 +79,7 @@ final class DocumentHost: ContentSlot {
             window.makeFirstResponder(nil)
         }
         mounted.view.removeFromSuperview()
+        if case .diff(let document) = mounted.body { document.cancel() }
         self.mounted = nil
     }
 
@@ -92,7 +94,8 @@ final class DocumentHost: ContentSlot {
                 self?.handle($0, from: tab)
             }
             alive.add(document)
-            return FileEditor(document: document, view: NSHostingView(rootView: FileDocumentView(document: document, theme: theme)))
+            let view = FileHostingView(rootView: FileDocumentView(document: document, theme: theme))
+            return FileEditor(document: document, view: view)
         }
         let editor = policy.activate(tab, makeEditor: make)
         // A project that moved since the editor loaded reloads from its new place; a draft stays with its old file.
@@ -112,6 +115,19 @@ final class DocumentHost: ContentSlot {
             focusEditor(of: tab)
         case .missing:
             store?.send(.closeTab(tab, discardEdits: false))
+        case .discarded:
+            store?.send(.closeTab(tab, discardEdits: true))
+        }
+    }
+
+    /// Brings the live editors under `root` and the shown diff in line with the disk after its files changed.
+    func filesChanged(under root: URL) {
+        let prefix = root.standardizedFileURL.path + "/"
+        for document in alive.allObjects where document.url.standardizedFileURL.path.hasPrefix(prefix) {
+            document.reloadFromDisk()
+        }
+        if case .diff(let document) = mounted?.body, document.root.standardizedFileURL == root.standardizedFileURL {
+            document.load()
         }
     }
 
@@ -167,8 +183,8 @@ private final class FileEditor {
     }
 }
 
-/// One file's buffer for as long as its editor is live. Only a change of phase or dirty state redraws the tab;
-/// keystrokes and scrolling reach the editor directly.
+/// One file's buffer for as long as its editor is live. Only a change of phase, dirty state or conflict redraws the
+/// tab; keystrokes and scrolling reach the editor directly.
 @MainActor
 private final class FileDocument: ObservableObject {
     enum Event {
@@ -176,6 +192,7 @@ private final class FileDocument: ObservableObject {
         case viewStateChanged(EditorViewState)
         case loaded
         case missing
+        case discarded
     }
 
     enum Phase {
@@ -186,11 +203,19 @@ private final class FileDocument: ObservableObject {
 
     /// Files over 1 MB open without highlighting (PLAN.md, P3 budget).
     private static let highlightLimit = 1_000_000
+    private static let logger = Logger(subsystem: "resonant", category: "documents")
 
     let url: URL
     @Published private(set) var phase = Phase.loading
     @Published private(set) var isDirty = false
+    @Published private(set) var conflict: DocumentStore.Buffer.Conflict?
     private var buffer: DocumentStore.Buffer?
+    /// A draft the user kept after its file was deleted; the next save writes the file again.
+    private var isOrphaned = false
+    /// A reload while a save is on its way would see the save's own write as someone else's, so it waits for the save.
+    private var isSaving = false
+    private var reloadAfterSave = false
+    private let service: any DocumentService
     private let onEvent: (Event) -> Void
 
     var text: String {
@@ -198,10 +223,7 @@ private final class FileDocument: ObservableObject {
         set {
             guard buffer != nil else { return }
             buffer?.text = newValue
-            let isDirty = buffer?.isDirty ?? false
-            guard isDirty != self.isDirty else { return }
-            self.isDirty = isDirty
-            onEvent(.dirtyChanged(isDirty))
+            publish()
         }
     }
 
@@ -212,6 +234,7 @@ private final class FileDocument: ObservableObject {
     init(url: URL, viewState: EditorViewState, service: any DocumentService, onEvent: @escaping (Event) -> Void) {
         self.url = url
         self.viewState = viewState
+        self.service = service
         self.onEvent = onEvent
         Task { [weak self] in
             do {
@@ -229,11 +252,137 @@ private final class FileDocument: ObservableObject {
         if case .loaded = phase { true } else { false }
     }
 
+    /// Writes the draft unless the file changed on disk since it loaded, which shows the conflict bar instead.
+    func save() {
+        guard !isSaving, conflict == nil, let buffer, buffer.isDirty || isOrphaned else { return }
+        isSaving = true
+        let text = buffer.text
+        let recreate = isOrphaned
+        Task {
+            defer {
+                isSaving = false
+                if reloadAfterSave { reloadFromDisk() }
+            }
+            do {
+                let saved = if recreate {
+                    try await write(text)
+                } else {
+                    try await service.save(text, to: url, expectedVersion: buffer.base.version)
+                }
+                isOrphaned = false
+                rebase(on: saved, keepingDraft: self.buffer?.text)
+            } catch DocumentError.conflict(let current) {
+                receive(current)
+            } catch {
+                Self.logger.error("Could not save \(self.url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// Takes the file as it is on disk now: a clean buffer reloads, an unsaved one shows the conflict bar.
+    func reloadFromDisk() {
+        guard buffer != nil else { return }
+        reloadAfterSave = isSaving
+        guard !isSaving else { return }
+        Task {
+            let current: DocumentSnapshot?
+            do {
+                current = try await service.load(url)
+            } catch DocumentError.notFound {
+                current = nil
+            } catch {
+                return
+            }
+            guard !isSaving else {
+                reloadAfterSave = true
+                return
+            }
+            receive(current)
+        }
+    }
+
+    func keepDraft() {
+        switch conflict {
+        case .modified(let disk):
+            rebase(on: disk, keepingDraft: buffer?.text)
+        case .deleted:
+            isOrphaned = true
+            publish()
+        case nil:
+            break
+        }
+    }
+
+    func useDiskVersion() {
+        guard case .modified(let disk) = conflict else { return }
+        rebase(on: disk, keepingDraft: nil)
+    }
+
+    func discardDraft() {
+        onEvent(.discarded)
+    }
+
     private func didLoad(_ snapshot: DocumentSnapshot) {
         buffer = DocumentStore.Buffer(snapshot)
+        show(snapshot)
+        onEvent(.loaded)
+    }
+
+    private func receive(_ current: DocumentSnapshot?) {
+        guard var next = buffer else { return }
+        guard current != nil || next.isDirty || isOrphaned else { return onEvent(.missing) }
+        if current != nil { isOrphaned = false }
+        let base = next.base
+        next.receiveDiskChange(current)
+        buffer = next
+        if next.base != base { show(next.base) }
+        publish()
+    }
+
+    /// A nil draft takes the disk text into the editor; a draft stays in it, now based on the disk version.
+    private func rebase(on snapshot: DocumentSnapshot, keepingDraft draft: String?) {
+        var next = DocumentStore.Buffer(snapshot)
+        if let draft { next.text = draft } else { show(snapshot) }
+        buffer = next
+        publish()
+    }
+
+    /// The editor takes its text from the binding when the phase changes.
+    private func show(_ snapshot: DocumentSnapshot) {
         let highlighted = snapshot.text.utf8.count <= Self.highlightLimit ? snapshot.url.pathExtension : nil
         phase = .loaded(snapshot, highlightedExtension: highlighted)
-        onEvent(.loaded)
+    }
+
+    private func publish() {
+        let conflict = isOrphaned ? nil : buffer?.conflict
+        if conflict != self.conflict { self.conflict = conflict }
+        let isDirty = isOrphaned || (buffer?.isDirty ?? false)
+        guard isDirty != self.isDirty else { return }
+        self.isDirty = isDirty
+        onEvent(.dirtyChanged(isDirty))
+    }
+
+    /// `DocumentService` saves only over an existing file, so a kept draft of a deleted one is written here. A file
+    /// someone recreated in the meantime is a conflict, not something to overwrite.
+    private func write(_ text: String) async throws -> DocumentSnapshot {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        do {
+            try Data(text.utf8).write(to: url, options: .withoutOverwriting)
+        } catch CocoaError.fileWriteFileExists {
+            throw DocumentError.conflict(current: try? await service.load(url))
+        }
+        return try await service.load(url)
+    }
+}
+
+/// Sends ⌘S to the shown file's document. The editor is the content slot's only view while it shows, so the key
+/// saves it wherever focus sits in the window.
+private final class FileHostingView: NSHostingView<FileDocumentView> {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+              event.charactersIgnoringModifiers == "s" else { return super.performKeyEquivalent(with: event) }
+        rootView.document.save()
+        return true
     }
 }
 
@@ -250,7 +399,7 @@ private struct FileDocumentView: View {
                 DocumentMessage(text: message, chrome: theme.tokens.chrome)
             case .loaded(let snapshot, let highlightedExtension):
                 FileTabView(
-                    document: snapshot, status: document.isDirty ? .unsaved : .clean,
+                    document: snapshot, status: status,
                     onOpenExternally: { NSWorkspace.shared.open($0) },
                     editor: {
                         EditorView(text: $document.text, theme: theme.tokens.syntax, viewState: $document.viewState,
@@ -260,6 +409,14 @@ private struct FileDocumentView: View {
             }
         }
         .environment(\.chromeTheme, theme.tokens.chrome)
+    }
+
+    private var status: FileTabView<EditorView>.Status {
+        switch document.conflict {
+        case .modified: .conflict(keepDraft: document.keepDraft, useDiskVersion: document.useDiskVersion)
+        case .deleted: .deletedOnDisk(keepDraft: document.keepDraft, discardDraft: document.discardDraft)
+        case nil: document.isDirty ? .unsaved : .clean
+        }
     }
 }
 
@@ -274,6 +431,12 @@ private final class DiffDocument: ObservableObject {
     }
 
     @Published private(set) var phase = Phase.loading
+    let root: URL
+    private let path: RepoPath
+    private let staged: Bool
+    private let git: any GitService
+    private let onEmpty: () -> Void
+    private var loading: Task<Void, Never>?
 
     var isLoaded: Bool {
         if case .loaded = phase { true } else { false }
@@ -281,18 +444,38 @@ private final class DiffDocument: ObservableObject {
 
     /// `onEmpty` runs when the worktree or the diff is gone, unless the tab was hidden before the load finished.
     init(path: RepoPath, staged: Bool, root: URL, git: any GitService, onEmpty: @escaping () -> Void) {
-        Task { [weak self] in
+        self.path = path
+        self.staged = staged
+        self.root = root
+        self.git = git
+        self.onEmpty = onEmpty
+        load()
+    }
+
+    /// Reads the diff from git again; the last one stays on screen until the new one arrives.
+    func load() {
+        loading?.cancel()
+        loading = Task { [weak self, path, staged, root, git, onEmpty] in
             do {
-                guard let worktree = try await git.worktree(containing: root),
-                      let diff = try await git.diff(for: path, in: worktree, staged: staged) else {
+                var diff: GitDiff?
+                if let worktree = try await git.worktree(containing: root) {
+                    diff = try await git.diff(for: path, in: worktree, staged: staged)
+                }
+                guard !Task.isCancelled else { return }
+                guard let diff else {
                     if self != nil { onEmpty() }
                     return
                 }
                 self?.phase = .loaded(diff, staged: staged)
             } catch {
+                guard !Task.isCancelled else { return }
                 self?.phase = .failed(error.localizedDescription)
             }
         }
+    }
+
+    func cancel() {
+        loading?.cancel()
     }
 }
 
@@ -331,7 +514,8 @@ private struct DocumentMessage: View {
 
 extension DocumentHost {
     /// Harness-only actions. `documents` reports the live editors; `document-open` opens `file:<path>`,
-    /// `diff:<path>` or `staged:<path>` pinned in the selected project; `document-type` types into the shown editor.
+    /// `diff:<path>` or `staged:<path>` pinned in the selected project; `document-type` types into the shown editor;
+    /// `document-save` hands the window ⌘S as the key path does.
     func debugPerform(action: String, target: String) -> JSONRPC.Value? {
         switch action {
         case "documents":
@@ -358,15 +542,24 @@ extension DocumentHost {
                   let editor = mounted.view.firstDescendant(NSTextView.self) else { return .bool(false) }
             editor.insertText("// edited\n", replacementRange: editor.selectedRange())
             return .bool(true)
+        case "document-save":
+            guard let window = mounted?.view.window, let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: "s", charactersIgnoringModifiers: "s",
+                isARepeat: false, keyCode: 1
+            ) else { return .bool(false) }
+            return .bool(window.performKeyEquivalent(with: event))
         default:
             return nil
         }
     }
 
     private func debugValue(_ mounted: Mounted) -> JSONRPC.Value {
-        let (kind, loaded) = switch mounted.body {
-        case .file(let document): ("file", document.isLoaded)
-        case .diff(let document): ("diff", document.isLoaded)
+        let (kind, loaded, conflict): (String, Bool, String?) = switch mounted.body {
+        case .file(let document): ("file", document.isLoaded, document.conflict.map {
+            if case .deleted = $0 { "deleted" } else { "modified" }
+        })
+        case .diff(let document): ("diff", document.isLoaded, nil)
         }
         let responder = mounted.view.window?.firstResponder as? NSView
         return .object([
@@ -376,6 +569,7 @@ extension DocumentHost {
             "text": .string(mounted.view.firstDescendant(NSTextView.self)?.string ?? ""),
             // A file tab counts as focused only once its text view holds focus.
             "focused": .bool((responder?.isDescendant(of: mounted.view) ?? false) && (kind != "file" || responder is NSTextView)),
+            "conflict": conflict.map(JSONRPC.Value.string) ?? .null,
         ])
     }
 }
