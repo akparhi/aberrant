@@ -29,7 +29,7 @@ private struct PrChipGallery: View {
     private func row(_ title: String, requests: [PullRequest]) -> some View {
         GridRow {
             Text(title)
-                .font(.system(size: 12))
+                .textStyle(.body)
                 .foregroundStyle(chrome.foreground.swiftUIColor)
             PRChipView(requests: requests, onSelect: { _ in })
         }

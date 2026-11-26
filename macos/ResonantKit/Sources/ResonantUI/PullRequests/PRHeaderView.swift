@@ -20,7 +20,7 @@ public struct PRHeaderView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
-                stateChip
+                PRNumberLabel(state: request.summary.state, number: request.summary.ref.number)
                 stateBadge
                 Spacer(minLength: 4)
                 action("Open on GitHub", symbol: "arrow.up.right.square.fill", perform: onOpenOnGitHub)
@@ -32,6 +32,7 @@ public struct PRHeaderView: View {
             Text(verbatim: request.summary.title)
                 .textStyle(.prTitle)
                 .padding(.vertical, 1)
+                .contentShape(Rectangle())
                 .foregroundStyle(chrome.strongForeground.swiftUIColor)
                 .lineLimit(2)
                 .help(request.summary.title)
@@ -48,36 +49,22 @@ public struct PRHeaderView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var state: (icon: String, tint: ThemeColor) {
+    private var stateTint: ThemeColor {
         switch request.summary.state {
-        case .open: ("git-pull-request", chrome.success)
-        case .draft: ("git-pull-request-draft", chrome.mutedForeground)
-        case .merged: ("git-merge", chrome.merged)
-        case .closed: ("git-pull-request-closed", chrome.danger)
-        }
-    }
-
-    private var stateChip: some View {
-        HStack(spacing: 2) {
-            IconLoader.image(named: "PullRequest/\(state.icon)")?
-                .resizable()
-                .frame(width: 12, height: 12)
-                .foregroundStyle(state.tint.swiftUIColor)
-                .accessibilityHidden(true)
-            Text("#\(request.summary.ref.number.formatted(.number.grouping(.never)))")
-                .textStyle(.prNumber)
-                .monospacedDigit()
-                .foregroundStyle(chrome.foreground.swiftUIColor)
+        case .open: chrome.success
+        case .draft: chrome.mutedForeground
+        case .merged: chrome.merged
+        case .closed: chrome.danger
         }
     }
 
     private var stateBadge: some View {
         Text(request.summary.state.rawValue.capitalized)
             .textStyle(.countBadge)
-            .foregroundStyle(state.tint.swiftUIColor)
+            .foregroundStyle(stateTint.swiftUIColor)
             .padding(.horizontal, 6)
             .frame(height: 16)
-            .background(state.tint.swiftUIColor.opacity(0.12), in: .rect(cornerRadius: 4))
+            .background(stateTint.swiftUIColor.opacity(0.12), in: .rect(cornerRadius: 4))
     }
 
     private var branches: some View {
@@ -99,6 +86,7 @@ public struct PRHeaderView: View {
         .lineLimit(1)
         .frame(height: 15)
         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(head) into \(base)")
         .help("\(head) → \(base)")

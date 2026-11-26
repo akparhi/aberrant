@@ -44,7 +44,7 @@ extension GalleryScene {
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.system(size: 12))
+                .textStyle(.body)
                 .foregroundStyle(theme.chrome.faintForeground.swiftUIColor)
                 .frame(height: 15)
             content()

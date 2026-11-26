@@ -23,16 +23,9 @@ public struct ChangesPRHeaderView: View {
         VStack(alignment: .leading, spacing: 4) {
             Button(action: onSelect) {
                 HStack(spacing: 0) {
-                    HStack(spacing: 2) {
-                        PRStateIcon(state: summary.state, size: 12)
-                        Text(verbatim: "#\(summary.ref.number)")
-                            .font(.system(size: 10, weight: .semibold))
-                            .tracking(0.1)
-                            .monospacedDigit()
-                            .fixedSize()
-                    }
+                    PRNumberLabel(state: summary.state, number: summary.ref.number)
                     Text(summary.title)
-                        .font(.system(size: 12, weight: .medium))
+                        .textStyle(.control)
                         .foregroundStyle(chrome.strongForeground.swiftUIColor)
                         .lineLimit(1)
                         .padding(.leading, 6)
@@ -57,7 +50,7 @@ public struct ChangesPRHeaderView: View {
                 Spacer(minLength: 6)
                 Button(action: onOpenOnGitHub) {
                     HStack(spacing: 4) {
-                        Text("Open on GitHub").font(.system(size: 11, weight: .medium))
+                        Text("Open on GitHub").textStyle(.detailMedium)
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 9, weight: .bold))
                             .frame(width: 12, height: 12)
@@ -79,7 +72,7 @@ public struct ChangesPRHeaderView: View {
         let counts = Dictionary(grouping: request.checks, by: \.state).mapValues(\.count)
         let shown: [PullRequestCheck.State] = [.failed, .passed, .pending, .skipped].filter { counts[$0] != nil }
         if shown.isEmpty {
-            Text("No checks").font(.system(size: 11)).foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            Text("No checks").textStyle(.detail).foregroundStyle(chrome.mutedForeground.swiftUIColor)
         } else {
             HStack(spacing: 6) {
                 ForEach(shown, id: \.self) { state in
@@ -90,7 +83,7 @@ public struct ChangesPRHeaderView: View {
                             .frame(width: 10, height: 10)
                             .foregroundStyle(glyph.tint.swiftUIColor)
                         Text(verbatim: "\(counts[state] ?? 0) \(glyph.label)")
-                            .font(.system(size: 11))
+                            .textStyle(.detail)
                             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                     }
                 }
