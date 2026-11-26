@@ -1,8 +1,12 @@
 {
-  "macos/Sources/App/AppDelegate.swift": 12,
-  "macos/Sources/Ghostty/Ghostty.Config.swift": 6,
-  "macos/Ghostty.xcodeproj/project.pbxproj": 50,
+  "macos/Sources/App/AppDelegate.swift": 20,
+  "macos/Sources/Ghostty/Ghostty.Config.swift": 8,
+  "macos/Ghostty.xcodeproj/project.pbxproj": 80,
+  "macos/Ghostty.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved": "generated",
   "macos/Ghostty-Info.plist": 2,
   "AGENTS.md": 10,
-  "src/build/GhosttyXcodebuild.zig": 2
+  "src/build/GhosttyXcodebuild.zig": {
+    "budget": 2,
+    "note": "removed by P0-05b"
+  }
 }
