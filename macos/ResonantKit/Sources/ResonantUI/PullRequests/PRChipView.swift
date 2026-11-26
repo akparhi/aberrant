@@ -19,39 +19,40 @@ public struct PRChipView: View {
             Button {
                 onSelect(presentation.summary.ref)
             } label: {
-                HStack(spacing: 4) {
-                    PRStateIcon(state: presentation.summary.state)
-                    Text("#\(presentation.summary.ref.number)")
-                        .foregroundStyle(chrome.foreground.swiftUIColor)
-                    switch presentation.checks {
-                    case .failing:
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(chrome.danger.swiftUIColor)
-                    case .pending:
-                        Image(systemName: "clock.fill")
-                            .foregroundStyle(chrome.attention.swiftUIColor)
-                    case .passing:
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(chrome.success.swiftUIColor)
-                    case .none:
-                        EmptyView()
-                    }
+                HStack(spacing: 2) {
+                    PRNumberLabel(state: presentation.summary.state, number: presentation.summary.ref.number)
+                    checksGlyph(presentation.checks)
                     if presentation.linkedCount > 1 {
                         Text("· \(presentation.linkedCount)")
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.1)
                             .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                            .fixedSize()
                     }
                 }
-                .font(.system(size: 11, weight: .medium).monospacedDigit())
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 6)
-                .frame(minHeight: 24)
-                .background(chrome.raised.swiftUIColor, in: Capsule())
-                .contentShape(Capsule())
+                .padding(.trailing, 1)
+                .frame(height: 16)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(presentation.description)
             .help(presentation.description)
+        }
+    }
+
+    @ViewBuilder
+    private func checksGlyph(_ checks: PRChipPresentation.Checks) -> some View {
+        let glyph: (String, ThemeColor)? = switch checks {
+        case .failing: ("xmark.circle.fill", chrome.danger)
+        case .pending: ("circle.lefthalf.filled", chrome.attention)
+        case .passing: ("checkmark.circle.fill", chrome.success)
+        case .none: nil
+        }
+        if let (name, tint) = glyph {
+            Image(systemName: name)
+                .resizable()
+                .frame(width: 10, height: 10)
+                .foregroundStyle(tint.swiftUIColor)
         }
     }
 }
