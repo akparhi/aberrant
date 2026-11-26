@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { repoRoot } from "../scripts/env";
 import { withInstance } from "../scripts/harness";
 import {
-  Agent, agentRun, buildFakeAgents, configure, findTab, pass, projectStatus, tabEnv, tabStatus, underUiLock, workspace,
-  type Ran, type Snapshot,
+  Agent, agentRun, buildFakeAgents, configure, findTab, mcpSession, pass, projectStatus, tabEnv, tabStatus, underUiLock,
+  workspace, type mcpExchange, type Ran, type Snapshot,
 } from "./p2-accept-fixture";
+
+type Exchange = Awaited<ReturnType<typeof mcpExchange>>;
 
 const project = "accept";
 const cli = join(repoRoot, "macos/build/Debug/Ghostty.app/Contents/MacOS/resonant");
@@ -125,6 +127,18 @@ async function main() {
       assert.equal(status(snapshot, tabs.codex), "idle");
       pass("4 codex replay", "SessionStart hook attaches codex; its agent-turn-complete notify marks the hidden tab unread " +
         "and idle; a notify for another thread does nothing");
+
+      const setStatus = await agents.codex.send<Exchange>({ mcp: "resonant", messages: mcpSession(
+        { name: "set_status", arguments: { status: "working", detail: "running tests" } },
+      ) });
+      const reply = setStatus.frames.find(frame => frame.id === 3);
+      assert.ok(reply?.result?.content, `set_status succeeds: ${JSON.stringify(setStatus)}`);
+      await ws.until("set_status gives the hooked Codex tab working", snapshot =>
+        status(snapshot, tabs.codex) === "working" && agentsOf(snapshot, tabs.codex)[0]?.activity.status === "working");
+      ok(await agents.codex.send({ notify: codex.notify }), "Codex notify after set_status");
+      await ws.until("the next notify gives idle", snapshot => status(snapshot, tabs.codex) === "idle");
+      pass("4b codex set_status", "with the Codex hook attached, set_status working through its bridge sets the tab " +
+        "working, and its next notify sets it idle: the latest report wins");
 
       await ws.selectTab(tabs.two);
       const first = claudeSession("7fe529de-397e-451b-ab7e-93a316819411", projectDir);
