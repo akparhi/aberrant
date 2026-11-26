@@ -46,6 +46,8 @@ struct PRNumberLabel: View {
                 .foregroundStyle(numberColor.swiftUIColor)
                 .fixedSize()
         }
+        // The mock's chip component is 1 pt wider than its icon, gap and number (#1287: 45, #418: 39).
+        .padding(.trailing, 1)
     }
 
     private var numberColor: ThemeColor {

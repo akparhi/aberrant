@@ -15,12 +15,12 @@ private struct PRBannerGallery: View {
             ForEach([true, false], id: \.self) { hasNewCommits in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(hasNewCommits ? "Head moved" : "Head unchanged")
-                        .font(.system(size: 12))
+                        .textStyle(.body)
                         .foregroundStyle(chrome.faintForeground.swiftUIColor)
                         .padding(.horizontal, 12)
                     PRHeadBanner(hasNewCommits: hasNewCommits, onReload: {})
                     Text("Pull request summary")
-                        .font(.system(size: 12))
+                        .textStyle(.body)
                         .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                         .padding(.horizontal, 12)
                 }

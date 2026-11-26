@@ -102,6 +102,8 @@ public struct PRConversationView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Gives the accessibility element the full row width instead of its text bounds.
+        .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
     }
 

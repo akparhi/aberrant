@@ -36,6 +36,8 @@ public struct PRChecksView: View {
                         .fixedSize()
                 }
                 .frame(height: 24)
+                // The accessibility frame follows the content shape; without it the row reports only its text bounds.
+                .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
             }
         }
