@@ -208,6 +208,32 @@ final class TabActionMatrixTests: XCTestCase {
         XCTAssertEqual(fixture.taken(.presentTerminal), 1)
     }
 
+    func testChangeTabTitleRenamesTheSelectedWorkspaceTab() throws {
+        let fixture = try makeFixture()
+        fixture.openTerminal()
+        let document = TabID(rawValue: UUID())
+        fixture.workspace.send(.newTab(DebugWorkspace.project, .file(RepoPath(rawValue: "README.md")), id: document))
+        func title() -> String? {
+            fixture.workspace.state.tabs[DebugWorkspace.project]?.first { $0.id == document }?.titleOverride
+        }
+
+        fixture.controller.changeTabTitle(self)
+        XCTAssertTrue(spin { fixture.controller.window?.attachedSheet != nil }, "the title sheet appears")
+        let window = try XCTUnwrap(fixture.controller.window)
+        let sheet = try XCTUnwrap(window.attachedSheet)
+        let field = try XCTUnwrap(Self.textField(in: try XCTUnwrap(sheet.contentView)))
+        field.stringValue = "Notes"
+        window.endSheet(sheet, returnCode: .alertFirstButtonReturn)
+
+        XCTAssertTrue(spin { title() == "Notes" })
+        XCTAssertNil(fixture.controller.titleOverride, "the window title is untouched")
+    }
+
+    private static func textField(in view: NSView) -> NSTextField? {
+        if let field = view as? NSTextField, field.isEditable { return field }
+        return view.subviews.lazy.compactMap { textField(in: $0) }.first
+    }
+
     func testCloseWindowAsksTheWindowsCloseGate() throws {
         let fixture = try makeFixture()
         let tab = fixture.openTerminal()

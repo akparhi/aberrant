@@ -60,6 +60,27 @@ final class TabActionRouter: NSObject {
         workspace.send(.closeTab(tab, discardEdits: false))
     }
 
+    /// Renames the selected workspace tab. Upstream's Change Tab Title, from the menu or either keybind target, ends
+    /// here instead of in the window's title override.
+    func promptTabTitle() {
+        let state = workspace.state()
+        guard let window = controller.window, let project = state.selectedProject, let id = state.selectedTab[project],
+              let tab = state.tabs[project]?.first(where: { $0.id == id }) else { return }
+        let alert = NSAlert()
+        alert.messageText = "Change Tab Title"
+        alert.informativeText = "Leave blank to restore the default."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 250, height: 24))
+        field.stringValue = tab.titleOverride ?? ""
+        alert.accessoryView = field
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            self?.workspace.send(.renameTab(id, field.stringValue.isEmpty ? nil : field.stringValue))
+        }
+    }
+
     private var host: SessionHost { controller.host }
 
     @objc private func route(_ notification: Notification) {

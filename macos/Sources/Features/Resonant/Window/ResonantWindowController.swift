@@ -93,6 +93,10 @@ final class ResonantWindowController: BaseTerminalController {
         if let tab, newTree.isEmpty { router.treeEmptied(tab) }
     }
 
+    override func promptTabTitle() {
+        router.promptTabTitle()
+    }
+
     @discardableResult
     override func newSplit(
         at oldView: Ghostty.SurfaceView,
