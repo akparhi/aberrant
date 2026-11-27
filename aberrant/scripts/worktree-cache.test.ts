@@ -11,7 +11,7 @@ test("shared GhosttyKit uses committed bytes and dirty checkouts stay local", as
   const repo = join(scratch, "repo");
   const scripts = join(repo, "aberrant/scripts");
   const cli = join(scripts, "worktree.ts");
-  const worktree = (id: string) => join(scratch, "resonant-wt", id);
+  const worktree = (id: string) => join(scratch, "aberrant-wt", id);
   const artifact = (id: string) => join(worktree(id), "macos/GhosttyKit.xcframework/bytes");
   const clean = "committed Zig input";
   const edited = "edited Zig input";

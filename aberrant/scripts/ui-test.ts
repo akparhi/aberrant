@@ -99,7 +99,7 @@ async function main(args: string[]) {
   if (status !== 0) throw new Error(`Build for testing failed (${status})`);
 
   const code = await run([
-    "/usr/bin/lockf", "-k", `/tmp/resonant-ui-${process.getuid?.()}.lock`, process.execPath, import.meta.path, "--run-locked",
+    "/usr/bin/lockf", "-k", `/tmp/aberrant-ui-${process.getuid?.()}.lock`, process.execPath, import.meta.path, "--run-locked",
     ...project, "-parallel-testing-enabled", "NO", "-test-timeouts-enabled", "YES",
     "-maximum-test-execution-time-allowance", "60", `-only-testing:GhosttyUITests/${suite}Tests`,
     "-resultBundlePath", result, "test-without-building",
