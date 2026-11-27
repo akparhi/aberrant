@@ -1,0 +1,60 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "AberrantKit",
+    platforms: [.macOS(.v13)],
+    products: [
+        .library(name: "AberrantCore", targets: ["AberrantCore", "AberrantUI", "AberrantEditor", "AberrantMarkdown"]),
+        .executable(name: "aberrant", targets: ["aberrant"]),
+        .executable(name: "aberrant-gallery", targets: ["aberrant-gallery"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/tree-sitter/swift-tree-sitter", exact: "0.10.0"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter", exact: "0.25.10"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter-bash", exact: "0.25.1"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter-go", exact: "0.25.0"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter-javascript", exact: "0.23.1"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter-json", exact: "0.24.8"),
+        .package(url: "https://github.com/tree-sitter-grammars/tree-sitter-markdown", exact: "0.5.4"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter-python", exact: "0.23.6"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter-rust", exact: "0.24.2"),
+        .package(url: "https://github.com/alex-pinkus/tree-sitter-swift", revision: "82bb3a533e0801fd2bbaa11dc49676e10bf41948"),
+        .package(url: "https://github.com/tree-sitter/tree-sitter-typescript", exact: "0.23.2"),
+        .package(url: "https://github.com/tree-sitter-grammars/tree-sitter-yaml", exact: "0.7.0"),
+        .package(url: "https://github.com/tree-sitter-grammars/tree-sitter-zig", exact: "1.1.2"),
+        .package(url: "https://github.com/gonzalezreal/swift-markdown-ui", exact: "2.4.1"),
+    ],
+    targets: [
+        .target(name: "AberrantCore"),
+        .target(name: "AberrantUI", dependencies: ["AberrantCore", "AberrantEditor", "AberrantMarkdown"], resources: [.process("Gallery/Resources"), .copy("Resources/Fonts")]),
+        .target(name: "AberrantEditor", dependencies: [
+            "AberrantCore",
+            .product(name: "SwiftTreeSitter", package: "swift-tree-sitter"),
+            .product(name: "TreeSitter", package: "tree-sitter"),
+            .product(name: "TreeSitterBash", package: "tree-sitter-bash"),
+            .product(name: "TreeSitterGo", package: "tree-sitter-go"),
+            .product(name: "TreeSitterJavaScript", package: "tree-sitter-javascript"),
+            .product(name: "TreeSitterJSON", package: "tree-sitter-json"),
+            .product(name: "TreeSitterMarkdown", package: "tree-sitter-markdown"),
+            .product(name: "TreeSitterPython", package: "tree-sitter-python"),
+            .product(name: "TreeSitterRust", package: "tree-sitter-rust"),
+            .product(name: "TreeSitterSwift", package: "tree-sitter-swift"),
+            .product(name: "TreeSitterTypeScript", package: "tree-sitter-typescript"),
+            .product(name: "TreeSitterYAML", package: "tree-sitter-yaml"),
+            .product(name: "TreeSitterZig", package: "tree-sitter-zig"),
+        ]),
+        .target(name: "AberrantMarkdown", dependencies: [
+            "AberrantCore",
+            .product(name: "MarkdownUI", package: "swift-markdown-ui"),
+        ]),
+        .executableTarget(name: "aberrant", dependencies: ["AberrantCore"]),
+        .executableTarget(name: "aberrant-gallery", dependencies: ["AberrantCore", "AberrantUI"]),
+        .testTarget(name: "AberrantCoreTests", dependencies: ["AberrantCore"]),
+        .testTarget(name: "AberrantUITests", dependencies: ["AberrantUI"]),
+        .testTarget(name: "AberrantEditorTests", dependencies: ["AberrantEditor"]),
+        .testTarget(name: "AberrantMarkdownTests", dependencies: ["AberrantMarkdown"]),
+        .testTarget(name: "aberrantTests", dependencies: ["aberrant"]),
+        .testTarget(name: "AberrantGalleryTests", dependencies: ["aberrant-gallery"]),
+    ]
+)

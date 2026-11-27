@@ -1,0 +1,119 @@
+import Foundation
+
+public struct HelperCommand: Equatable, Sendable {
+    public let executable: URL
+    public let arguments: [String]
+
+    public init(executable: URL, arguments: [String]) {
+        self.executable = executable
+        self.arguments = arguments
+    }
+}
+
+/// Process control for the computer-use helper. The app wires it to LaunchServices; tests stub it.
+public protocol ComputerUseLaunching: Sendable {
+    /// Runs a helper tool to completion and throws when it fails.
+    func run(_ command: HelperCommand) async throws
+    /// Starts the daemon and returns once it accepts connections on its socket.
+    func start(_ command: HelperCommand) async throws
+    func stop() async
+    var isRunning: Bool { get async }
+    /// Counts the helper's `mcp` proxies attached to `socket`.
+    func proxyCount(socket: URL) async -> Int
+}
+
+/// The only owner of the computer-use daemon. It starts the daemon on `ensure` and stops it once
+/// the lifecycle policy's idle time passes with no proxy attached.
+public actor ComputerUseRuntime: ComputerUseService {
+    public static let cursorThemeID = "dev.aberrant.cursor.aberrant"
+    /// `aberrant cua mcp` execs into the proxy, so the proxy processes, not the control calls, show who is attached.
+    private static let proxyPollInterval: Duration = .seconds(10)
+
+    private let paths: CuaPaths
+    private let launcher: any ComputerUseLaunching
+    private let now: @Sendable () -> ContinuousClock.Instant
+    private let sleep: @Sendable (ContinuousClock.Instant) async throws -> Void
+    /// The policy's one client, standing for "at least one proxy is attached or about to be".
+    private let proxies = UUID()
+    private var policy = HelperLifecyclePolicy()
+    private var starting: Task<Void, any Error>?
+    private var stopping: Task<Void, Never>?
+    private var watcher: Task<Void, Never>?
+
+    public init(
+        paths: CuaPaths = CuaPaths(),
+        launcher: any ComputerUseLaunching,
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
+        sleep: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = {
+            try await Task.sleep(until: $0, clock: .continuous)
+        }
+    ) {
+        self.paths = paths
+        self.launcher = launcher
+        self.now = now
+        self.sleep = sleep
+    }
+
+    /// Returns where a proxy connects once a daemon is serving the socket, starting one if needed.
+    public func ensure() async throws -> CuaPaths {
+        let firstClient = policy.connect(proxies) == .start
+        if starting == nil {
+            let needsDaemon = firstClient ? true : !(await launcher.isRunning)
+            if needsDaemon, starting == nil { starting = Task { try await launch() } }
+        }
+        if let task = starting {
+            do {
+                try await task.value
+            } catch {
+                if starting == task {
+                    starting = nil
+                    policy = HelperLifecyclePolicy()
+                    watcher?.cancel()
+                    watcher = nil
+                }
+                throw error
+            }
+            if starting == task { starting = nil }
+        }
+        if watcher == nil { watcher = Task { await watchProxies() } }
+        return paths
+    }
+
+    public func status() async -> ComputerUseStatus {
+        ComputerUseStatus(running: await launcher.isRunning, paths: paths)
+    }
+
+    private func launch() async throws {
+        await stopping?.value
+        let contents = paths.helperBundle.appendingPathComponent("Contents")
+        let theme = contents.appendingPathComponent("Resources/aberrant.cua-theme")
+        try await launcher.run(HelperCommand(
+            executable: contents.appendingPathComponent("MacOS/cua-cursor-theme"),
+            arguments: ["install", theme.path]
+        ))
+        try await launcher.start(HelperCommand(
+            executable: paths.executable,
+            arguments: ["serve", "--socket", paths.socket.path, "--cursor-theme", Self.cursorThemeID]
+        ))
+    }
+
+    private func watchProxies() async {
+        while !Task.isCancelled {
+            try? await sleep(now().advanced(by: Self.proxyPollInterval))
+            guard !Task.isCancelled else { return }
+            if await launcher.proxyCount(socket: paths.socket) > 0 {
+                _ = policy.connect(proxies)
+            } else {
+                policy.disconnect(proxies, at: now())
+            }
+            _ = try? await starting?.value
+            guard policy.stopIfIdle(at: now()) == .stop else { continue }
+            watcher = nil
+            let task = Task { await launcher.stop() }
+            stopping = task
+            await task.value
+            if stopping == task { stopping = nil }
+            return
+        }
+    }
+}
