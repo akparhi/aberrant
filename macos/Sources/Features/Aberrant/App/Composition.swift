@@ -219,6 +219,8 @@ final class Composition: ObservableObject {
             themeSwitcher.apply(theme)
         case .persist:
             restore.save(store.state)
+        case .forgetProject(let folder):
+            removeProject(at: folder)
         case .confirmDiscardEdits, .notify, .setStaged:
             break
         }

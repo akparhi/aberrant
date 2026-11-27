@@ -2,12 +2,16 @@ import AberrantCore
 import SwiftUI
 
 public struct SidebarRailView: View {
+    /// Collapsed width: 40 pt items with 6 pt sides.
+    static let width: CGFloat = 52
+
     private let projects: [Project]
     private let selectedProject: ProjectID?
     private let details: [ProjectID: ProjectRowView.Details]
     private let onSelect: (ProjectID) -> Void
     private let onAddProject: () -> Void
     private let addingProject: Bool
+    private let onRemoveProject: (ProjectID) -> Void
     @Environment(\.chromeTheme) private var chrome
     @State private var hovered: ProjectID?
 
@@ -21,7 +25,8 @@ public struct SidebarRailView: View {
 
     public init(
         projects: [Project], selectedProject: ProjectID?, details: [ProjectID: ProjectRowView.Details],
-        onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void, addingProject: Bool = false
+        onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void, addingProject: Bool = false,
+        onRemoveProject: @escaping (ProjectID) -> Void = { _ in }
     ) {
         self.projects = projects
         self.selectedProject = selectedProject
@@ -29,6 +34,7 @@ public struct SidebarRailView: View {
         self.onSelect = onSelect
         self.onAddProject = onAddProject
         self.addingProject = addingProject
+        self.onRemoveProject = onRemoveProject
     }
 
     public var body: some View {
@@ -50,7 +56,7 @@ public struct SidebarRailView: View {
             .padding(.vertical, 10)
         }
         .scrollIndicators(.hidden)
-        .frame(width: 72)
+        .frame(width: Self.width)
         .background(chrome.surface.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.sidebar)
     }
@@ -89,6 +95,7 @@ public struct SidebarRailView: View {
             // Entering the next item can arrive before leaving this one.
             if inside { hovered = project.id } else if hovered == project.id { hovered = nil }
         }
+        .removeProjectMenu(tabCount: detail?.tabCount ?? 0) { onRemoveProject(project.id) }
         .frame(maxWidth: .infinity)
         .overlay(alignment: .leading) {
             if selected {

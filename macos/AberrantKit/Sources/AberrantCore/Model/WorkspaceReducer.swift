@@ -1,6 +1,6 @@
 public func reduce(_ state: inout WorkspaceState, _ command: WorkspaceCommand) -> [Effect] {
     switch command {
-    case .configReloaded, .selectProject, .toggleSidebar, .setTheme, .cycleTheme:
+    case .configReloaded, .selectProject, .removeProject, .toggleSidebar, .setTheme, .cycleTheme:
         reduceProjects(&state, command)
     case .newTab, .selectTab, .closeTab, .closeOtherTabs, .closeTabsToRight, .moveTab, .renameTab:
         reduceTabs(&state, command)

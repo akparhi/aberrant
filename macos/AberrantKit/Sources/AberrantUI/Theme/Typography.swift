@@ -139,6 +139,8 @@ public extension TextStyle {
     static let tab = TextStyle(.inter, 15, .regular)
     /// Inter 15/500. Active tab title, PR row title.
     static let tabActive = TextStyle(.inter, 15, .medium)
+    /// Inter 15/500. The sidebar's "Add project" row.
+    static let addProjectRow = TextStyle(.inter, 15, .medium)
     /// Inter 15/600. Tooltip title.
     static let tooltipTitle = TextStyle(.inter, 15, .semibold)
     /// Inter 16/400. Palette query and placeholder, empty-state path.

@@ -153,6 +153,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
 
     private var titleRow: some View {
         HStack(spacing: 8) {
+            if state.sidebarCollapsed { expandSidebarButton }
             tabStrip
                 .layoutPriority(2)
             Spacer(minLength: 0)
@@ -161,6 +162,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
         }
+        .padding(.leading, state.sidebarCollapsed ? 20 : 0)
         .padding(.trailing, 10)
         .frame(height: titleRowHeight)
         .background(chrome.surface.swiftUIColor)
@@ -189,12 +191,13 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         if state.sidebarCollapsed {
             SidebarRailView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                             onSelect: { dispatch(.selectProject($0)) }, onAddProject: toggleAddProject,
-                            addingProject: addingProject)
-                .frame(width: 72)
+                            addingProject: addingProject, onRemoveProject: { dispatch(.removeProject($0)) })
+                .frame(width: SidebarRailView.width)
         } else {
             SidebarView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                         onSelect: { dispatch(.selectProject($0)) }, onAddProject: toggleAddProject,
-                        addingProject: addingProject, onSelectPullRequest: showPullRequest)
+                        addingProject: addingProject, onSelectPullRequest: showPullRequest,
+                        onRemoveProject: { dispatch(.removeProject($0)) })
                 .frame(width: SidebarView.width, alignment: .leading)
         }
     }
@@ -212,6 +215,20 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         .help("Toggle Sidebar")
         .padding(.top, 11)
         .padding(.trailing, 14)
+    }
+
+    /// The collapsed rail is too narrow for the toggle, so the tab strip leads with it.
+    private var expandSidebarButton: some View {
+        Button { dispatch(.toggleSidebar) } label: {
+            Image(systemName: "rectangle.lefthalf.filled")
+                .font(.system(size: 13))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+        .accessibilityLabel("Expand Sidebar")
+        .help("Expand Sidebar")
     }
 
     private var projectDetails: [ProjectID: ProjectRowView.Details] {

@@ -238,7 +238,7 @@ final class DebugWorkspace {
                 host.hide(id)
             case .discard(let id):
                 host.discard(id)
-            case .confirmDiscardEdits, .applyTheme, .notify, .persist, .setStaged:
+            case .confirmDiscardEdits, .applyTheme, .notify, .persist, .setStaged, .forgetProject:
                 break
             }
         }

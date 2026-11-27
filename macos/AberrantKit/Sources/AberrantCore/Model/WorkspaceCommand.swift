@@ -26,6 +26,8 @@ public enum WorkspaceCommand: Sendable {
     case selectPullRequest(ProjectID, PullRequestRef?)
     /// Stages the changes, or unstages them when `staged` is false. Paths are relative to the project's worktree.
     case setStaged(ProjectID, [GitChange], staged: Bool)
+    /// Drops a project with no tabs from the workspace and its projects file; refused while it has tabs.
+    case removeProject(ProjectID)
     case toggleSidebar
     case setTheme(ThemePair)
     case cycleTheme
