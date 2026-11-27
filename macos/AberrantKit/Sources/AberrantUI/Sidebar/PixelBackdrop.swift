@@ -1,4 +1,5 @@
 import AberrantCore
+import AppKit
 import Foundation
 import SwiftUI
 
@@ -12,8 +13,11 @@ struct PixelBackdrop: View {
 
     @Environment(\.chromeTheme) private var chrome
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.controlActiveState) private var controlActiveState
+    @State private var windowIsKey = false
     @State private var sky = Self.art?.comets.map { CometSky(rules: $0) }
+    @State private var drift = Self.art?.drift.map { DriftSky(drift: $0) }
+    @State private var flies = Self.art?.fireflies.map { FireflySky(flies: $0) }
+    @State private var ships = Self.art.map { ShipSky(squadrons: $0.squadrons) }
 
     var body: some View {
         Group {
@@ -22,14 +26,21 @@ struct PixelBackdrop: View {
         .frame(width: SidebarView.width, height: Self.height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .background(WindowKeyReader(isKey: $windowIsKey))
     }
 
     private func scene(_ art: Art) -> some View {
         let palette = art.palette.map { $0.color(in: chrome).swiftUIColor }
-        let animating = !reduceMotion && controlActiveState == .key
-        return TimelineView(SkySchedule(stars: art.stars, comets: animating ? sky : nil, paused: !animating)) { timeline in
+        let animating = !reduceMotion && windowIsKey
+        let schedule = SkySchedule(stars: art.stars, comets: sky, drift: drift, flies: flies, ships: ships, cabin: art.cabin,
+                                   paused: !animating)
+        return TimelineView(schedule) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let comets = animating ? sky?.comets(at: time) ?? [] : []
+            let wisps = art.drift.map { $0.dots(shift: (animating ? drift?.shift(at: time) : drift?.shift) ?? 0) } ?? []
+            let shipDots = animating ? ships?.dots(at: time) ?? [] : []
+            let cabin = art.cabin?.dots(at: animating ? time : nil) ?? []
+            let fireflies = animating ? flies?.dots(at: time) ?? [] : []
             Canvas { context, _ in
                 let crisp = FillStyle(antialiased: false)
                 func fill(_ x: Int, _ y: Int, _ index: Int) {
@@ -43,16 +54,19 @@ struct PixelBackdrop: View {
                         fill(pixel.x, pixel.y, pixel.dim ? art.starDim : art.starBright)
                     }
                 }
-                guard let inks = art.cometInks else { return }
-                for pixel in comets.flatMap({ $0.pixels(at: time) }) {
-                    let (x, y) = (pixel.point.x, pixel.point.y)
-                    guard inks.hidden.indices.contains(y), inks.hidden[y].indices.contains(x), !inks.hidden[y][x]
-                    else { continue }
-                    switch pixel.ink {
-                    case .head: fill(x, y, inks.head)
-                    case .tail(let step): fill(x, y, inks.tail[step])
+                for dot in wisps + shipDots { fill(dot.x, dot.y, dot.ink) }
+                if let inks = art.cometInks {
+                    for pixel in comets.flatMap({ $0.pixels(at: time) }) {
+                        let (x, y) = (pixel.point.x, pixel.point.y)
+                        guard inks.hidden.indices.contains(y), inks.hidden[y].indices.contains(x), !inks.hidden[y][x]
+                        else { continue }
+                        switch pixel.ink {
+                        case .head: fill(x, y, inks.head)
+                        case .tail(let step): fill(x, y, inks.tail[step])
+                        }
                     }
                 }
+                for dot in cabin + fireflies { fill(dot.x, dot.y, dot.ink) }
             }
         }
     }
@@ -75,8 +89,19 @@ extension PixelBackdrop {
         let starBright: Int
         let comets: CometRules?
         let cometInks: CometInks?
+        let drift: Drift?
+        let cabin: Cabin?
+        let fireflies: Fireflies?
+        /// Fighters first, so they launch first when both kinds fall due together.
+        let squadrons: [Squadron]
 
-        private enum CodingKeys: String, CodingKey { case palette, stars, rows, comets }
+        private struct Clouds: Decodable {
+            let drift: Drift.Rules
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case palette, stars, rows, comets, clouds, cabin, fireflies, fighters, cruisers
+        }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -102,6 +127,9 @@ extension PixelBackdrop {
                 }
                 grid.append(indexes)
             }
+            guard let width = grid.first?.count, grid.allSatisfy({ $0.count == width }) else {
+                throw DecodingError.dataCorruptedError(forKey: .rows, in: container, debugDescription: "ragged rows")
+            }
             let comets = try container.decodeIfPresent(CometRules.self, forKey: .comets)
             if let comets {
                 let occluders = Set(try comets.occluders.map(index(named:)))
@@ -112,6 +140,15 @@ extension PixelBackdrop {
                 cometInks = nil
             }
             self.comets = comets
+            let scene = SceneInks(names: palette.map(\.name), grid: grid)
+            drift = try container.decodeIfPresent(Clouds.self, forKey: .clouds).map { try Drift(rules: $0.drift, scene: scene) }
+            let cabin = try container.decodeIfPresent(Cabin.Rules.self, forKey: .cabin).map { try Cabin(rules: $0, scene: scene) }
+            self.cabin = cabin
+            fireflies = try container.decodeIfPresent(Fireflies.Rules.self, forKey: .fireflies)
+                .map { try Fireflies(rules: $0, scene: scene, cabin: cabin) }
+            squadrons = try [CodingKeys.fighters, .cruisers].compactMap { key in
+                try container.decodeIfPresent(ShipRules.self, forKey: key).map { try Squadron(rules: $0, scene: scene) }
+            }
             self.palette = palette
             self.layers = layers
             stars = try container.decode([Star].self, forKey: .stars)
@@ -213,24 +250,70 @@ private extension ChromeTheme {
     }
 }
 
-/// Ticks only when a star changes state or a comet moves, so a still sky costs no redraws.
+/// Ticks only when something changes a cell (a star, wisp, ship, comet, smoke frame or firefly), so a still sky
+/// costs no redraws.
 private struct SkySchedule: TimelineSchedule {
     let stars: [PixelBackdrop.Star]
     let comets: PixelBackdrop.CometSky?
+    let drift: PixelBackdrop.DriftSky?
+    let flies: PixelBackdrop.FireflySky?
+    let ships: PixelBackdrop.ShipSky?
+    let cabin: PixelBackdrop.Cabin?
     let paused: Bool
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnySequence<Date> {
         let blinks = stars.compactMap(\.blink)
-        guard !paused, !blinks.isEmpty || comets != nil else { return AnySequence([startDate]) }
+        guard !paused else { return AnySequence([startDate]) }
         return AnySequence(sequence(first: startDate) { date in
             let time = date.timeIntervalSinceReferenceDate
             let blinkChanges = blinks.map { blink in
                 let cycle = blink.cycleTime(at: time)
                 return time + (blink.frames.first(where: { $0.t > cycle })?.t ?? blink.period) - cycle
             }
-            let next = (blinkChanges + [comets?.nextChange(after: time)].compactMap { $0 }).min() ?? time + 1
+            let changes = [comets?.nextChange(after: time), drift?.nextChange(after: time), flies?.nextChange(after: time),
+                           ships?.nextChange(after: time), cabin?.nextChange(after: time)]
+            let next = (blinkChanges + changes.compactMap { $0 }).min() ?? time + 1
             // Lands just past the boundary so the redraw reads the new frame.
             return Date(timeIntervalSinceReferenceDate: next + 0.001)
         })
+    }
+}
+
+/// Reports whether the hosting window is key. SwiftUI's `controlActiveState` doesn't follow an AppKit window's key
+/// status inside an `NSHostingView`, so this asks the window.
+private struct WindowKeyReader: NSViewRepresentable {
+    @Binding var isKey: Bool
+
+    func makeNSView(context: Context) -> KeyObservingView {
+        let view = KeyObservingView()
+        view.onChange = { isKey = $0 }
+        return view
+    }
+
+    func updateNSView(_ view: KeyObservingView, context: Context) {
+        view.onChange = { isKey = $0 }
+    }
+
+    final class KeyObservingView: NSView {
+        var onChange: (Bool) -> Void = { _ in }
+        private var observers: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
+            guard let window else { return onChange(false) }
+            observers = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.report() }
+                }
+            }
+            report()
+        }
+
+        private func report() {
+            let isKey = window?.isKeyWindow ?? false
+            DispatchQueue.main.async { [onChange] in onChange(isKey) }
+        }
     }
 }
