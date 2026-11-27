@@ -3,6 +3,8 @@ public enum StatusSignal: Equatable, Sendable {
     case toolStarted
     case needsInput
     case turnFinished
+    case subagentStarted
+    case subagentStopped
     case processExited
     case progress(Bool)
     case bell

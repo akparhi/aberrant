@@ -30,9 +30,11 @@ public enum HookEvents {
         case "SessionEnd":
             return .ended(agentKey: agentKey, sessionID: payload.sessionID)
         case "UserPromptSubmit": signal = .promptSubmitted
-        case "PreToolUse": signal = .toolStarted
+        case "PreToolUse", "PostToolUse": signal = .toolStarted
         case "PermissionRequest", "Notification": signal = .needsInput
         case "Stop": signal = .turnFinished
+        case "SubagentStart": signal = .subagentStarted
+        case "SubagentStop": signal = .subagentStopped
         default: return nil
         }
         return .signal(agentKey: agentKey, sessionID: payload.sessionID, signal)
