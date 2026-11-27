@@ -59,7 +59,7 @@ public struct SidebarView: View {
         }
         .padding(.top, 6)
         // Rises into the 38 pt titlebar above the sidebar, behind the traffic lights.
-        .background(alignment: .top) { SidebarBackdrop().offset(y: -38) }
+        .background(alignment: .top) { PixelBackdrop().offset(y: -38) }
         .background(chrome.surface.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.sidebar)
     }
