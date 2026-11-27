@@ -32,7 +32,7 @@ private struct PanelBarsFixture: View {
                 _ = reduce(&workspace, .setUpperMode(project, mode))
             }
             .panelHeaderRow()
-            PanelLoader(isCollapsed: !hasSession) {
+            if hasSession {
                 Text("Upper area content")
                     .textStyle(.caption)
                     .padding(8)

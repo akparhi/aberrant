@@ -100,7 +100,6 @@ public struct DebugSnapshot: Sendable {
         .object([
             "open": .bool(panel.isOpen),
             "upper": .string(panel.upper.rawValue),
-            "collapsed": .array(panel.collapsed.map(\.rawValue).sorted().map(JSONRPC.Value.string)),
             "split": .number(panel.split),
             "width": .number(panel.width),
             "selectedPullRequest": panel.selectedPullRequest.map(pullRequest) ?? .null,

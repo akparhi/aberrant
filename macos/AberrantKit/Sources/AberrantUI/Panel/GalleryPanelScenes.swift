@@ -49,20 +49,16 @@ private struct PanelStubsGallery: View {
         let modes = AreaModeBar<UpperMode>(
             options: [(.files, "Files", nil), (.changes, "Changes", "\(changedPaths.count)")], selection: state.upper
         )
-        return RightPanelView(state: state) { isCollapsed in
-            PanelLoader(isCollapsed: isCollapsed) {
-                FileTreeView(source: source, modeControls: AnyView(modes), initial: .init(rows: rows)) { _, _ in }
-            }
-        } lower: { isCollapsed in
+        return RightPanelView(state: state) {
+            FileTreeView(source: source, modeControls: AnyView(modes), initial: .init(rows: rows)) { _, _ in }
+        } lower: {
             VStack(alignment: .leading, spacing: 0) {
                 NotesHeader()
                     .panelHeaderRow()
-                PanelLoader(isCollapsed: isCollapsed) {
-                    Text("No session selected")
-                        .textStyle(.secondary)
-                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                        .padding(10)
-                }
+                Text("No session selected")
+                    .textStyle(.secondary)
+                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                    .padding(10)
             }
         }
     }

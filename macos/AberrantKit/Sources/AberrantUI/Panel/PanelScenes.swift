@@ -24,15 +24,14 @@ private struct PanelMock: View {
         RightPanelView(
             state: PanelState(isOpen: true, upper: upper, split: split, width: 320),
             onSplitChange: { _ in },
-            onCollapseChange: { _, _ in },
-            upper: { _ in
+            upper: {
                 AreaModeBar<UpperMode>(
                     options: [(.files, "Files", nil), (.changes, "Changes", "6"), (.pullRequests, "PRs", "2")],
                     selection: upper
                 )
                 .panelHeaderRow()
             },
-            lower: { _ in
+            lower: {
                 NotesHeader()
                     .panelHeaderRow()
             }
@@ -47,8 +46,6 @@ private struct PanelGallery: View {
         HStack(spacing: 12) {
             sample("PRs and Notes", upper: .pullRequests)
             sample("Files and Notes", upper: .files)
-            sample("Lower collapsed", upper: .pullRequests, collapsed: [.lower])
-            sample("Upper collapsed", upper: .files, collapsed: [.upper])
             sample("35% upper", upper: .changes, split: 0.35)
         }
         .padding(12)
@@ -59,10 +56,10 @@ private struct PanelGallery: View {
     private static let mockSplit = 490.0 / 893
 
     private func sample(
-        _ label: String, upper: UpperMode, split: Double = mockSplit, collapsed: Set<PanelArea> = []
+        _ label: String, upper: UpperMode, split: Double = mockSplit
     ) -> some View {
         PanelGallerySample(label: label, state: PanelState(
-            isOpen: true, upper: upper, collapsed: collapsed, split: split, width: 320
+            isOpen: true, upper: upper, split: split, width: 320
         ))
     }
 }
@@ -81,33 +78,24 @@ private struct PanelGallerySample: View {
             RightPanelView(
                 state: state,
                 onSplitChange: { state.split = $0 },
-                onCollapseChange: setCollapsed,
-                upper: { collapsed in
+                upper: {
                     VStack(alignment: .leading, spacing: 0) {
                         AreaModeBar(options: [(.files, "Files", nil), (.changes, "Changes", "6"),
                                                (.pullRequests, "PRs", "2")], selection: state.upper)
                             .panelHeaderRow()
-                        PanelLoader(isCollapsed: collapsed) {
-                            rows(["Package.swift", "Sources/Panel.swift", "Tests/PanelTests.swift"])
-                        }
+                        rows(["Package.swift", "Sources/Panel.swift", "Tests/PanelTests.swift"])
                     }
                 },
-                lower: { collapsed in
+                lower: {
                     VStack(alignment: .leading, spacing: 0) {
                         NotesHeader()
                             .panelHeaderRow()
-                        PanelLoader(isCollapsed: collapsed) {
-                            rows(["Review layout", "Verify both themes"])
-                        }
+                        rows(["Review layout", "Verify both themes"])
                     }
                 }
             )
             .frame(height: 900)
         }
-    }
-
-    private func setCollapsed(_ area: PanelArea, _ collapsed: Bool) {
-        if collapsed { state.collapsed.insert(area) } else { state.collapsed.remove(area) }
     }
 
     private func rows(_ labels: [String]) -> some View {

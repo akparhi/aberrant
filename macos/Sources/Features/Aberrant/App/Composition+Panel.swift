@@ -13,11 +13,9 @@ final class PanelAreas: ObservableObject {
     @Published var changedFileCount: [ProjectID: Int] = [:]
 }
 
-/// What an area's view gets from the panel. A collapsed area shows only its control row, so wrap the rest in
-/// `PanelLoader`. Every mode draws `panelHeaderRow()` alone in the header row; mode tools go in a row at the top of the content.
+/// What an area's view gets from the panel. Every mode draws `panelHeaderRow()` alone in the header row; mode tools go in a row at the top of the content.
 struct PanelAreaContext {
     let project: ProjectID
-    let isCollapsed: Bool
     let controls: AnyView
 }
 
@@ -37,18 +35,17 @@ private struct PanelHost: View {
             RightPanelView(
                 state: state,
                 onSplitChange: { store.send(.setPanelSplit(project, $0)) },
-                onCollapseChange: { store.send(.setAreaCollapsed(project, $0, $1)) },
-                upper: { collapsed in
+                upper: {
                     let controls = AreaModeBar(
                         workspace: store.state, project: project, changedFileCount: areas.changedFileCount[project]
                     ) { store.send(.setUpperMode(project, $0)) }
                     area(areas.upper[upperMode(state, project)],
-                         PanelAreaContext(project: project, isCollapsed: collapsed, controls: AnyView(controls)))
+                         PanelAreaContext(project: project, controls: AnyView(controls)))
                 },
-                lower: { collapsed in
+                lower: {
                     let controls = NotesHeader()
                     area(areas.lower,
-                         PanelAreaContext(project: project, isCollapsed: collapsed, controls: AnyView(controls)))
+                         PanelAreaContext(project: project, controls: AnyView(controls)))
                 }
             )
         }
