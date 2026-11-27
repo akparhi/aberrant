@@ -178,6 +178,11 @@ final class PullRequestViewModel: ObservableObject {
         }
     }
 
+    /// Opens the first file's diff when nothing is selected yet, so a Code view never opens on a blank diff.
+    func expandFirstFile() {
+        if selectedFile == nil, let first = files.first { expand(first) }
+    }
+
     func expand(_ file: PullRequestFile) {
         selectedFile = file.path
         guard patches[file.path] == nil, let head = detailsHead else { return }
@@ -301,6 +306,7 @@ struct PullRequestViewer: View {
                             PullRequestFileDiff(model: model)
                         }
                     }
+                    .task(id: model.files.first?.path) { model.expandFirstFile() }
                 }
             } banner: {
                 PRHeadBanner(hasNewCommits: model.hasNewCommits, onReload: model.loadNewCommits)
@@ -334,9 +340,7 @@ private struct PullRequestTabView: View {
                 PullRequestFileDiff(model: model)
             }
             .task(id: request.headSHA) { model.loadDetails() }
-            .task(id: model.files.first?.path) {
-                if model.selectedFile == nil, let first = model.files.first { model.expand(first) }
-            }
+            .task(id: model.files.first?.path) { model.expandFirstFile() }
         }
         .environment(\.chromeTheme, theme.tokens.chrome)
     }

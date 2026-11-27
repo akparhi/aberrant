@@ -83,8 +83,16 @@ private struct PrViewerScene: View {
                     PRConversationView(comments: PrViewerMock.comments(), onSubmit: { _ in })
                 }
             case .code:
-                let fixture = PullRequestFixtures.open
-                PRCodeView(files: fixture.files, hasMore: false, onSelect: { _ in }, onSetViewed: { _, _ in }, onLoadMore: {})
+                let files = PRCodeMockFixture.files
+                let file = files[0]
+                VStack(alignment: .leading, spacing: 12) {
+                    PRCodeView(files: files, hasMore: false, selected: file.path, onSelect: { _ in },
+                               onSetViewed: { _, _ in }, onLoadMore: {})
+                    VStack(alignment: .leading, spacing: 0) {
+                        PRFileDiffHeader(file: file, fileNumber: 1, fileCount: files.count, viewedCount: 3)
+                        PRFileDiffView(file: file, patch: .text(PRCodeMockFixture.projectRowPatch))
+                    }
+                }
             }
         } banner: {
             PRHeadBanner(hasNewCommits: true, onReload: {})
