@@ -59,8 +59,10 @@ public struct ChangesPRHeaderView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 .accessibilityLabel("Open pull request \(String(summary.ref.number)) on GitHub")
             }
+            .lineLimit(1)
             .padding(.horizontal, 8)
             .frame(minHeight: 17)
         }
