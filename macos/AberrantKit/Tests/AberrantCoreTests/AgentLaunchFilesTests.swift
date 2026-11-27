@@ -44,3 +44,24 @@ struct AgentLaunchFilesTests {
         }
     }
 }
+
+struct AgentLaunchTypedLineTests {
+    @Test func typedLineIsShortAndItsScriptRunsTheCommandOnce() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "TypedLineTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let output = directory.appending(path: "out")
+        let command = "echo ran --settings '\(String(repeating: "h", count: 2000))' > '\(output.path)'"
+        let line = try AgentLaunchFiles.typedLine(running: command, scriptDirectory: directory)
+        #expect(line.utf8.count < 200)
+        #expect(!line.contains("--settings"))
+
+        let shell = Process()
+        shell.executableURL = URL(filePath: "/bin/sh")
+        shell.arguments = ["-c", line]
+        try shell.run()
+        shell.waitUntilExit()
+        #expect(try String(contentsOf: output, encoding: .utf8).hasPrefix("ran --settings"))
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".sh") }
+        #expect(leftovers.isEmpty)
+    }
+}

@@ -4,9 +4,6 @@ import AberrantCore
 
 extension Composition {
     private static let launchLogger = Logger(subsystem: "aberrant", category: "launch")
-    /// A tty in canonical mode holds at most `MAX_CANON` bytes of a line. Input typed at launch arrives before the
-    /// shell's line editor takes over, so a longer launcher line silently never runs.
-    private static let maxTypedLine = 1024
 
     /// Wires notifications and writes the launch files that agent launchers point at. Status, hooks and the theme
     /// switcher are wired in the composition itself.
@@ -38,25 +35,21 @@ extension Composition {
             launcher.run.replacing(/\{(?:claude|codex)\.flags\}/, with: "")
         }
         switch launcher.mode {
-        case .initialInput: config.initialInput = Self.typedLine(command, launcher: launcher.id)
+        case .initialInput: config.initialInput = Self.typedLine(command)
         // Ghostty runs the command as `exec -l <command>`, which cannot start with the `( … )` of `{claude.flags}`.
         case .exec: config.command = "/bin/sh -c " + Self.shellWord(command)
         }
         return config
     }
 
-    /// The command as typed, or, when it would not fit one tty line, a line that sources it from a file.
-    private static func typedLine(_ command: String, launcher: LauncherID) -> String {
-        let line = command + "\n"
-        guard line.utf8.count >= maxTypedLine else { return line }
-        let script = agentDirectory.appending(path: "launcher-\(launcher.rawValue).sh")
+    /// A short line that sources the command from a script, or the command itself if the script cannot be written.
+    private static func typedLine(_ command: String) -> String {
         do {
-            try Data(line.utf8).write(to: script, options: .atomic)
+            return try AgentLaunchFiles.typedLine(running: command, scriptDirectory: agentDirectory)
         } catch {
-            launchLogger.error("Could not write \(script.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
-            return line
+            launchLogger.error("Could not write the launch script: \(error.localizedDescription, privacy: .public)")
+            return command + "\n"
         }
-        return ". \(shellWord(script.path))\n"
     }
 
     private static func shellWord(_ value: String) -> String {
