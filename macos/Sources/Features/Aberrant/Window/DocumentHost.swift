@@ -65,7 +65,7 @@ final class DocumentHost: ContentSlot {
             (view, body) = (NSHostingView(rootView: DiffDocumentView(document: document, theme: theme)), .diff(document))
         case .pullRequest:
             return (pullRequests ?? placeholder).show(tab, in: container)
-        case .terminal, .chooser:
+        case .terminal:
             return placeholder.show(tab, in: container)
         }
         view.frame = container.bounds

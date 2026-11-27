@@ -69,23 +69,23 @@ await withInstance({}, async instance => {
     // New tab.
     let result = await post("newTab", surfaceOf(current, c));
     assert.equal(result.router, 1);
-    assert.equal(result.after.tabs.length, 4, "the router opened a workspace tab");
+    assert.deepEqual(tabIds(result.after), [a, b, c], "the router left the workspace to the new-tab popover");
     assert.equal(stock(result.after)!.tabs, 1, "no stock tab opened for a workspace surface");
-    const d = result.after.tabs[3].id;
-    assert.equal(result.after.selected, d);
     result = await post("newTab", stock(current)!.surfaces[0]);
     assert.equal(result.router, 0);
     current = await until("a second stock tab", s => s.others.filter(other => other.kind === "stock").length === 2);
-    assert.equal(current.tabs.length, 4, "the stock new tab did not touch the workspace");
+    assert.equal(current.tabs.length, 3, "the stock new tab did not touch the workspace");
     result = await post("newTab", quick(current)!.surfaces[0]);
     assert.equal(result.router, 0);
     current = await until("the Quick Terminal's no-tabs sheet", s => quick(s)!.sheet);
     await perform("route-answer-sheets", "cancel");
-    assert.equal(current.tabs.length, 4);
-    pass("2 new tab", "workspace surface: router 1, a workspace tab, no stock tab; stock surface: router 0, AppDelegate opened a stock tab; Quick Terminal: router 0, its own sheet");
+    assert.equal(current.tabs.length, 3);
+    pass("2 new tab", "workspace surface: router 1, no workspace tab (the composition opens the popover), no stock tab; stock surface: router 0, AppDelegate opened a stock tab; Quick Terminal: router 0, its own sheet");
 
     // Close tab, from the second stock tab first so the stock side ends with one window.
-    current = await state();
+    const d = randomUUID().toUpperCase();
+    await perform("route-new-terminal", d);
+    current = await until("a fourth workspace tab with a surface", s => tabIds(s).includes(d) && s.tabs.every(tab => tab.surfaces.length === 1));
     const stockTabs = current.others.filter(other => other.kind === "stock");
     result = await post("closeTab", stockTabs[stockTabs.length - 1].surfaces[0]);
     assert.equal(result.router, 0);

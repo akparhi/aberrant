@@ -144,7 +144,6 @@ private extension WorkspaceSnapshot {
             case .file(let path): self = .file(path)
             case .diff(let path, let staged): self = .diff(path, staged: staged)
             case .pullRequest(let ref): self = .pullRequest(ref)
-            case .chooser: self = .unknown("chooser")
             }
         }
 

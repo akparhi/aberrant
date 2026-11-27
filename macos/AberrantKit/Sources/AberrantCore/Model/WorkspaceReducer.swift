@@ -2,7 +2,7 @@ public func reduce(_ state: inout WorkspaceState, _ command: WorkspaceCommand) -
     switch command {
     case .configReloaded, .selectProject, .removeProject, .toggleSidebar, .setTheme, .cycleTheme:
         reduceProjects(&state, command)
-    case .newTab, .choose, .selectTab, .closeTab, .closeOtherTabs, .closeTabsToRight, .moveTab, .renameTab:
+    case .newTab, .selectTab, .closeTab, .closeOtherTabs, .closeTabsToRight, .moveTab, .renameTab:
         reduceTabs(&state, command)
     case .open, .pinTab, .setUnsavedEdits:
         reduceDocuments(&state, command)

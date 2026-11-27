@@ -78,8 +78,6 @@ public struct DebugSnapshot: Sendable {
         case .pullRequest(let ref):
             fields["kind"] = .string("pullRequest")
             fields["pullRequest"] = pullRequest(ref)
-        case .chooser:
-            fields["kind"] = .string("chooser")
         }
         return .object(fields)
     }

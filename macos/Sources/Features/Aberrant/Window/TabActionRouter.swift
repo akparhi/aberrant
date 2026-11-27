@@ -11,8 +11,12 @@ final class TabActionRouter: NSObject {
     struct Workspace {
         var state: () -> WorkspaceState
         var send: (WorkspaceCommand) -> Void
+        /// Ghostty's `new_tab`, which ⌘T reaches when the menu does not take it first.
+        var newTab: () -> Void
 
-        static let detached = Workspace(state: { WorkspaceState(theme: ThemePair(ghostty: "", claude: "")) }, send: { _ in })
+        static let detached = Workspace(
+            state: { WorkspaceState(theme: ThemePair(ghostty: "", claude: "")) }, send: { _ in }, newTab: {}
+        )
     }
 
     enum Action: String, CaseIterable {
@@ -95,8 +99,7 @@ final class TabActionRouter: NSObject {
         let inActiveTree = controller.surfaceTree.contains(surface)
         switch action {
         case .newTab:
-            guard let project = workspace.state().selectedProject ?? project(of: tab) else { return false }
-            workspace.send(.newTab(project, .chooser, id: TabID(rawValue: UUID())))
+            workspace.newTab()
         case .closeSurface:
             guard !inActiveTree else { return false }
             closeHidden(surface, processAlive: info?["process_alive"] as? Bool ?? false)
@@ -213,6 +216,8 @@ final class DebugWorkspace {
     static let project = ProjectID(rawValue: "route")
 
     private(set) var state = WorkspaceState(theme: ThemePair(ghostty: "", claude: ""))
+    /// How many times the router asked for the new-tab popover, which only the composition draws.
+    private(set) var newTabRequests = 0
     private unowned let host: SessionHost
 
     init(host: SessionHost) {
@@ -222,7 +227,8 @@ final class DebugWorkspace {
     }
 
     var routerWorkspace: TabActionRouter.Workspace {
-        .init(state: { [unowned self] in state }, send: { [unowned self] in send($0) })
+        .init(state: { [unowned self] in state }, send: { [unowned self] in send($0) },
+              newTab: { [unowned self] in newTabRequests += 1 })
     }
 
     var tabs: [TabID] { state.tabs[Self.project, default: []].map(\.id) }
