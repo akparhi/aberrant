@@ -33,7 +33,7 @@ extension Composition {
               var launcher = store.config.launchers.first(where: { $0.id == id }) else { return config }
         if let prompt = session.initialPrompt { launcher.run += " " + Self.shellWord(prompt) }
         let command = if let launchFiles {
-            LauncherTemplate.expand(launcher, launchFiles: launchFiles, aberrantExecutable: Self.aberrantExecutable)
+            LauncherTemplate.expand(launcher, launchFiles: launchFiles, aberrantExecutable: Self.aberrantExecutable, agents: store.config.agents)
         } else {
             launcher.run.replacing(/\{(?:claude|codex)\.flags\}/, with: "")
         }

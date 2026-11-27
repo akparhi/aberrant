@@ -1035,6 +1035,7 @@ class AppDelegate: NSObject,
     // MARK: - IB Actions
 
     @IBAction func openConfig(_ sender: Any?) {
+        guard !AberrantApp.showSettings() else { return }
         ghostty.openConfig()
     }
 

@@ -4,14 +4,16 @@ public enum LauncherTemplate {
     public static func expand(
         _ launcher: Launcher,
         launchFiles: AgentLaunchFiles.Paths,
-        aberrantExecutable: String = "aberrant"
+        aberrantExecutable: String = "aberrant",
+        agents: AgentOverrides = AgentOverrides()
     ) -> String {
         expand(
             launcher.run,
             claudeSettingsPath: launchFiles.claudeSettings.path,
             mcpConfigPath: launchFiles.mcpConfig(computerUse: launcher.computerUse).path,
             computerUse: launcher.computerUse,
-            aberrantExecutable: aberrantExecutable
+            aberrantExecutable: aberrantExecutable,
+            agents: agents
         )
     }
 
@@ -21,14 +23,16 @@ public enum LauncherTemplate {
         claudeSettingsPath: String,
         mcpConfigPath: String,
         computerUse: Bool = false,
-        aberrantExecutable: String = "aberrant"
+        aberrantExecutable: String = "aberrant",
+        agents: AgentOverrides = AgentOverrides()
     ) -> String {
-        let claudeFlags = [
+        let claudeFlags = ([
             "--settings", shellWord(claudeSettingsPath), "--strict-mcp-config", "--mcp-config", shellWord(mcpConfigPath),
-        ].joined(separator: " ")
-        let codexFlags = codexFlags(executable: aberrantExecutable, computerUse: computerUse)
+        ] + [agents.claude.arguments].compactMap { $0 }).joined(separator: " ")
+        let codexFlags = ([codexFlags(executable: aberrantExecutable, computerUse: computerUse)]
+            + [agents.codex.arguments].compactMap { $0 }).joined(separator: " ")
         let usesClaude = template.contains("{claude.flags}")
-        let command = template.replacing(/\{(?:claude|codex)\.flags\}/) { match in
+        let command = agents.applyBinary(to: template).replacing(/\{(?:claude|codex)\.flags\}/) { match in
             match.output == "{claude.flags}" ? claudeFlags : codexFlags
         }
         guard usesClaude else { return command }
@@ -58,7 +62,7 @@ public enum LauncherTemplate {
         ]
     }
 
-    private static func shellWord(_ value: String) -> String {
+    static func shellWord(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 

@@ -11,6 +11,7 @@ struct Settings {
     var themes: [ThemePair]?
     var shortcuts: [String: String] = [:]
     var externalEditor: String?
+    var agents = AgentOverrides()
 
     init() {}
 
@@ -45,6 +46,10 @@ struct Settings {
         "aberrant-external-editor": { settings, value in
             settings.externalEditor = value.isEmpty ? nil : value
         },
+        AgentOverrides.Key.claudeBinary.rawValue: { $0.agents.claude.binary = $1.isEmpty ? nil : $1 },
+        AgentOverrides.Key.claudeArgs.rawValue: { $0.agents.claude.arguments = $1.isEmpty ? nil : $1 },
+        AgentOverrides.Key.codexBinary.rawValue: { $0.agents.codex.binary = $1.isEmpty ? nil : $1 },
+        AgentOverrides.Key.codexArgs.rawValue: { $0.agents.codex.arguments = $1.isEmpty ? nil : $1 },
     ]
 
     static let defaultLaunchers: [Launcher] = [
