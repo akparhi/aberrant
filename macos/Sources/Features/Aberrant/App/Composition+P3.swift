@@ -99,8 +99,12 @@ private struct FilesTree: View {
 
     var body: some View {
         FileTreeView(model: files.tree, project: context.project, status: files.treeStatus,
-                     modeControls: context.controls, selected: selectedFile, send: { store.send($0) })
+                     modeControls: context.controls, editorButton: editorButton, selected: selectedFile, send: { store.send($0) })
             .id(context.project)
+    }
+
+    private var editorButton: AnyView? {
+        store.state.projects.first { $0.id == context.project }.map { AnyView(OpenProjectInEditorButton(root: $0.cwd)) }
     }
 
     private var selectedFile: RepoPath? {

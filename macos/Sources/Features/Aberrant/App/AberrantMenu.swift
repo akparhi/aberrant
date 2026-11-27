@@ -15,6 +15,8 @@ final class AberrantMenu: NSObject {
             "showFiles": "shift+super+e",
             "showChanges": "shift+super+d",
             "cycleTheme": "alt+super+k",
+            "openInEditor": "super+o",
+            "openProjectInEditor": "shift+super+o",
         ]
         for position in 1...9 {
             shortcuts["selectProject.\(position)"] = "super+\(position)"
@@ -163,12 +165,14 @@ final class AberrantMenu: NSObject {
         case .showChanges: "Show Changes"
         case .cycleTheme: "Cycle Theme"
         case .commandPalette: "Toggle Command Palette"
+        case .openInEditor: "Open in Editor"
+        case .openProjectInEditor: "Open Project in Editor"
         }
     }
 }
 
 private enum Group: Hashable {
-    case create, close, tabs, projects, panels, appearance, selectTab, selectProject
+    case create, close, tabs, projects, panels, appearance, editor, selectTab, selectProject
 
     init(_ command: AberrantCommand) {
         switch command {
@@ -178,6 +182,7 @@ private enum Group: Hashable {
         case .nextProject, .previousProject: self = .projects
         case .toggleSidebar, .togglePanel, .showFiles, .showChanges: self = .panels
         case .cycleTheme, .commandPalette: self = .appearance
+        case .openInEditor, .openProjectInEditor: self = .editor
         case .selectTab: self = .selectTab
         case .selectProject: self = .selectProject
         }

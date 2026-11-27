@@ -16,6 +16,8 @@ public enum AberrantCommand: Hashable, Sendable {
     case showChanges
     case cycleTheme
     case commandPalette
+    case openInEditor
+    case openProjectInEditor
 
     public var id: String {
         switch self {
@@ -36,13 +38,16 @@ public enum AberrantCommand: Hashable, Sendable {
         case .showChanges: "showChanges"
         case .cycleTheme: "cycleTheme"
         case .commandPalette: "commandPalette"
+        case .openInEditor: "openInEditor"
+        case .openProjectInEditor: "openProjectInEditor"
         }
     }
 
     public static func all(in config: AberrantConfig) -> [Self] {
         [.newTerminal] + config.launchers.map { .launch($0.id) } + [
             .closeTab, .closeOtherTabs, .closeTabsToRight, .nextTab, .previousTab, .nextProject, .previousProject,
-            .toggleSidebar, .togglePanel, .showFiles, .showChanges, .cycleTheme, .commandPalette
+            .toggleSidebar, .togglePanel, .showFiles, .showChanges, .cycleTheme, .commandPalette,
+            .openInEditor, .openProjectInEditor
         ] + (1...9).map(Self.selectTab) + (1...9).map(Self.selectProject)
     }
 }

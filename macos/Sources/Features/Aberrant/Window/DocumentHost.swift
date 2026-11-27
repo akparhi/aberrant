@@ -88,6 +88,12 @@ final class DocumentHost: ContentSlot {
         self.mounted = nil
     }
 
+    /// The shown file and its cursor line, for opening it in an external editor.
+    var activeFile: (url: URL, line: Int)? {
+        guard case .file(let document) = mounted?.body else { return nil }
+        return (document.url, document.cursorLine)
+    }
+
     /// Forgets a closed tab's editor and its stashed view state.
     func close(_ tab: TabID) {
         policy.close(tab)
@@ -234,6 +240,12 @@ private final class FileDocument: ObservableObject {
 
     var viewState: EditorViewState {
         didSet { onEvent(.viewStateChanged(viewState)) }
+    }
+
+    /// The 1-based line holding the cursor.
+    var cursorLine: Int {
+        let prefix = (text as NSString).substring(to: min(viewState.selection.location, (text as NSString).length))
+        return prefix.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
     }
 
     init(url: URL, viewState: EditorViewState, service: any DocumentService, onEvent: @escaping (Event) -> Void) {
@@ -405,7 +417,7 @@ private struct FileDocumentView: View {
             case .loaded(let snapshot, let highlightedExtension):
                 FileTabView(
                     document: snapshot, status: status,
-                    onOpenExternally: { NSWorkspace.shared.open($0) },
+                    openInEditor: AnyView(OpenInEditorButton(file: document.url) { document.cursorLine }),
                     editor: {
                         EditorView(text: $document.text, theme: theme.tokens.syntax, viewState: $document.viewState,
                                    fileExtension: highlightedExtension)
