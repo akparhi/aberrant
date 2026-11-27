@@ -80,6 +80,7 @@ final class Composition: ObservableObject {
     private let documents: DocumentHost
     private let restore = WorkspaceRestore(paths: AberrantPaths())
     private var passiveSignals: PassiveSignals?
+    private var claudeInterrupts: ClaudeInterrupts?
 
     init(ghostty: Ghostty.App, controller: AberrantWindowController, documents: DocumentHost, theme: ThemeObserver,
          tokens: TokenStore, configDirectory: URL) {
@@ -102,6 +103,7 @@ final class Composition: ObservableObject {
             newTab: { [unowned self] in toggleNewTab() }
         )
         passiveSignals = PassiveSignals(controller: controller) { [store] in store.send($0) }
+        claudeInterrupts = ClaudeInterrupts(store: store)
         documents.connect(store: store, theme: theme)
         effectObservers.append { if case .discard(let id) = $0 { documents.close(id) } }
         handlers = coreHandlers()

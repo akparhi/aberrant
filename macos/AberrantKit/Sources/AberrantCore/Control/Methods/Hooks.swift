@@ -57,7 +57,10 @@ public enum HooksMethods {
               case .string(let agent) = fields["agent"], agent == "claude" || agent == "codex",
               case .string(let rawKey) = fields["agent_key"], !rawKey.isEmpty,
               case .string(let name) = fields["event"], !name.isEmpty else { throw invalid }
-        let stringFields: Set<String> = ["agent", "agent_key", "event", "session_id", "transcript_path", "source", "version", "task_list"]
+        let stringFields: Set<String> = [
+            "agent", "agent_key", "event", "session_id", "transcript_path", "source", "version", "task_list",
+            "agent_id", "tool_name", "notification_type",
+        ]
         guard fields.allSatisfy({ field, value in
             if field == "generation", case .integer(let count) = value { return count > 0 }
             if case .string = value { return stringFields.contains(field) }
@@ -72,7 +75,7 @@ public enum HooksMethods {
         if agent == "claude" {
             var payload: [String: JSONRPC.Value] = ["hook_event_name": .string(name), "session_id": .string(sessionID)]
             payload["source"] = fields["source"]
-            payload["transcript_path"] = fields["transcript_path"]
+            for field in ["transcript_path", "agent_id", "tool_name", "notification_type"] { payload[field] = fields[field] }
             let data = try JSONEncoder().encode(JSONRPC.Value.object(payload))
             event = try HookEvents.decode(data, agentKey: key, version: fields.string("version"), taskListID: fields.string("task_list"))
         } else {

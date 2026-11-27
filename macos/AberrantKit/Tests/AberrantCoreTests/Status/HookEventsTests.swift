@@ -43,7 +43,7 @@ import Testing
         ("UserPromptSubmit", StatusSignal.promptSubmitted),
         ("PreToolUse", .toolStarted),
         ("PermissionRequest", .needsInput),
-        ("Notification", .needsInput),
+        ("StopFailure", .turnFinished),
         ("Stop", .turnFinished),
     ]) func mapsStatusHooks(eventName: String, signal: StatusSignal) throws {
         let data = Data(#"{"hook_event_name":"\#(eventName)","session_id":"original"}"#.utf8)

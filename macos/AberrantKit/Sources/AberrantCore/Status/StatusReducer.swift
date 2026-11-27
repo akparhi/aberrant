@@ -23,7 +23,7 @@ public func reduce(_ activity: Activity, _ signal: StatusSignal, visible: Bool) 
         next.subagents = max(0, subagents - 1)
         guard next.subagents == 0, activity.turnEnded else { return next }
         return reduce(next, .turnFinished, visible: visible)
-    case .processExited, .progress(false):
+    case .interrupted, .processExited, .progress(false):
         return Activity(unread: activity.unread)
     case .bell, .viewed:
         var next = activity
