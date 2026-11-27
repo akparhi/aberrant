@@ -14,8 +14,8 @@ public enum AgentLaunchFiles {
     }
 
     private static let hookEvents = [
-        "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "Notification", "Stop",
-        "SubagentStart", "SubagentStop", "SessionEnd",
+        "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest",
+        "Elicitation", "Notification", "Stop", "StopFailure", "SubagentStart", "SubagentStop", "SessionEnd",
     ]
 
     /// Writes the files into `directory`. Safe to repeat: output is deterministic and
