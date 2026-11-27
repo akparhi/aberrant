@@ -24,18 +24,13 @@ public struct EmptyProjectView: View {
     @State private var highlighted = 0
 
     public init(project: Project, launchers: [Launcher], shell: String, onCommand: @escaping (AberrantCommand) -> Void) {
-        let cwd = Self.abbreviatedPath(project.cwd)
         let shellName = (shell as NSString).lastPathComponent
         self.project = project
         self.options = launchers.map { launcher in
             let program = launcher.run.split(separator: " ").first.map(String.init) ?? launcher.run
-            return Option(launcher: launcher.id, label: launcher.name, detail: "\(program) in \(cwd)")
-        } + [Option(launcher: nil, label: "Shell", detail: "\(shellName) in \(cwd)")]
+            return Option(launcher: launcher.id, label: launcher.name, detail: program)
+        } + [Option(launcher: nil, label: "Shell", detail: shellName)]
         self.onCommand = onCommand
-    }
-
-    static func abbreviatedPath(_ url: URL) -> String {
-        (url.path as NSString).abbreviatingWithTildeInPath
     }
 
     public var body: some View {
@@ -73,7 +68,7 @@ public struct EmptyProjectView: View {
                     .frame(height: TextStyle.emptyTitle.lineBox)
                     .foregroundStyle(chrome.strongForeground.swiftUIColor)
             }
-            Text("\(Self.abbreviatedPath(project.cwd)) · no sessions yet")
+            Text("No sessions yet")
                 .textStyle(.input)
                 .foregroundStyle(chrome.faintForeground.swiftUIColor)
         }

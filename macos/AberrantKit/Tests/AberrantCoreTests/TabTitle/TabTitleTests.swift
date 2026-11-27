@@ -16,7 +16,7 @@ import Testing
         #expect(terminal(claude, title: "plan").displayTitle == "Claude · plan")
         #expect(terminal(WorkspaceFixtures.codex.id, title: "review").displayTitle == "Codex · review")
         #expect(terminal(LauncherID(rawValue: "fake-claude"), title: "plan").displayTitle == "Fake Claude · plan")
-        #expect(terminal(nil, title: "~/Projects/aberrant").displayTitle == "~/Projects/aberrant")
+        #expect(terminal(nil, title: "~/Projects/aberrant").displayTitle == "zsh")
         #expect(terminal(claude).displayTitle == "claude")
         #expect(terminal(nil).displayTitle == "zsh")
     }
