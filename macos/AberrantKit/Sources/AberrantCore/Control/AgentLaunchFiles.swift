@@ -35,6 +35,23 @@ public enum AgentLaunchFiles {
         return paths
     }
 
+    /// The line typed into a new tab's shell. It sources a one-shot script holding `command`, so the tab shows a short
+    /// line instead of the expanded launcher, and the login shell outlives the agent.
+    public static func typedLine(running command: String, scriptDirectory: URL) throws -> String {
+        try FileManager.default.createDirectory(at: scriptDirectory, withIntermediateDirectories: true)
+        let script = scriptDirectory.appending(path: "launch-\(UUID().uuidString).sh")
+        let path = shellWord(script.path)
+        try Data("rm -f \(path)\n\(clearScreenAndScrollback)\n\(command)\n".utf8).write(to: script, options: .atomic)
+        return ". \(path)\n"
+    }
+
+    /// Wipes the echoed `. launch.sh` line so the agent draws on a clean screen.
+    private static let clearScreenAndScrollback = #"printf '\033[H\033[2J\033[3J'"#
+
+    private static func shellWord(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
     static func settingsJSON(aberrantExecutable: String) throws -> Data {
         let command = "'" + aberrantExecutable.replacingOccurrences(of: "'", with: "'\\''") + "' hook claude"
         let hook: [String: Any] = ["type": "command", "command": command, "timeout": 5]
