@@ -160,7 +160,7 @@ extension PixelBackdrop {
     }
 }
 
-private struct AnyRandom: RandomNumberGenerator {
+struct AnyRandom: RandomNumberGenerator {
     var base: any RandomNumberGenerator
 
     mutating func next() -> UInt64 { base.next() }

@@ -49,6 +49,76 @@ struct PixelBackdropTests {
         #expect(comet.pixels(at: comet.end - comet.stepSeconds / 2).map(\.point) == [last])
         #expect(comet.pixels(at: comet.end).isEmpty)
     }
+
+    @Test func shipsClimbShrinkAndVanishInsideTheGridBehindThePines() throws {
+        let art = try #require(PixelBackdrop.art)
+        let scene = try Scene()
+        #expect(art.squadrons.count == 2)
+        let sky = PixelBackdrop.ShipSky(squadrons: art.squadrons, random: SplitMix(seed: 11))
+        var crafts = Set<String>()
+        for squadron in art.squadrons {
+            for _ in 0..<40 {
+                let flight = try #require(sky.launch(squadron, at: 0))
+                crafts.insert(flight.craft)
+                let leader = flight.members[0]
+                let rows = (0...flight.steps).map { flight.centre(of: leader, at: $0).y }
+                #expect(zip(rows, rows.dropFirst()).allSatisfy { $1 <= $0 })
+                let stages = (0...flight.steps).map(flight.stage)
+                #expect(zip(stages, stages.dropFirst()).allSatisfy { $1 >= $0 })
+                #expect((0..<scene.width).contains(flight.centre(of: leader, at: flight.steps).x))
+
+                let times = stride(from: flight.start, to: flight.end, by: flight.stepSeconds).map { $0 + flight.stepSeconds / 2 }
+                let dots = times.flatMap { squadron.dots(of: flight, at: $0) }
+                #expect(!dots.isEmpty)
+                #expect(dots.allSatisfy { !scene.isPine($0.x, $0.y) })
+                #expect(squadron.dots(of: flight, at: flight.end + flight.stepSeconds / 2).isEmpty)
+            }
+        }
+        #expect(crafts == ["cruiser", "interceptor", "heavy"])
+    }
+
+    @Test func aCruiserAndAFighterNeverFlyTogether() throws {
+        let art = try #require(PixelBackdrop.art)
+        let sky = PixelBackdrop.ShipSky(squadrons: art.squadrons, random: SplitMix(seed: 5))
+        var flights: [(squadron: Int, start: TimeInterval, end: TimeInterval)] = []
+        for time in stride(from: 0.0, to: 3600, by: 0.25) {
+            guard let current = sky.flight(at: time), flights.last?.start != current.flight.start else { continue }
+            flights.append((current.squadron, current.flight.start, current.flight.end))
+        }
+        #expect(Set(flights.map(\.squadron)) == [0, 1])
+        #expect(zip(flights, flights.dropFirst()).allSatisfy { $1.start >= $0.end })
+    }
+
+    @Test func firefliesLightOnlyPineCells() throws {
+        let rules = try #require(PixelBackdrop.art?.fireflies)
+        let scene = try Scene()
+        let sky = PixelBackdrop.FireflySky(flies: rules, random: SplitMix(seed: 3))
+        let dots = stride(from: 0.0, to: 600, by: 0.1).flatMap { sky.dots(at: $0) }
+        #expect(!dots.isEmpty)
+        #expect(dots.allSatisfy { scene.isPine($0.x, $0.y) })
+    }
+}
+
+/// The compiled-in scene's base grid, read straight from its JSON.
+@MainActor
+private struct Scene {
+    let rows: [[Int]]
+    let pines: Set<Int>
+
+    var width: Int { rows[0].count }
+
+    init() throws {
+        struct Raw: Decodable {
+            struct Swatch: Decodable { let name: String }
+            let palette: [Swatch]
+            let rows: [String]
+        }
+        let raw = try JSONDecoder().decode(Raw.self, from: Data(PixelBackdrop.sceneJSON.utf8))
+        rows = raw.rows.map { $0.compactMap { Int(String($0), radix: 36) } }
+        pines = Set(raw.palette.indices.filter { ["pineBack", "pineFront"].contains(raw.palette[$0].name) })
+    }
+
+    func isPine(_ x: Int, _ y: Int) -> Bool { rows.indices.contains(y) && rows[y].indices.contains(x) && pines.contains(rows[y][x]) }
 }
 
 /// A seeded generator so the comet test rolls the same sky every run.
