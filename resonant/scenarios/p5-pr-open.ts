@@ -14,6 +14,7 @@ import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { startFixtureServer } from "../scripts/github-fixture";
 import { builtApp } from "../scripts/launch";
@@ -231,26 +232,16 @@ function remoteAddresses(pid: number) {
 
 async function launch(home: string, probePath: string, github: string,
   inspect: (call: Call, probe: Probe, pid: number) => Promise<void>) {
-  const env: Record<string, string | undefined> = {
-    ...toolEnv,
-    RESONANT_HOME: home,
-    RESONANT_HARNESS_TOKEN: token,
-    RESONANT_GITHUB_API: github,
-    // `gh auth token` prints this stub and never reads the user's login.
-    GH_TOKEN: "p5-fixture-token",
-    GITHUB_TOKEN: undefined,
-    GH_CONFIG_DIR: join(home, "gh"),
-    XDG_CONFIG_HOME: join(home, "config"),
-    XDG_DATA_HOME: join(home, "data"),
-    XDG_STATE_HOME: join(home, "state"),
-    XDG_CACHE_HOME: join(home, "cache"),
-    CFFIXED_USER_HOME: join(home, "user"),
-    LLVM_PROFILE_FILE: join(home, "%p.profraw"),
-    GHOSTTY_CONFIG_PATH: undefined,
-    RESONANT_SOCKET: undefined,
-    RESONANT_TAB_ID: undefined,
-    RESONANT_TAB_TOKEN: undefined,
-  };
+  const env = appEnv(home, {
+    token,
+    extra: {
+      RESONANT_GITHUB_API: github,
+      // `gh auth token` prints this stub and never reads the user's login.
+      GH_TOKEN: "p5-fixture-token",
+      GITHUB_TOKEN: undefined,
+      GH_CONFIG_DIR: join(home, "gh"),
+    },
+  });
   const child = Bun.spawn([join(app, "Contents/MacOS/ghostty")], { cwd: home, env, stdout: "ignore", stderr: "ignore" });
   const probe: Probe = (...args) => {
     const result = Bun.spawnSync([probePath, args[0], String(child.pid), ...args.slice(1)]);
