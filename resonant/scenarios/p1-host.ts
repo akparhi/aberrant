@@ -33,9 +33,10 @@ const brightPixels = String.raw`
 import AppKit
 let image = NSImage(contentsOfFile: CommandLine.arguments[1])!
 let rep = NSBitmapImageRep(data: image.tiffRepresentation!)!
+let (left, top, width, height) = (Int(CommandLine.arguments[2])!, Int(CommandLine.arguments[3])!, Int(CommandLine.arguments[4])!, Int(CommandLine.arguments[5])!)
 var count = 0
-for y in stride(from: rep.pixelsHigh / 10, to: rep.pixelsHigh, by: 2) {
-    for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
+for y in stride(from: top, to: min(top + height, rep.pixelsHigh), by: 2) {
+    for x in stride(from: left, to: min(left + width, rep.pixelsWide), by: 2) {
         guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
         if color.redComponent + color.greenComponent + color.blueComponent > 1.8 { count += 1 }
     }
@@ -116,12 +117,15 @@ async function startStage() {
   };
 }
 
-/** Captures the window, even when covered, and counts bright pixels below its top tenth (the terminal text). */
-function captureBright(windowNumber: number, name: string) {
+type SurfaceFrame = { x: number; y: number; width: number; height: number; scale: number };
+
+/** Captures the window, even when covered, and counts bright pixels inside the terminal surface, clear of the chrome. */
+function captureBright(windowNumber: number, name: string, frame: SurfaceFrame) {
   const file = join(captures, `${name}.png`);
   const shot = Bun.spawnSync(["/usr/sbin/screencapture", "-x", "-o", "-l", String(windowNumber), file]);
   assert.equal(shot.exitCode, 0, shot.stderr.toString());
-  const count = Bun.spawnSync(["/usr/bin/swift", "-e", brightPixels, file], { env: toolEnv });
+  const region = [frame.x, frame.y, frame.width, frame.height].map(points => String(Math.round(points * frame.scale)));
+  const count = Bun.spawnSync(["/usr/bin/swift", "-e", brightPixels, file, ...region], { env: toolEnv });
   assert.equal(count.exitCode, 0, count.stderr.toString());
   return Number(count.stdout.toString().trim());
 }
@@ -294,14 +298,16 @@ await withInstance({}, async instance => {
     const [e, f] = [randomUUID(), randomUUID()].map(id => id.toUpperCase());
     for (const tab of [e, f]) await perform("create-terminal", tab);
     const stage = await startStage();
-    let occluded: number, visible: number;
+    let occluded: number, visible: number, surface: SurfaceFrame;
     try {
       await stage.send("cover");
       current = await until("an occluded window", current => !current.windowVisible, 3_000);
       current = await show(e);
       assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
+      surface = ((await perform("config")) as unknown as { surface: SurfaceFrame }).surface;
+      assert.ok(surface, "the shown tab has a focused surface frame");
       await Bun.sleep(500);
-      occluded = captureBright(current.windowNumber, "occluded-show");
+      occluded = captureBright(current.windowNumber, "occluded-show", surface);
       await stage.send(`reveal ${instance.pid}`);
       current = await until("a visible background window", current => current.windowVisible, 3_000);
       current = await until("E's surfaces marked visible", current => current.tabs[e].surfaces.every(surface => surface.visible), 3_000);
@@ -309,7 +315,7 @@ await withInstance({}, async instance => {
       assert.ok(current.tabs[f].surfaces.every(surface => surface.visible), "the incoming tree is visible at once in a visible window");
       assert.ok(current.tabs[e].surfaces.every(surface => !surface.visible));
       await Bun.sleep(500);
-      visible = captureBright(current.windowNumber, "visible-show");
+      visible = captureBright(current.windowNumber, "visible-show", surface);
     } finally {
       await stage.close();
     }

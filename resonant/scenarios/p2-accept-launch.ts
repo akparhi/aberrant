@@ -196,7 +196,8 @@ async function main() {
       assert.ok(tokens.every(Boolean), "each agent holds a tab token");
       for (const file of files) {
         const text = readFileSync(join(agentDir, file), "utf8");
-        assert.ok(tokens.every(token => !text.includes(token)) && !/TOKEN/i.test(text), `${file} holds no token`);
+        // Codex's env_vars allowlist names RESONANT_TAB_TOKEN; only a value assigned to it would be a token on disk.
+        assert.ok(tokens.every(token => !text.includes(token)) && !/TOKEN["']?\s*[=:]/i.test(text), `${file} holds no token`);
       }
       pass("6 no token on disk", `${files.join(", ")} hold none of the ${tokens.length} tab tokens`);
 

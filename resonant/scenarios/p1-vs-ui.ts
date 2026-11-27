@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { appendFile, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -81,13 +81,25 @@ await withInstance({ token: harnessToken }, async instance => {
   // Every new surface types this into its shell, which writes its own environment to a private directory.
   const reports = join(instance.home, "reports");
   await mkdir(reports, { mode: 0o700 });
+  const probe = join(instance.home, "probe.sh");
+  await writeFile(probe, `(umask 077; { /usr/bin/env; echo PROBE_END=1; } > ${reports}/shell-$$.env)\n`);
   const input = join(instance.home, "surface-input");
-  await writeFile(input, ` unset HISTFILE; (umask 077; { /usr/bin/env; echo PROBE_END=1; } > ${reports}/shell-$$.env)\n`);
-  const userSettings = await readFile(join(repoRoot, "resonant/fixtures/user/config"), "utf8");
+  await writeFile(input, ` unset HISTFILE; . ${probe}\n`);
+  // A launcher tab types its launcher's command instead of `input`, so each launcher sources the same probe.
+  const userSettings = (await readFile(join(repoRoot, "resonant/fixtures/user/config"), "utf8"))
+    .replace(/,run:[^,\n]*/g, `,run: unset HISTFILE; . ${probe}`);
   await appendFile(join(instance.home, "config/config"), `input = path:${input}\n${userSettings}`);
   process.kill(instance.pid, "SIGUSR2");
   await Bun.sleep(1_000);
-  await copyFile(join(repoRoot, "resonant/fixtures/user/resonant.json"), join(instance.home, "config/resonant.json"));
+  const fixtureProjects = JSON.parse(await readFile(join(repoRoot, "resonant/fixtures/user/resonant.json"), "utf8")).projects;
+  const projects = [];
+  for (const project of fixtureProjects) {
+    const cwd = join(instance.home, "projects", project.name);
+    await mkdir(cwd, { recursive: true });
+    await writeFile(join(cwd, "README.md"), `# ${project.name}\n`);
+    projects.push({ ...project, cwd });
+  }
+  await writeFile(join(instance.home, "config/resonant.json"), JSON.stringify({ projects }));
 
   await instance.withControl(async ({ call }) => {
     const snapshot = async () => (await call("debug.snapshot")) as Snapshot;
