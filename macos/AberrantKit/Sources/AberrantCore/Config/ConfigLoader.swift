@@ -51,16 +51,6 @@ public enum ConfigLoader {
         )
     }
 
-    /// True when a core diagnostic is the core skipping a aberrant key of the settings file at `path`. Aberrant
-    /// reads those keys itself; a `aberrant-*` key in an included file keeps its diagnostic, since nothing reads it.
-    /// The core's replay (after a reload, or for a conditional theme) re-reports file lines without their location,
-    /// so a location-less `aberrant-*` diagnostic is hidden too.
-    public static func isAberrantKeyDiagnostic(_ message: String, settingsFile path: String) -> Bool {
-        if message.prefixMatch(of: #/aberrant-[a-z-]+: /#) != nil { return true }
-        return message.hasPrefix(path + ":")
-            && message.dropFirst(path.count + 1).prefixMatch(of: /\d+:aberrant-/) != nil
-    }
-
     /// Writes the settings file on first launch: a header, every aberrant key at its default commented out, then
     /// the settings an older aberrant kept in `aberrant.json`, as active lines. Never rewrites an existing file or
     /// `aberrant.json`, so it runs once. Throws, and creates nothing, while `aberrant.json` cannot be read.

@@ -134,6 +134,8 @@ pub fn parse(
         };
 
         parseIntoField(T, arena_alloc, dst, key, value) catch |err| err: {
+            // Aberrant reads its own aberrant-* keys from the same config file.
+            if (err == error.InvalidField and mem.startsWith(u8, key, "aberrant-")) break :err;
             // If we get an error parsing a field, then we try to fall
             // back to compatibility handlers if able.
             if (@hasDecl(T, "compatibility")) {

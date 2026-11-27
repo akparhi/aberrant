@@ -1,5 +1,6 @@
 {
   "src/build_config.zig": 2,
+  "src/cli/args.zig": 2,
   "src/crash/dir.zig": 2,
   "src/crash/sentry.zig": 2,
   "src/os/i18n.zig": 11,

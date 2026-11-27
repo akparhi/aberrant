@@ -162,18 +162,6 @@ struct ConfigLoaderTests {
             }
         }
     }
-    @Test(arguments: [
-        ("/home/config/config:12:aberrant-launcher: unknown field", true),
-        ("/home/config/config:3:font-size: invalid value", false),
-        ("/home/config/included:4:aberrant-launcher: unknown field", false),
-        ("/home/config/config.bak:4:aberrant-launcher: unknown field", false),
-        ("cli:1:aberrant-launcher: unknown field", false),
-        ("aberrant-launcher: unknown field", true),
-        ("font-size: invalid value", false),
-    ])
-    func hidesOnlyTheCoresComplaintsAboutAberrantKeysInTheSettingsFile(_ message: String, hidden: Bool) {
-        #expect(ConfigLoader.isAberrantKeyDiagnostic(message, settingsFile: "/home/config/config") == hidden)
-    }
     private let shortcuts = ["showFiles": "shift+super+e", "selectProject.1": "super+1"]
 
     @Test func firstLaunchWritesACommentedTemplateThatLoadsAsTheDefaults() throws {

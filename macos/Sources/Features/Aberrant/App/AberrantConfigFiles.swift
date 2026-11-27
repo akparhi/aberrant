@@ -25,11 +25,6 @@ enum AberrantConfigFiles {
         load(file, into: config)
     }
 
-    /// Hides the core's "unknown field" for the `aberrant-*` keys aberrant itself reads.
-    static func isAberrantKeyDiagnostic(_ message: String) -> Bool {
-        enabled && ConfigLoader.isAberrantKeyDiagnostic(message, settingsFile: settingsFile.path)
-    }
-
     private static func load(_ file: URL?, into config: ghostty_config_t) {
         guard enabled, let file, FileManager.default.fileExists(atPath: file.path) else { return }
         ghostty_config_load_file(config, file.path)
