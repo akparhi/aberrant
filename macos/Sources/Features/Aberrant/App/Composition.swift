@@ -55,6 +55,8 @@ final class Composition: ObservableObject {
     @Published var pullRequestStates: [PullRequestRef: PullRequestState] = [:]
     /// Each project's linked pull requests that have loaded, for the sidebar's chips; `wireP5` keeps them current.
     @Published var projectPullRequests: [ProjectID: [PullRequest]] = [:]
+    /// Whether ⌘T's new-tab popover shows over the current tab. View state only: the workspace never sees it.
+    @Published var newTabOpen = false
 
     /// Control handlers the features add before the control host starts; the host serves them all.
     var handlers: [ControlMethod: MethodRegistry.Handler] = [:]
@@ -130,7 +132,7 @@ final class Composition: ObservableObject {
 
         switch command {
         case .newTab:
-            openChooser()
+            toggleNewTab()
         case .newTerminal:
             newTerminal(launcher: nil)
         case .launch(let launcher):
@@ -184,20 +186,14 @@ final class Composition: ObservableObject {
 
     private func newTerminal(launcher: LauncherID?) {
         guard let project = store.state.selectedProject else { return }
-        let content = TabContent.terminal(TerminalSession(launcher: launcher))
-        if let selected = store.state.selectedTab[project], store.tab(selected)?.content == .chooser {
-            return send(.choose(selected, content, id: TabID(rawValue: UUID())))
-        }
-        send(.newTab(project, content, id: TabID(rawValue: UUID())))
+        send(.newTab(project, .terminal(TerminalSession(launcher: launcher)), id: TabID(rawValue: UUID())))
     }
 
-    /// Opens the "New tab" chooser, or selects the project's open one.
-    func openChooser() {
-        guard let project = store.state.selectedProject else { return }
-        if let chooser = store.state.tabs[project, default: []].first(where: { $0.content == .chooser }) {
-            return send(.selectTab(chooser.id))
-        }
-        send(.newTab(project, .chooser, id: TabID(rawValue: UUID())))
+    /// Shows or hides the new-tab popover. A project with no tabs already lists the options, so it gets none.
+    func toggleNewTab() {
+        if newTabOpen { return newTabOpen = false }
+        guard let project = store.state.selectedProject, store.state.tabs[project]?.isEmpty == false else { return }
+        newTabOpen = true
     }
 
     private func select<Item>(_ items: [Item], at index: Int, wrapping: Bool, _ command: (Item) -> WorkspaceCommand) {
@@ -435,6 +431,7 @@ private struct WorkspaceWindowView: View {
             dispatch: { store.send($0) }, onCommand: composition.perform,
             projectCandidates: composition.projectCandidates, onAddProject: composition.addProject(at:),
             projectsFile: AberrantPaths().config.appendingPathComponent(ConfigLoader.projectsFileName),
+            newTabOpen: $composition.newTabOpen,
             content: { content },
             panel: { composition.panel }
         )

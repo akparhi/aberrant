@@ -17,6 +17,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     @Environment(\.chromeTheme) private var chrome
     /// The theme the HUD names while it shows; nil once it has faded.
     @State private var themeHUD: ThemePair?
+    @Binding private var newTabOpen: Bool
     @State private var addingProject = false
     @State private var candidates: [Project] = []
     private var highlightedCandidate: ProjectID?
@@ -31,6 +32,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         projectCandidates: @escaping () -> [Project] = { [] }, onAddProject: @escaping (URL) -> Void = { _ in },
         projectsFile: URL? = nil,
         showsThemeHUD: Bool = false,
+        newTabOpen: Binding<Bool> = .constant(false),
         @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
     ) {
         self.state = state
@@ -46,6 +48,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         self.content = content()
         self.panel = panel()
         _themeHUD = State(initialValue: showsThemeHUD ? state.theme : nil)
+        _newTabOpen = newTabOpen
     }
 
     /// Opens the add-project popover over `candidates`, as a click on + does, for gallery scenes.
@@ -78,6 +81,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 content.frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay { emptyProject }
                     .overlay(alignment: .top) { themeHUDOverlay }
+                    .anchorPreference(key: ContentAreaAnchor.self, value: .bounds) { $0 }
             }
 
             if panelOpen {
@@ -91,6 +95,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.background.swiftUIColor)
         .overlayPreferenceValue(AddProjectAnchor.self, addProjectPopover)
+        .overlayPreferenceValue(ContentAreaAnchor.self, newTabPopover)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.workspace)
         .onChange(of: state.theme) { theme in themeHUD = theme }
@@ -107,6 +112,25 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 .padding(.top, 34)
                 .transition(.opacity)
                 .allowsHitTesting(false)
+        }
+    }
+
+    /// Floats where the theme HUD does, over the current tab; a click anywhere outside it dismisses it.
+    @ViewBuilder private func newTabPopover(_ anchor: Anchor<CGRect>?) -> some View {
+        if newTabOpen, let anchor, let project = state.projects.first(where: { $0.id == state.selectedProject }),
+           !state.tabs[project.id, default: []].isEmpty {
+            GeometryReader { proxy in
+                let area = proxy[anchor]
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { newTabOpen = false }
+                    NewTabPopover(project: project, launchers: config.launchers, shell: loginShell, dispatch: dispatch,
+                                  onDismiss: { newTabOpen = false })
+                        .fixedSize()
+                        .offset(x: area.midX - NewTabPopover.width / 2, y: area.minY + 34)
+                }
+            }
         }
     }
 
@@ -176,14 +200,6 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         if let project = state.projects.first(where: { $0.id == state.selectedProject }),
            state.tabs[project.id, default: []].isEmpty {
             EmptyProjectView(project: project, launchers: config.launchers, shell: loginShell, onCommand: onCommand)
-        } else if let project = state.projects.first(where: { $0.id == state.selectedProject }),
-                  let chooser = state.selectedTab[project.id],
-                  state.tabs[project.id, default: []].contains(where: { $0.id == chooser && $0.content == .chooser }) {
-            EmptyProjectView(
-                project: project, launchers: config.launchers, shell: loginShell, subtitle: nil,
-                onClose: { dispatch(.closeTab(chooser, discardEdits: false)) }, onCommand: onCommand
-            )
-            .id(chooser)
         }
     }
 
@@ -304,5 +320,14 @@ private struct SelectedChildLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
+/// The content area's bounds, which the new-tab popover centres on.
+private struct ContentAreaAnchor: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }

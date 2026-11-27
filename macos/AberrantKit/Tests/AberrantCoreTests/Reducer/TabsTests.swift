@@ -20,32 +20,6 @@ import Testing
             #expect(effects.contains(.persist))
         }
 
-        @Test func choosingReplacesTheChooserInPlaceWithTheSession() {
-            let left = terminal()
-            let right = terminal()
-            let chooser = TabID(rawValue: UUID())
-            var state = workspace([left, right], selecting: left)
-            _ = reduce(&state, .newTab(project, .chooser, id: chooser))
-            _ = reduce(&state, .moveTab(chooser, toIndex: 1))
-            let session = TabID(rawValue: UUID())
-
-            let effects = reduce(&state, .choose(chooser, .terminal(TerminalSession()), id: session))
-
-            #expect(state.tabs[project]?.map(\.id) == [left.id, session, right.id])
-            #expect(state.selectedTab[project] == session)
-            #expect(effects.prefix(2) == [.discard(chooser), .materialize(session)])
-            #expect(effects.contains(.show(session)))
-        }
-
-        @Test func chooseIgnoresATabThatIsNotAChooser() {
-            let tab = terminal()
-            var state = workspace([tab], selecting: tab)
-            let before = state
-
-            #expect(reduce(&state, .choose(tab.id, .terminal(TerminalSession()), id: TabID(rawValue: UUID()))).isEmpty)
-            #expect(state == before)
-        }
-
         @Test func replayingNewTabDoesNotDuplicateOrReselectIt() {
             let existing = terminal()
             let added = terminal()

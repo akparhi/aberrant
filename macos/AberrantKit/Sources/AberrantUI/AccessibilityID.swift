@@ -5,5 +5,6 @@ public enum AccessibilityID {
     public static let panel = "aberrant.panel"
     public static let themeButton = "aberrant.theme-button"
     public static let themeHUD = "aberrant.theme-hud"
+    public static let newTabPopover = "aberrant.new-tab-popover"
     public static let galleryFoundation = "aberrant.gallery.foundation"
 }

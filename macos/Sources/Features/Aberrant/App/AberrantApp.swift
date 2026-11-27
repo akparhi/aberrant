@@ -29,10 +29,10 @@ final class AberrantApp {
         app?.composition.close.shouldTerminate()
     }
 
-    /// Opens the "New tab" chooser when the aberrant window is key; false leaves ⌘T to Ghostty.
+    /// Toggles the new-tab popover when the aberrant window is key; false leaves ⌘T to Ghostty.
     static func newTab() -> Bool {
         guard let app, NSApp.keyWindow === app.controller.window else { return false }
-        app.composition.openChooser()
+        app.composition.toggleNewTab()
         return true
     }
 

@@ -109,7 +109,7 @@ public extension TextStyle {
     static let countBadge = TextStyle(.inter, 12, .semibold)
     /// Inter 12/500. PR row link source ("Linked by agent", "From branch").
     static let linkSource = TextStyle(.inter, 12, .medium)
-    /// Inter 13/400. Timestamps, notes file header, todo "blocked by", review meta.
+    /// Inter 13/400. Timestamps, notes file header, todo "blocked by", review meta, new-tab popover project.
     static let caption = TextStyle(.inter, 13, .regular)
     /// Inter 13/500. Hover actions on tree rows, check "Fix" button.
     static let captionAction = TextStyle(.inter, 13, .medium)
@@ -141,7 +141,7 @@ public extension TextStyle {
     static let tabActive = TextStyle(.inter, 15, .medium)
     /// Inter 15/500. The sidebar's "Add project" row.
     static let addProjectRow = TextStyle(.inter, 15, .medium)
-    /// Inter 15/600. Tooltip title.
+    /// Inter 15/600. Tooltip title, new-tab popover title.
     static let tooltipTitle = TextStyle(.inter, 15, .semibold)
     /// Inter 16/400. Palette query and placeholder, empty-state path.
     static let input = TextStyle(.inter, 16, .regular)

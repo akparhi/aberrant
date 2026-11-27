@@ -3,8 +3,6 @@ public enum TabContent: Equatable, Sendable {
     case file(RepoPath)
     case diff(RepoPath, staged: Bool)
     case pullRequest(PullRequestRef)
-    /// The "New tab" chooser ⌘T opens; picking an option replaces it with that session. Never persisted.
-    case chooser
 }
 
 public struct Tab: Equatable, Sendable {
