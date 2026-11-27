@@ -8,12 +8,16 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let projectIcons: [ProjectID: Image]
     private let dispatch: (WorkspaceCommand) -> Void
     private let onCommand: (ResonantCommand) -> Void
-    private let onAddProject: () -> Void
+    private let projectCandidates: () -> [Project]
+    private let onAddProject: (URL) -> Void
     private let content: Content
     private let panel: Panel
     @Environment(\.chromeTheme) private var chrome
     /// The theme the HUD names while it shows; nil once it has faded.
     @State private var themeHUD: ThemePair?
+    @State private var addingProject = false
+    @State private var candidates: [Project] = []
+    private var highlightedCandidate: ProjectID?
     private let titleRowHeight: CGFloat = 38
 
     public init(
@@ -21,7 +25,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         pullRequestStates: [PullRequestRef: PullRequestState] = [:],
         projectIcons: [ProjectID: Image] = [:],
         dispatch: @escaping (WorkspaceCommand) -> Void, onCommand: @escaping (ResonantCommand) -> Void,
-        onAddProject: @escaping () -> Void = {},
+        projectCandidates: @escaping () -> [Project] = { [] }, onAddProject: @escaping (URL) -> Void = { _ in },
         showsThemeHUD: Bool = false,
         @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
     ) {
@@ -31,10 +35,24 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         self.projectIcons = projectIcons
         self.dispatch = dispatch
         self.onCommand = onCommand
+        self.projectCandidates = projectCandidates
         self.onAddProject = onAddProject
         self.content = content()
         self.panel = panel()
         _themeHUD = State(initialValue: showsThemeHUD ? state.theme : nil)
+    }
+
+    /// Opens the add-project popover over `candidates`, as a click on + does, for gallery scenes.
+    init(
+        state: WorkspaceState, config: ResonantConfig, projectIcons: [ProjectID: Image] = [:],
+        addingProjectOver candidates: [Project], highlighting highlighted: ProjectID? = nil,
+        @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
+    ) {
+        self.init(state: state, config: config, projectIcons: projectIcons, dispatch: { _ in }, onCommand: { _ in },
+                  content: content, panel: panel)
+        _addingProject = State(initialValue: true)
+        _candidates = State(initialValue: candidates)
+        highlightedCandidate = highlighted
     }
 
     public var body: some View {
@@ -65,6 +83,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         }
         .foregroundStyle(chrome.foreground.swiftUIColor)
         .background(chrome.background.swiftUIColor)
+        .overlayPreferenceValue(AddProjectAnchor.self, addProjectPopover)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.workspace)
         .onChange(of: state.theme) { theme in themeHUD = theme }
@@ -82,6 +101,36 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 .transition(.opacity)
                 .allowsHitTesting(false)
         }
+    }
+
+    /// Hangs from the + button's bottom-right corner, overlapping it as the mock draws it. A click outside closes it.
+    @ViewBuilder private func addProjectPopover(_ anchor: Anchor<CGRect>?) -> some View {
+        if addingProject, let anchor {
+            GeometryReader { proxy in
+                let button = proxy[anchor]
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { addingProject = false }
+                    AddProjectPopover(
+                        projects: state.projects + candidates, openProjects: Set(state.projects.map(\.id)),
+                        icons: projectIcons, highlighted: highlightedCandidate,
+                        onAdd: { folder in
+                            addingProject = false
+                            onAddProject(folder)
+                        },
+                        onCancel: { addingProject = false }
+                    )
+                    .fixedSize()
+                    .offset(x: button.maxX - 10, y: button.maxY - 1)
+                }
+            }
+        }
+    }
+
+    private func toggleAddProject() {
+        if !addingProject { candidates = projectCandidates() }
+        addingProject.toggle()
     }
 
     /// Tabs take their width first, so the buttons keep labels only when every tab fits beside them.
@@ -132,11 +181,13 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     @ViewBuilder private var sidebar: some View {
         if state.sidebarCollapsed {
             SidebarRailView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
-                            onSelect: { dispatch(.selectProject($0)) }, onAddProject: onAddProject)
+                            onSelect: { dispatch(.selectProject($0)) }, onAddProject: toggleAddProject,
+                            addingProject: addingProject)
                 .frame(width: 72)
         } else {
             SidebarView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
-                        onSelect: { dispatch(.selectProject($0)) }, onAddProject: onAddProject)
+                        onSelect: { dispatch(.selectProject($0)) }, onAddProject: toggleAddProject,
+                        addingProject: addingProject)
                 .frame(width: SidebarView.width, alignment: .leading)
         }
     }
