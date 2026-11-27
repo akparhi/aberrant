@@ -52,6 +52,7 @@ public struct DebugSnapshot: Sendable {
     private static func tab(_ tab: Tab) -> JSONRPC.Value {
         var fields: [String: JSONRPC.Value] = [
             "id": tabID(tab.id),
+            "title": .string(tab.displayTitle),
             "titleOverride": tab.titleOverride.map(JSONRPC.Value.string) ?? .null,
             "origin": tab.origin.map(tabID) ?? .null,
             "isPreview": .bool(tab.isPreview),
@@ -61,6 +62,7 @@ public struct DebugSnapshot: Sendable {
         case .terminal(let session):
             fields["kind"] = .string("terminal")
             fields["launcher"] = session.launcher.map { .string($0.rawValue) } ?? .null
+            fields["terminalTitle"] = session.terminalTitle.map(JSONRPC.Value.string) ?? .null
             fields["passive"] = activity(session.passive)
             fields["agents"] = .array(session.agents.map { agent in
                 .object(["agent": .string(agent.agent), "activity": activity(agent.activity)])

@@ -113,7 +113,7 @@ private final class LowerArea {
     static func session(_ state: WorkspaceState, _ project: ProjectID) -> (title: String, launcher: LauncherID?) {
         guard let id = activeSession(state, project), let tab = state.tabs[project]?.first(where: { $0.id == id }),
               case .terminal(let session) = tab.content else { return ("No session", nil) }
-        return (tab.titleOverride ?? session.launcher?.rawValue ?? "zsh", session.launcher)
+        return (tab.displayTitle, session.launcher)
     }
 
     /// A Claude `SessionStart` from `/clear` starts a new session, whose list the old one must not outlive.
