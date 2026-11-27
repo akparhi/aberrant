@@ -176,6 +176,14 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         if let project = state.projects.first(where: { $0.id == state.selectedProject }),
            state.tabs[project.id, default: []].isEmpty {
             EmptyProjectView(project: project, launchers: config.launchers, shell: loginShell, onCommand: onCommand)
+        } else if let project = state.projects.first(where: { $0.id == state.selectedProject }),
+                  let chooser = state.selectedTab[project.id],
+                  state.tabs[project.id, default: []].contains(where: { $0.id == chooser && $0.content == .chooser }) {
+            EmptyProjectView(
+                project: project, launchers: config.launchers, shell: loginShell, subtitle: nil,
+                onClose: { dispatch(.closeTab(chooser, discardEdits: false)) }, onCommand: onCommand
+            )
+            .id(chooser)
         }
     }
 

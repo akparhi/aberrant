@@ -10,8 +10,9 @@ import AberrantCore
 final class AberrantMenu: NSObject {
     static let defaultShortcuts: [String: String] = {
         var shortcuts = [
-            "launch.claude": "shift+super+c",
-            "launch.codex": "shift+super+x",
+            "newTerminal": "alt+super+t",
+            "launch.claude": "alt+super+c",
+            "launch.codex": "alt+super+x",
             "showFiles": "shift+super+e",
             "showChanges": "shift+super+d",
             "cycleTheme": "alt+super+k",
@@ -148,6 +149,7 @@ final class AberrantMenu: NSObject {
 
     private static func title(of command: AberrantCommand, in config: AberrantConfig) -> String {
         switch command {
+        case .newTab: "New Tab"
         case .newTerminal: "New Terminal"
         case .launch(let id): "Launch \(config.launchers.first { $0.id == id }?.name ?? id.rawValue)"
         case .closeTab: "Close Tab"
@@ -176,7 +178,7 @@ private enum Group: Hashable {
 
     init(_ command: AberrantCommand) {
         switch command {
-        case .newTerminal, .launch: self = .create
+        case .newTab, .newTerminal, .launch: self = .create
         case .closeTab, .closeOtherTabs, .closeTabsToRight: self = .close
         case .nextTab, .previousTab: self = .tabs
         case .nextProject, .previousProject: self = .projects

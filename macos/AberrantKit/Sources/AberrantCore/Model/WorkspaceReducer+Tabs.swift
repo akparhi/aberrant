@@ -6,6 +6,12 @@ func reduceTabs(_ state: inout WorkspaceState, _ command: WorkspaceCommand) -> [
         state.selectedProject = project
         let show = selectTab(&state, in: project, at: state.tabs[project, default: []].count - 1)
         return [.materialize(id)] + show + [.persist]
+    case .choose(let chooser, let content, let id):
+        guard let (project, index) = tabLocation(chooser, in: state), state.tabs[project]?[index].content == .chooser,
+              tabLocation(id, in: state) == nil else { return [] }
+        state.tabs[project]?[index] = Tab(id: id, project: project, content: content)
+        state.selectedProject = project
+        return [.discard(chooser), .materialize(id)] + selectTab(&state, in: project, at: index) + [.persist]
     case .selectTab(let id):
         guard let (project, index) = tabLocation(id, in: state),
               state.selectedProject != project || state.selectedTab[project] != id else { return [] }

@@ -129,6 +129,8 @@ final class Composition: ObservableObject {
         let projectIndex = state.projects.firstIndex { $0.id == project }
 
         switch command {
+        case .newTab:
+            openChooser()
         case .newTerminal:
             newTerminal(launcher: nil)
         case .launch(let launcher):
@@ -182,7 +184,20 @@ final class Composition: ObservableObject {
 
     private func newTerminal(launcher: LauncherID?) {
         guard let project = store.state.selectedProject else { return }
-        send(.newTab(project, .terminal(TerminalSession(launcher: launcher)), id: TabID(rawValue: UUID())))
+        let content = TabContent.terminal(TerminalSession(launcher: launcher))
+        if let selected = store.state.selectedTab[project], store.tab(selected)?.content == .chooser {
+            return send(.choose(selected, content, id: TabID(rawValue: UUID())))
+        }
+        send(.newTab(project, content, id: TabID(rawValue: UUID())))
+    }
+
+    /// Opens the "New tab" chooser, or selects the project's open one.
+    func openChooser() {
+        guard let project = store.state.selectedProject else { return }
+        if let chooser = store.state.tabs[project, default: []].first(where: { $0.content == .chooser }) {
+            return send(.selectTab(chooser.id))
+        }
+        send(.newTab(project, .chooser, id: TabID(rawValue: UUID())))
     }
 
     private func select<Item>(_ items: [Item], at index: Int, wrapping: Bool, _ command: (Item) -> WorkspaceCommand) {

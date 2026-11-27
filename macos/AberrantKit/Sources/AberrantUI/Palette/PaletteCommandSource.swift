@@ -17,6 +17,7 @@ public struct PaletteCommand: Identifiable {
 
     private static func title(for command: AberrantCommand, in config: AberrantConfig) -> String {
         switch command {
+        case .newTab: "New Tab"
         case .newTerminal: "New Terminal"
         case .launch(let id): "Launch \(config.launchers.first { $0.id == id }?.name ?? id.rawValue)"
         case .closeTab: "Close Tab"

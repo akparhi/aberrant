@@ -160,6 +160,11 @@ public struct TabItemView: View {
             ChromeIcon(.diff)
         case .pullRequest:
             decoration.pullRequestState.map { PRStateIcon(state: $0, size: 13) }
+        case .chooser:
+            Image(systemName: "plus")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                .frame(width: 14, height: 14)
         }
     }
 }

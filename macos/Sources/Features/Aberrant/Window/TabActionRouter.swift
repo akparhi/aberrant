@@ -96,7 +96,7 @@ final class TabActionRouter: NSObject {
         switch action {
         case .newTab:
             guard let project = workspace.state().selectedProject ?? project(of: tab) else { return false }
-            workspace.send(.newTab(project, .terminal(TerminalSession()), id: TabID(rawValue: UUID())))
+            workspace.send(.newTab(project, .chooser, id: TabID(rawValue: UUID())))
         case .closeSurface:
             guard !inActiveTree else { return false }
             closeHidden(surface, processAlive: info?["process_alive"] as? Bool ?? false)

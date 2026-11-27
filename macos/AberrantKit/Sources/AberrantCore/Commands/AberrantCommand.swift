@@ -1,4 +1,5 @@
 public enum AberrantCommand: Hashable, Sendable {
+    case newTab
     case newTerminal
     case launch(LauncherID)
     case closeTab
@@ -21,6 +22,7 @@ public enum AberrantCommand: Hashable, Sendable {
 
     public var id: String {
         switch self {
+        case .newTab: "newTab"
         case .newTerminal: "newTerminal"
         case .launch(let launcher): "launch.\(launcher.rawValue)"
         case .closeTab: "closeTab"
@@ -44,7 +46,7 @@ public enum AberrantCommand: Hashable, Sendable {
     }
 
     public static func all(in config: AberrantConfig) -> [Self] {
-        [.newTerminal] + config.launchers.map { .launch($0.id) } + [
+        [.newTab, .newTerminal] + config.launchers.map { .launch($0.id) } + [
             .closeTab, .closeOtherTabs, .closeTabsToRight, .nextTab, .previousTab, .nextProject, .previousProject,
             .toggleSidebar, .togglePanel, .showFiles, .showChanges, .cycleTheme, .commandPalette,
             .openInEditor, .openProjectInEditor
