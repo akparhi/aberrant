@@ -7,7 +7,7 @@ public struct ProjectIconView: View {
     private let size: CGFloat
     @Environment(\.chromeTheme) private var chrome
 
-    /// `size` is 16 in sidebar rows and the add-project list, 24 in the collapsed rail.
+    /// `size` is 16 in the add-project list, 24 in the collapsed rail, 30 in sidebar rows.
     public init(project: Project, image: Image? = nil, size: CGFloat = 16) {
         self.project = project
         self.image = image
@@ -21,7 +21,7 @@ public struct ProjectIconView: View {
             } else {
                 Text(project.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1).uppercased())
                     // The natural line, centred in the tile: `.textStyle`'s exact one-em line drops the initial 2 pt below the mock.
-                    .font((size > 16 ? TextStyle.railInitial : .projectInitial).font)
+                    .font(initialStyle.font)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(Self.initialInk)
@@ -34,6 +34,14 @@ public struct ProjectIconView: View {
         .overlay { IconMask().stroke(Self.edge, lineWidth: 2) }
         .clipShape(IconMask())
         .accessibilityHidden(true)
+    }
+
+    private var initialStyle: TextStyle {
+        switch size {
+        case ...16: .projectInitial
+        case ...24: .railInitial
+        default: .rowInitial
+        }
     }
 
     /// Both fixed across themes, like the brand colours: the tile sits on a bright project colour.

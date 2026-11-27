@@ -30,4 +30,9 @@ public struct RepoPath: Hashable, Codable, Sendable {
     public init(rawValue: String) {
         self.rawValue = rawValue
     }
+
+    /// An absolute path (a config file outside every project) stands alone; any other resolves under `root`.
+    public func url(in root: URL) -> URL {
+        rawValue.hasPrefix("/") ? URL(fileURLWithPath: rawValue) : root.appendingPathComponent(rawValue)
+    }
 }

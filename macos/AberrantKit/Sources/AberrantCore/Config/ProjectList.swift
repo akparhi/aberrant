@@ -72,4 +72,23 @@ public enum ProjectList {
         try (data + Data("\n".utf8)).write(to: file, options: .atomic)
         return ProjectID(rawValue: try ConfigLoader.slug(name))
     }
+
+    /// Deletes every entry whose cwd is `folder` from `aberrant.json` in `directory`. A missing file or entry writes nothing.
+    public static func remove(_ folder: URL, from directory: URL) throws {
+        let file = directory.appendingPathComponent(ConfigLoader.projectsFileName)
+        guard let data = FileManager.default.contents(atPath: file.path),
+              var root = try JSONSerialization.jsonObject(with: data, options: .json5Allowed) as? [String: Any],
+              let entries = root["projects"] as? [Any] else { return }
+        let target = folder.standardizedFileURL.path
+        let kept = entries.filter { entry in
+            guard let cwd = (entry as? [String: Any])?["cwd"] as? String else { return true }
+            return URL(fileURLWithPath: (cwd as NSString).expandingTildeInPath).standardizedFileURL.path != target
+        }
+        guard kept.count != entries.count else { return }
+        root["projects"] = kept
+        let out = try JSONSerialization.data(
+            withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        )
+        try (out + Data("\n".utf8)).write(to: file, options: .atomic)
+    }
 }

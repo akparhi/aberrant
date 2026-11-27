@@ -93,4 +93,29 @@ import Testing
         #expect(state.theme == first)
         #expect(wrapped.contains(.applyTheme(first)))
     }
+
+    @Test func removingProjectWithNoTabsDropsItAndForgetsItsFolder() {
+        var state = WorkspaceFixtures.populated
+        let docs = WorkspaceFixtures.docs
+        state.tabs[docs.id] = []
+        state.selectedTab[docs.id] = nil
+        state.selectedProject = WorkspaceFixtures.aberrant.id
+
+        let effects = reduce(&state, .removeProject(docs.id))
+
+        #expect(!state.projects.contains { $0.id == docs.id })
+        #expect(effects == [.forgetProject(docs.cwd), .persist])
+    }
+
+    @Test func removingProjectWithTabsIsRefused() throws {
+        var state = WorkspaceFixtures.populated
+        let project = WorkspaceFixtures.aberrant.id
+        try #require(!state.tabs[project, default: []].isEmpty)
+        let before = state
+
+        let effects = reduce(&state, .removeProject(project))
+
+        #expect(effects.isEmpty)
+        #expect(state == before)
+    }
 }

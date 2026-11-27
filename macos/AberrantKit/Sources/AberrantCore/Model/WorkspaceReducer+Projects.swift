@@ -8,6 +8,16 @@ func reduceProjects(_ state: inout WorkspaceState, _ command: WorkspaceCommand) 
         state.selectedProject = project
         if state.selectedTab[project] == nil, let previousTab { return [.hide(previousTab), .persist] }
         return projectSelectionEffects(state)
+    case .removeProject(let id):
+        guard let project = state.projects.first(where: { $0.id == id }), state.tabs[id, default: []].isEmpty
+        else { return [] }
+        state.projects.removeAll { $0.id == id }
+        state.tabs.removeValue(forKey: id)
+        state.selectedTab.removeValue(forKey: id)
+        state.panels.removeValue(forKey: id)
+        guard state.selectedProject == id else { return [.forgetProject(project.cwd), .persist] }
+        state.selectedProject = state.projects.first?.id
+        return [.forgetProject(project.cwd)] + projectSelectionEffects(state)
     case .toggleSidebar:
         state.sidebarCollapsed.toggle()
         return [.persist]

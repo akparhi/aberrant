@@ -24,3 +24,19 @@ extension Composition {
         }
     }
 }
+
+extension Composition {
+    /// Deletes the folder's entry from `aberrant.json` and reloads, so the watcher's reload agrees with the store.
+    func removeProject(at folder: URL) {
+        do {
+            try ProjectList.remove(folder, from: configDirectory)
+            reloadConfig()
+        } catch {
+            Self.removeProjectLogger.error(
+                "Could not remove \(folder.path, privacy: .public): \(error.localizedDescription, privacy: .public)"
+            )
+        }
+    }
+
+    private static let removeProjectLogger = Logger(subsystem: "aberrant", category: "add-project")
+}

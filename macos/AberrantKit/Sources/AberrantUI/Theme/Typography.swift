@@ -101,6 +101,8 @@ public extension TextStyle {
     static let projectInitial = TextStyle(.inter, 12, .bold, lineHeight: 1)
     /// Inter 17/700, line height 1. Project icon letter in the collapsed rail.
     static let railInitial = TextStyle(.inter, 17, .bold, lineHeight: 1)
+    /// Inter 20/700, line height 1. Project icon letter in a sidebar row.
+    static let rowInitial = TextStyle(.inter, 20, .bold, lineHeight: 1)
     /// Inter 12/600, +0.1. PR number inside a PR chip.
     static let prNumber = TextStyle(.inter, 12, .semibold, tracking: 0.1)
     /// Inter 12/600. Segmented-control counts, PR state badge.
@@ -137,6 +139,8 @@ public extension TextStyle {
     static let tab = TextStyle(.inter, 15, .regular)
     /// Inter 15/500. Active tab title, PR row title.
     static let tabActive = TextStyle(.inter, 15, .medium)
+    /// Inter 15/500. The sidebar's "Add project" row.
+    static let addProjectRow = TextStyle(.inter, 15, .medium)
     /// Inter 15/600. Tooltip title.
     static let tooltipTitle = TextStyle(.inter, 15, .semibold)
     /// Inter 16/400. Palette query and placeholder, empty-state path.

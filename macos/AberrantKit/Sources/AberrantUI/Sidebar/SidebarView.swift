@@ -12,6 +12,7 @@ public struct SidebarView: View {
     private let onAddProject: () -> Void
     private let addingProject: Bool
     private let onSelectPullRequest: (ProjectID, PullRequestRef) -> Void
+    private let onRemoveProject: (ProjectID) -> Void
     @Environment(\.chromeTheme) private var chrome
 
     public init(
@@ -25,7 +26,8 @@ public struct SidebarView: View {
     public init(
         projects: [Project], selectedProject: ProjectID?, details: [ProjectID: ProjectRowView.Details],
         onSelect: @escaping (ProjectID) -> Void, onAddProject: @escaping () -> Void, addingProject: Bool = false,
-        onSelectPullRequest: @escaping (ProjectID, PullRequestRef) -> Void = { _, _ in }
+        onSelectPullRequest: @escaping (ProjectID, PullRequestRef) -> Void = { _, _ in },
+        onRemoveProject: @escaping (ProjectID) -> Void = { _ in }
     ) {
         self.projects = projects
         self.selectedProject = selectedProject
@@ -34,55 +36,82 @@ public struct SidebarView: View {
         self.onAddProject = onAddProject
         self.addingProject = addingProject
         self.onSelectPullRequest = onSelectPullRequest
+        self.onRemoveProject = onRemoveProject
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Projects")
-                    .textStyle(.sectionHeader)
-                    .foregroundStyle(chrome.faintForeground.swiftUIColor)
-                Spacer(minLength: 0)
-                Button(action: onAddProject) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .bold))
-                        .frame(width: 23, height: 23)
-                        .contentShape(Rectangle())
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                ForEach(projects, id: \.id) { project in
+                    ProjectRowView(
+                        project: project, isSelected: project.id == selectedProject,
+                        details: details[project.id],
+                        onSelect: { onSelect(project.id) },
+                        onSelectPullRequest: { onSelectPullRequest(project.id, $0) }
+                    )
+                    .removeProjectMenu(tabCount: details[project.id]?.tabCount ?? 0) { onRemoveProject(project.id) }
                 }
-                .buttonStyle(.plain)
-                .addProjectAnchor(open: addingProject, cornerRadius: 5)
-                .accessibilityLabel("Add Project")
-                .help("Add Project")
+                AddProjectRow(open: addingProject, action: onAddProject)
+                    .padding(.top, projects.isEmpty ? 0 : 6)
             }
-            .frame(height: 23)
-            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-            .padding(.leading, 20)
-            .padding(.trailing, 14)
-
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    if projects.isEmpty {
-                        Text("No projects")
-                            .textStyle(.body)
-                            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                            .padding(.horizontal, 8)
-                            .padding(.top, 8)
-                    }
-                    ForEach(projects, id: \.id) { project in
-                        ProjectRowView(
-                            project: project, isSelected: project.id == selectedProject,
-                            details: details[project.id],
-                            onSelect: { onSelect(project.id) },
-                            onSelectPullRequest: { onSelectPullRequest(project.id, $0) }
-                        )
-                    }
-                }
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.top, 14)
+        .padding(.top, 6)
+        // Rises into the 38 pt titlebar above the sidebar, behind the traffic lights.
+        .background(alignment: .top) { SidebarBackdrop().offset(y: -38) }
         .background(chrome.surface.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.sidebar)
+    }
+}
+
+/// The dashed row after the projects that opens the add-project popover, anchored to itself.
+private struct AddProjectRow: View {
+    let open: Bool
+    let action: () -> Void
+    @Environment(\.chromeTheme) private var chrome
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(width: 30, height: 30)
+                    .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 7))
+                Text("Add project")
+                    .textStyle(.addProjectRow)
+            }
+            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 10)
+            .frame(height: 48)
+            .background {
+                if hovered { RoundedRectangle(cornerRadius: 7).fill(chrome.hover.swiftUIColor) }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 7)
+                    .strokeBorder(chrome.border.swiftUIColor, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .addProjectAnchor(open: open, cornerRadius: 7)
+        .accessibilityLabel("Add Project")
+        .help("Add Project")
+    }
+}
+
+extension View {
+    /// The project's right-click menu. Removing only edits the projects file, so it waits until the project has no tabs.
+    func removeProjectMenu(tabCount: Int, onRemove: @escaping () -> Void) -> some View {
+        contextMenu {
+            Button("Remove from aberrant", action: onRemove)
+                .disabled(tabCount > 0)
+            if tabCount > 0 {
+                Text("Close its \(tabCount == 1 ? "tab" : "\(tabCount) tabs") to remove it")
+            }
+        }
     }
 }

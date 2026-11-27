@@ -11,6 +11,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let onCommand: (AberrantCommand) -> Void
     private let projectCandidates: () -> [Project]
     private let onAddProject: (URL) -> Void
+    private let projectsFile: URL?
     private let content: Content
     private let panel: Panel
     @Environment(\.chromeTheme) private var chrome
@@ -28,6 +29,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         projectPullRequests: [ProjectID: [PullRequest]] = [:],
         dispatch: @escaping (WorkspaceCommand) -> Void, onCommand: @escaping (AberrantCommand) -> Void,
         projectCandidates: @escaping () -> [Project] = { [] }, onAddProject: @escaping (URL) -> Void = { _ in },
+        projectsFile: URL? = nil,
         showsThemeHUD: Bool = false,
         @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
     ) {
@@ -40,6 +42,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         self.onCommand = onCommand
         self.projectCandidates = projectCandidates
         self.onAddProject = onAddProject
+        self.projectsFile = projectsFile
         self.content = content()
         self.panel = panel()
         _themeHUD = State(initialValue: showsThemeHUD ? state.theme : nil)
@@ -52,6 +55,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         @ViewBuilder content: () -> Content, @ViewBuilder panel: () -> Panel
     ) {
         self.init(state: state, config: config, projectIcons: projectIcons, dispatch: { _ in }, onCommand: { _ in },
+                  projectsFile: URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".config/aberrant/aberrant.json"),
                   content: content, panel: panel)
         _addingProject = State(initialValue: true)
         _candidates = State(initialValue: candidates)
@@ -118,6 +122,11 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                     AddProjectPopover(
                         projects: state.projects + candidates, openProjects: Set(state.projects.map(\.id)),
                         icons: projectIcons, highlighted: highlightedCandidate,
+                        projectsFile: projectsFile,
+                        onEditProjectsFile: { file in
+                            addingProject = false
+                            Self.openProjectsFile(file, in: state).map(dispatch)
+                        },
                         onAdd: { folder in
                             addingProject = false
                             onAddProject(folder)
@@ -131,6 +140,12 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         }
     }
 
+    /// Opens the projects file as an editor tab in the selected project; it lives outside every project, so its path is absolute.
+    static func openProjectsFile(_ file: URL, in state: WorkspaceState) -> WorkspaceCommand? {
+        guard let project = state.selectedProject ?? state.projects.first?.id else { return nil }
+        return .open(project, .file(RepoPath(rawValue: file.path)), pin: true, origin: nil)
+    }
+
     private func toggleAddProject() {
         if !addingProject { candidates = projectCandidates() }
         addingProject.toggle()
@@ -138,6 +153,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
 
     private var titleRow: some View {
         HStack(spacing: 8) {
+            if state.sidebarCollapsed { expandSidebarButton }
             tabStrip
                 .layoutPriority(2)
             Spacer(minLength: 0)
@@ -146,6 +162,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
         }
+        .padding(.leading, state.sidebarCollapsed ? 20 : 0)
         .padding(.trailing, 10)
         .frame(height: titleRowHeight)
         .background(chrome.surface.swiftUIColor)
@@ -174,12 +191,13 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         if state.sidebarCollapsed {
             SidebarRailView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                             onSelect: { dispatch(.selectProject($0)) }, onAddProject: toggleAddProject,
-                            addingProject: addingProject)
-                .frame(width: 72)
+                            addingProject: addingProject, onRemoveProject: { dispatch(.removeProject($0)) })
+                .frame(width: SidebarRailView.width)
         } else {
             SidebarView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                         onSelect: { dispatch(.selectProject($0)) }, onAddProject: toggleAddProject,
-                        addingProject: addingProject, onSelectPullRequest: showPullRequest)
+                        addingProject: addingProject, onSelectPullRequest: showPullRequest,
+                        onRemoveProject: { dispatch(.removeProject($0)) })
                 .frame(width: SidebarView.width, alignment: .leading)
         }
     }
@@ -197,6 +215,20 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         .help("Toggle Sidebar")
         .padding(.top, 11)
         .padding(.trailing, 14)
+    }
+
+    /// The collapsed rail is too narrow for the toggle, so the tab strip leads with it.
+    private var expandSidebarButton: some View {
+        Button { dispatch(.toggleSidebar) } label: {
+            Image(systemName: "rectangle.lefthalf.filled")
+                .font(.system(size: 13))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+        .accessibilityLabel("Expand Sidebar")
+        .help("Expand Sidebar")
     }
 
     private var projectDetails: [ProjectID: ProjectRowView.Details] {
