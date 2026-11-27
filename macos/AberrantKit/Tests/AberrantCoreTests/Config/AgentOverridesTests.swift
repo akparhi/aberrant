@@ -46,4 +46,10 @@ struct AgentOverridesTests {
         #expect(other == "switchboard claude")
         #expect(agents.applyBinary(to: "claudex") == "claudex")
     }
+
+    @Test func launcherAcceptsACommandNameOrAHomeRelativePath() {
+        #expect(AgentOverrides(claude: .init(binary: "switchboard")).applyBinary(to: "claude --x") == "'switchboard' --x")
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        #expect(AgentOverrides(codex: .init(binary: "~/bin/codex")).applyBinary(to: "codex") == "'\(home)/bin/codex'")
+    }
 }

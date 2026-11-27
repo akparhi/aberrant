@@ -63,7 +63,7 @@ private struct AgentsPane: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Agents").textStyle(.hudTitle).foregroundStyle(chrome.strongForeground.swiftUIColor)
-                Text("Leave a path blank to use the command on your PATH.").textStyle(.secondary)
+                Text("Enter a command name or a path. Leave it blank to use the default command on your PATH.").textStyle(.secondary)
                     .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             }
             AgentCard(command: "claude", name: "Claude", symbol: "sparkle", binaryKey: .claudeBinary, argsKey: .claudeArgs,
@@ -158,7 +158,7 @@ private struct AgentCard: View {
     }
 }
 
-/// Resolves the agent binary and reads its version off the main thread.
+/// Resolves the agent binary and reads its version off the main thread, through the same login shell a tab launches it in.
 enum AgentProbe {
     struct Result {
         var found: Bool
@@ -167,43 +167,88 @@ enum AgentProbe {
         var error = ""
     }
 
-    static func check(binary: String, command: String) async -> Result {
+    /// The shell the probe runs in. Tabs type the agent command into `$SHELL`, so the default is an interactive login shell.
+    struct Shell {
+        var path = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
+        var flags = ["-ilc"]
+        var environment: [String: String]?
+    }
+
+    static let timeout: TimeInterval = 5
+
+    /// A `binary` without `/` or a leading `~` is a command name looked up on the shell's PATH; blank means `command`.
+    static func check(binary: String, command: String, shell: Shell = Shell()) async -> Result {
         await Task.detached {
             let path: String
-            if binary.isEmpty {
-                let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
-                guard let resolved = run(shell, ["-ilc", "command -v \(command)"]), !resolved.isEmpty else {
-                    return Result(found: false, error: "\(command) is not on your PATH. Choose the binary.")
-                }
-                path = resolved.split(separator: "\n").last.map(String.init) ?? resolved
-            } else {
+            if binary.contains("/") || binary.hasPrefix("~") {
                 path = (binary as NSString).expandingTildeInPath
+            } else {
+                let name = binary.isEmpty ? command : binary
+                let lookup = run(shell, script: #"command -v -- "$0""#, argument: name)
+                guard case .exited(0, let stdout, _) = lookup,
+                      let resolved = stdout.split(separator: "\n").last.map(String.init), resolved.hasPrefix("/") else {
+                    return Result(found: false, error: "\(name) is not on your PATH. Choose the binary.")
+                }
+                path = resolved
             }
             guard FileManager.default.isExecutableFile(atPath: path) else {
                 return Result(found: false, error: "\(path) is not an executable file.")
             }
-            guard let version = run(path, ["--version"]) else {
-                return Result(found: false, error: "\(path) --version did not answer within 3 seconds.")
+            switch run(shell, script: #"exec "$0" --version"#, argument: path) {
+            case .exited(0, let stdout, _):
+                let number = stdout.firstMatch(of: /\d+(\.\d+)+/).map { String($0.output.0) } ?? stdout
+                return Result(found: true, path: (path as NSString).abbreviatingWithTildeInPath, version: number)
+            case .exited(let code, _, let stderr):
+                let reason = stderr.split(separator: "\n").first.map { ": \($0)" } ?? ""
+                return Result(found: false, error: "\(path) --version exited with code \(code)\(reason)")
+            case .timedOut:
+                return Result(found: false, error: "\(path) --version did not answer within \(Int(timeout)) seconds.")
+            case .launchFailed(let message):
+                return Result(found: false, error: "Could not start \(shell.path): \(message)")
             }
-            let number = version.firstMatch(of: /\d+(\.\d+)+/).map { String($0.output.0) } ?? version
-            return Result(found: true, path: (path as NSString).abbreviatingWithTildeInPath, version: number)
         }.value
     }
 
-    /// Nil on launch failure, non-zero exit, or the 3 s timeout.
-    private static func run(_ executable: String, _ arguments: [String]) -> String? {
+    private enum Outcome {
+        case exited(Int32, stdout: String, stderr: String)
+        case timedOut
+        case launchFailed(String)
+    }
+
+    /// Runs `script` with `argument` as `$0`, so the argument is never parsed as shell code.
+    private static func run(_ shell: Shell, script: String, argument: String) -> Outcome {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        guard (try? process.run()) != nil else { return nil }
-        let deadline = Date().addingTimeInterval(3)
-        while process.isRunning, Date() < deadline { usleep(20_000) }
-        guard !process.isRunning else { process.terminate(); return nil }
-        guard process.terminationStatus == 0 else { return nil }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        return String(bytes: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        process.executableURL = URL(fileURLWithPath: shell.path)
+        process.arguments = shell.flags + [script, argument]
+        if let environment = shell.environment { process.environment = environment }
+        process.standardInput = FileHandle.nullDevice
+        let stdout = Pipe(), stderr = Pipe()
+        (process.standardOutput, process.standardError) = (stdout, stderr)
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
+        do { try process.run() } catch { return .launchFailed(error.localizedDescription) }
+        // Drain both pipes concurrently so a chatty child cannot block on a full pipe.
+        let output = Drained()
+        let drained = DispatchGroup()
+        DispatchQueue.global().async(group: drained) { output.stdout = read(stdout) }
+        DispatchQueue.global().async(group: drained) { output.stderr = read(stderr) }
+        guard exited.wait(timeout: .now() + timeout) == .success else {
+            process.terminate()
+            return .timedOut
+        }
+        // A grandchild that inherited the pipes could hold them open; never wait on it for long.
+        guard drained.wait(timeout: .now() + 1) == .success else { return .timedOut }
+        return .exited(process.terminationStatus, stdout: output.stdout, stderr: output.stderr)
+    }
+
+    private static func read(_ pipe: Pipe) -> String {
+        (String(bytes: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Written by the two drain blocks, read only after the group they run in has finished.
+    private final class Drained: @unchecked Sendable {
+        var stdout = ""
+        var stderr = ""
     }
 }

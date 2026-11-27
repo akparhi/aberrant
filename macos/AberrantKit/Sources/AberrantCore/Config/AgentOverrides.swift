@@ -26,11 +26,11 @@ public struct AgentOverrides: Equatable, Sendable {
         self.codex = codex
     }
 
-    /// Swaps a leading bare `claude`/`codex` word for the configured binary; any other run command is left alone.
+    /// Swaps a leading bare `claude`/`codex` word for the configured binary, a command name or a path; any other run command is left alone.
     func applyBinary(to run: String) -> String {
         for (name, binary) in [("claude", claude.binary), ("codex", codex.binary)] {
             guard let binary, run == name || run.hasPrefix(name + " ") else { continue }
-            return LauncherTemplate.shellWord(binary) + run.dropFirst(name.count)
+            return LauncherTemplate.shellWord((binary as NSString).expandingTildeInPath) + run.dropFirst(name.count)
         }
         return run
     }
