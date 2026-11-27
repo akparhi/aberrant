@@ -22,12 +22,6 @@ const rules: [string, string][] = [
 /** Substrings kept verbatim inside rewritten files. */
 const keptTokens: { token: string; reason: string }[] = [
   { token: "akparhi/resonant", reason: "the GitHub repo rename is held, so its URLs and slug stay valid" },
-  { token: "resonant-wt", reason: "on-disk worktree root beside the checkout, which keeps its name until the repo moves" },
-  { token: "Home/resonant", reason: "path of the user's checkout, which keeps its name until the repo moves" },
-  {
-    token: "/tmp/resonant-ui-",
-    reason: "UI lock shared with not-yet-renamed branches and the coordinator's rules; renaming it splits the mutex",
-  },
 ];
 
 /** Paths whose contents are never rewritten. Their own path is still renamed. */

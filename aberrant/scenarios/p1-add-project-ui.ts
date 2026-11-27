@@ -10,7 +10,7 @@ import { withInstance } from "../scripts/harness";
 // Driven through accessibility. The field's focus needs the app frontmost: the scenario activates it for that one step
 // and hands focus back. Esc is not checked: synthetic key events did not reach the fixture, even posted to its pid.
 
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
+const uiLock = `/tmp/aberrant-ui-${process.getuid?.()}.lock`;
 const evidence = join(repoRoot, ".tmp/verify/add-project");
 
 const axProbe = String.raw`

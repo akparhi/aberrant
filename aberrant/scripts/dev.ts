@@ -143,7 +143,7 @@ function worktreeRoot(id: string) {
   if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error(`Invalid worktree id: ${id}`);
   const git = Bun.spawnSync(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: repoRoot });
   if (!git.success) throw new Error(git.stderr.toString().trim());
-  const root = join(dirname(dirname(git.stdout.toString().trim())), "resonant-wt", id);
+  const root = join(dirname(dirname(git.stdout.toString().trim())), "aberrant-wt", id);
   if (!existsSync(join(root, "build.zig.zon"))) throw new Error(`Worktree not found: ${root}`);
   return root;
 }

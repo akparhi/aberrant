@@ -150,7 +150,7 @@ async function main() {
       (flag !== undefined && (flag !== "--base" || !base))) throw new Error(usage);
 
   const commonDir = output(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], repoRoot);
-  const parent = join(dirname(dirname(realpathSync(commonDir))), "resonant-wt");
+  const parent = join(dirname(dirname(realpathSync(commonDir))), "aberrant-wt");
   const root = join(parent, id);
   const revision = output(["git", "rev-parse", "--verify", "--end-of-options", `${base ?? "dev"}^{commit}`], repoRoot);
   await mkdir(parent, { recursive: true });

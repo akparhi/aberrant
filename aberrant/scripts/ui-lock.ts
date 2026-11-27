@@ -11,8 +11,8 @@ import { toolEnv } from "./env";
 export type UiMode = "focus" | "background";
 
 const uid = process.getuid?.();
-const focusLock = `/tmp/resonant-ui-${uid}.lock`;
-const slotDirectory = `/tmp/resonant-ui-${uid}.slots`;
+const focusLock = `/tmp/aberrant-ui-${uid}.lock`;
+const slotDirectory = `/tmp/aberrant-ui-${uid}.slots`;
 const heldVariable = "ABERRANT_UI_LOCK_HELD";
 const sourceVariable = "GHOSTTY_MAC_LAUNCH_SOURCE";
 

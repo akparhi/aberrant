@@ -15,7 +15,7 @@ type Step = {
 const usage = "Usage: bun aberrant/scripts/gate.ts [--kit [--filter SUITE] | --app-tests | --scenario NAME | --phase PHASE]";
 
 const bun = process.execPath;
-const uiLock = `/tmp/resonant-ui-${process.getuid?.()}.lock`;
+const uiLock = `/tmp/aberrant-ui-${process.getuid?.()}.lock`;
 const kitPackageArgs = ["--package-path", "macos/AberrantKit", "--scratch-path", join(repoRoot, "macos/build/AberrantKit")];
 const kitSteps: Step[] = [
   { name: "Fork surface", command: [bun, "aberrant/scripts/check-fork-surface.ts"] },
