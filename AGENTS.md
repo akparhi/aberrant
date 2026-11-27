@@ -1,10 +1,10 @@
 # Agent Development Guide
 
-## Resonant fork
+## Aberrant fork
 
 - The Issue and PR Guidelines below apply to upstream Ghostty. Do not open issues or PRs against upstream from this fork.
 - Work on a task branch from `dev`. Open PRs against `akparhi/resonant` only when the user asks.
-- Follow `.tmp/plan/AGENT-RULES.md` for plan tasks. See [the fork guide](resonant/README.md) for the seam allowlist and checks.
+- Follow `.tmp/plan/AGENT-RULES.md` for plan tasks. See [the fork guide](aberrant/README.md) for the seam allowlist and checks.
 
 A file for [guiding coding agents](https://agents.md/).
 

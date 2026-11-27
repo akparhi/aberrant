@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B10500000000000000000003 /* ResonantCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10500000000000000000002 /* ResonantCore */; };
+		B10500000000000000000003 /* AberrantCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10500000000000000000002 /* AberrantCore */; };
 		29C15B1D2CDC3B2900520DD4 /* bat in Resources */ = {isa = PBXBuildFile; fileRef = 29C15B1C2CDC3B2000520DD4 /* bat */; };
 		55154BE02B33911F001622DC /* ghostty in Resources */ = {isa = PBXBuildFile; fileRef = 55154BDF2B33911F001622DC /* ghostty */; };
 		552964E62B34A9B400030505 /* vim in Resources */ = {isa = PBXBuildFile; fileRef = 552964E52B34A9B400030505 /* vim */; };
@@ -150,7 +150,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B10500000000000000000003 /* ResonantCore in Frameworks */,
+				B10500000000000000000003 /* AberrantCore in Frameworks */,
 				A51BFC272B30F1B800E92F16 /* Sparkle in Frameworks */,
 				A56B880B2A840447007A0E29 /* Carbon.framework in Frameworks */,
 				A571AB1D2A206FCF00248498 /* GhosttyKit.xcframework in Frameworks */,
@@ -293,8 +293,8 @@
 				A5B3052E299BEAAA0047F10C /* Frameworks */,
 				A5B3052F299BEAAA0047F10C /* Resources */,
 				819324572F24E74E00A9ED8F /* Copy DockTilePlugin */,
-				B1051D000000000000000001 /* Copy Resonant Themes */,
-				B10500000000000000000004 /* Build Resonant CLI */,
+				B1051D000000000000000001 /* Copy Aberrant Themes */,
+				B10500000000000000000004 /* Build Aberrant CLI */,
 			);
 			buildRules = (
 			);
@@ -306,7 +306,7 @@
 			);
 			name = Ghostty;
 			packageProductDependencies = (
-				B10500000000000000000002 /* ResonantCore */,
+				B10500000000000000000002 /* AberrantCore */,
 				A51BFC262B30F1B800E92F16 /* Sparkle */,
 			);
 			productName = Ghostty;
@@ -350,7 +350,7 @@
 			);
 			mainGroup = A5B30528299BEAAA0047F10C;
 			packageReferences = (
-				B10500000000000000000001 /* XCLocalSwiftPackageReference "ResonantKit" */,
+				B10500000000000000000001 /* XCLocalSwiftPackageReference "AberrantKit" */,
 				A51BFC252B30F1B700E92F16 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			productRefGroup = A5B30532299BEAAA0047F10C /* Products */;
@@ -431,27 +431,27 @@
 			shellScript = "[[ -z \"$GITHUB_ACTIONS\" ]] || exit 0;\n\nSWIFTLINT=\"\"\nif command -v swiftlint >/dev/null 2>&1; then\n    SWIFTLINT=\"$(command -v swiftlint)\"\nelif [[ -f \"/opt/homebrew/bin/swiftlint\" ]]; then\n    SWIFTLINT=\"/opt/homebrew/bin/swiftlint\"\nfi\n\nif [[ -n \"$SWIFTLINT\" ]]; then\n    \"$SWIFTLINT\" lint --quiet\nfi\n";
 			showEnvVarsInLog = 0;
 		};
-		B10500000000000000000004 /* Build Resonant CLI */ = {
+		B10500000000000000000004 /* Build Aberrant CLI */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
-			name = "Build Resonant CLI";
+			name = "Build Aberrant CLI";
 			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/resonant",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/aberrant",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "export PATH=\"$PATH:/opt/homebrew/bin:$HOME/.bun/bin\"\nexec bun \"$SRCROOT/../resonant/scripts/build-cli.ts\"\n";
+			shellScript = "export PATH=\"$PATH:/opt/homebrew/bin:$HOME/.bun/bin\"\nexec bun \"$SRCROOT/../aberrant/scripts/build-cli.ts\"\n";
 			showEnvVarsInLog = 0;
 		};
-		B1051D000000000000000001 /* Copy Resonant Themes */ = {
+		B1051D000000000000000001 /* Copy Aberrant Themes */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
-			name = "Copy Resonant Themes";
+			name = "Copy Aberrant Themes";
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "themes=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/ghostty/themes\"\nmkdir -p \"$themes\" && cp \"$SRCROOT\"/../resonant/themes/* \"$themes/\"\n";
+			shellScript = "themes=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/ghostty/themes\"\nmkdir -p \"$themes\" && cp \"$SRCROOT\"/../aberrant/themes/* \"$themes/\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -581,7 +581,7 @@
 				GCC_OPTIMIZATION_LEVEL = fast;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Ghostty-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Resonant;
+				INFOPLIST_KEY_CFBundleDisplayName = Aberrant;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "A program running within Ghostty would like to use AppleScript.";
 				INFOPLIST_KEY_NSAudioCaptureUsageDescription = "A program running within Ghostty would like to access your system's audio.";
@@ -608,9 +608,9 @@
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 0.1;
 				"OTHER_LDFLAGS[arch=*]" = "-lstdc++";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.resonant.app;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.aberrant.app;
 				PRODUCT_MODULE_NAME = Ghostty;
-				PRODUCT_NAME = Resonant;
+				PRODUCT_NAME = Aberrant;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "Sources/App/ghostty-bridging-header.h";
 				SWIFT_VERSION = 5.0;
@@ -981,7 +981,7 @@
 				EXECUTABLE_NAME = ghostty;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Ghostty-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Resonant;
+				INFOPLIST_KEY_CFBundleDisplayName = Aberrant;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "A program running within Ghostty would like to use AppleScript.";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "A program running within Ghostty would like to use Bluetooth.";
@@ -1007,9 +1007,9 @@
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 0.1;
 				"OTHER_LDFLAGS[arch=*]" = "-lstdc++";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.resonant.app;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.aberrant.app;
 				PRODUCT_MODULE_NAME = Ghostty;
-				PRODUCT_NAME = Resonant;
+				PRODUCT_NAME = Aberrant;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "Sources/App/ghostty-bridging-header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -1038,7 +1038,7 @@
 				GCC_OPTIMIZATION_LEVEL = fast;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Ghostty-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Resonant;
+				INFOPLIST_KEY_CFBundleDisplayName = Aberrant;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "A program running within Ghostty would like to use AppleScript.";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "A program running within Ghostty would like to use Bluetooth.";
@@ -1064,9 +1064,9 @@
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 0.1;
 				"OTHER_LDFLAGS[arch=*]" = "-lstdc++";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.resonant.app;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.aberrant.app;
 				PRODUCT_MODULE_NAME = Ghostty;
-				PRODUCT_NAME = Resonant;
+				PRODUCT_NAME = Aberrant;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "Sources/App/ghostty-bridging-header.h";
 				SWIFT_VERSION = 5.0;
@@ -1130,7 +1130,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B10500000000000000000001 /* XCLocalSwiftPackageReference "ResonantKit" */ = {isa = XCLocalSwiftPackageReference; relativePath = ResonantKit; };
+		B10500000000000000000001 /* XCLocalSwiftPackageReference "AberrantKit" */ = {isa = XCLocalSwiftPackageReference; relativePath = AberrantKit; };
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1145,10 +1145,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		B10500000000000000000002 /* ResonantCore */ = {
+		B10500000000000000000002 /* AberrantCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B10500000000000000000001 /* XCLocalSwiftPackageReference "ResonantKit" */;
-			productName = ResonantCore;
+			package = B10500000000000000000001 /* XCLocalSwiftPackageReference "AberrantKit" */;
+			productName = AberrantCore;
 		};
 		A51BFC262B30F1B800E92F16 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;

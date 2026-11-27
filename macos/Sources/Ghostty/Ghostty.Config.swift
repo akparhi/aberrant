@@ -30,7 +30,7 @@ extension Ghostty {
                 diags.append(message)
             }
 
-            return diags.filter { !ResonantConfigFiles.isResonantKeyDiagnostic($0) }
+            return diags.filter { !AberrantConfigFiles.isAberrantKeyDiagnostic($0) }
         }
 
         init(config: ghostty_config_t?) {
@@ -64,13 +64,13 @@ extension Ghostty {
                 return nil
             }
 
-            ResonantConfigFiles.loadDefaults(into: cfg)
+            AberrantConfigFiles.loadDefaults(into: cfg)
 
             // Load our configuration from files, CLI args, and then any referenced files.
             if let path {
                 ghostty_config_load_file(cfg, path)
             } else {
-                ResonantConfigFiles.loadUser(into: cfg)
+                AberrantConfigFiles.loadUser(into: cfg)
             }
 
             // We only load CLI args when not running in Xcode because in Xcode we
@@ -80,7 +80,7 @@ extension Ghostty {
             }
 
             ghostty_config_load_recursive_files(cfg)
-            ResonantConfigFiles.loadTheme(into: cfg)
+            AberrantConfigFiles.loadTheme(into: cfg)
 
             // TODO: we'd probably do some config loading here... for now we'd
             // have to do this synchronously. When we support config updating we can do

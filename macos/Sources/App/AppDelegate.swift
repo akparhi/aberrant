@@ -348,7 +348,7 @@ class AppDelegate: NSObject,
 
         // Setup signal handlers
         setupSignals()
-        ResonantApp.start(ghostty)
+        AberrantApp.start(ghostty)
 
         switch Ghostty.launchSource {
         case .app:
@@ -391,7 +391,7 @@ class AppDelegate: NSObject,
             // is possible to have other windows in a few scenarios:
             //   - if we're opening a URL since `application(_:openFile:)` is called before this.
             //   - if we're restoring from persisted state
-            if !ResonantApp.ownsLaunch && TerminalController.all.isEmpty && derivedConfig.initialWindow {
+            if !AberrantApp.ownsLaunch && TerminalController.all.isEmpty && derivedConfig.initialWindow {
                 undoManager.disableUndoRegistration()
                 _ = TerminalController.newWindow(ghostty)
                 undoManager.enableUndoRegistration()
@@ -431,7 +431,7 @@ class AppDelegate: NSObject,
             }
         }
 
-        if let reply = ResonantApp.shouldTerminate() { return reply }
+        if let reply = AberrantApp.shouldTerminate() { return reply }
 
         // If our app says we don't need to confirm, we can exit now.
         if !ghostty.needsConfirmQuit { return .terminateNow }
@@ -440,7 +440,7 @@ class AppDelegate: NSObject,
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        ResonantApp.stop()
+        AberrantApp.stop()
         // We have no notifications we want to persist after death,
         // so remove them all now. In the future we may want to be
         // more selective and only remove surface-targeted notifications.
@@ -488,7 +488,7 @@ class AppDelegate: NSObject,
             }
         }
 
-        if ResonantApp.reopen() { return false }
+        if AberrantApp.reopen() { return false }
 
         // No visible windows, open a new one.
         _ = TerminalController.newWindow(ghostty)
