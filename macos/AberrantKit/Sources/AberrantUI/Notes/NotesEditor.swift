@@ -93,8 +93,8 @@ final class NotesTextView: NSTextView {
         static let doneMarkerWidth: CGFloat = 21
         static let openMarkerWidth: CGFloat = 20
         static let codePadding: CGFloat = 4
-        static let checkedBoxSize: CGFloat = 13
-        static let openBoxSize: CGFloat = 12
+        static let boxSize: CGFloat = 13
+        static let boxRadius: CGFloat = 3.5
     }
 
     /// Room beside the text for checkbox strokes that straddle the text edge.
@@ -107,7 +107,7 @@ final class NotesTextView: NSTextView {
         let heading: NSColor
         let body: NSColor
         let faint: NSColor
-        let done: NSColor
+        let accent: NSColor
         let codeFill: NSColor
         let boxFill: NSColor
 
@@ -116,7 +116,7 @@ final class NotesTextView: NSTextView {
             body = NSColor(chrome.foreground.swiftUIColor)
             faint = NSColor(chrome.faintForeground.swiftUIColor)
             codeFill = NSColor(chrome.wash.swiftUIColor)
-            done = NSColor(chrome.success.swiftUIColor)
+            accent = NSColor(chrome.accent.swiftUIColor)
             boxFill = NSColor(chrome.background.swiftUIColor)
         }
     }
@@ -235,19 +235,7 @@ final class NotesTextView: NSTextView {
                 NSBezierPath(ovalIn: NSRect(x: box.minX + Metric.bulletInset, y: center - size / 2, width: size, height: size)).fill()
             case let .task(marker, done):
                 guard let box = lineBox(of: marker) else { continue }
-                if done {
-                    let size = Metric.checkedBoxSize
-                    drawSymbol("checkmark.square.fill", in: NSRect(x: box.minX, y: box.midY - size / 2, width: size, height: size))
-                } else {
-                    let size = Metric.openBoxSize
-                    let outline = NSRect(x: box.minX, y: box.midY - size / 2, width: size, height: size)
-                    let path = NSBezierPath(roundedRect: outline, xRadius: 3, yRadius: 3)
-                    path.lineWidth = 1.5
-                    palette.boxFill.setFill()
-                    path.fill()
-                    palette.faint.setStroke()
-                    path.stroke()
-                }
+                drawBox(in: NSRect(x: box.minX, y: box.midY - Metric.boxSize / 2, width: Metric.boxSize, height: Metric.boxSize), done: done)
             case let .code(span):
                 guard let box = lineBox(of: span) else { continue }
                 palette.codeFill.setFill()
@@ -256,12 +244,26 @@ final class NotesTextView: NSTextView {
         }
     }
 
-    private func drawSymbol(_ name: String, in rect: NSRect) {
-        let config = NSImage.SymbolConfiguration(pointSize: rect.height, weight: .regular)
-            .applying(.init(paletteColors: [palette.boxFill, palette.done]))
-        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-            .withSymbolConfiguration(config) else { return }
-        image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    private func drawBox(in rect: NSRect, done: Bool) {
+        if done {
+            let box = NSBezierPath(roundedRect: rect, xRadius: Metric.boxRadius, yRadius: Metric.boxRadius)
+            palette.accent.setFill()
+            box.fill()
+            let tick = NSBezierPath()
+            tick.move(to: NSPoint(x: rect.minX + rect.width * 0.27, y: rect.minY + rect.height * 0.52))
+            tick.line(to: NSPoint(x: rect.minX + rect.width * 0.43, y: rect.minY + rect.height * 0.68))
+            tick.line(to: NSPoint(x: rect.minX + rect.width * 0.74, y: rect.minY + rect.height * 0.33))
+            tick.lineWidth = 1.6
+            tick.lineCapStyle = .round
+            tick.lineJoinStyle = .round
+            palette.boxFill.setStroke()
+            tick.stroke()
+        } else {
+            let box = NSBezierPath(roundedRect: rect.insetBy(dx: 0.6, dy: 0.6), xRadius: Metric.boxRadius - 0.6, yRadius: Metric.boxRadius - 0.6)
+            box.lineWidth = 1.2
+            palette.faint.setStroke()
+            box.stroke()
+        }
     }
 
     private struct LineBox {
