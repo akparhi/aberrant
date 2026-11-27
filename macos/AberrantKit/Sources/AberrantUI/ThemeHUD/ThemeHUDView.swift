@@ -1,23 +1,6 @@
 import AberrantCore
 import SwiftUI
 
-/// Where the active theme sits in the cycle: the HUD's "8 / 8" counter and its "Next:" line.
-public struct ThemeCyclePosition: Equatable {
-    public let index: Int
-    public let count: Int
-    public let next: ThemePair
-
-    /// Nil when `current` is not in `themes`, so the HUD shows no counter rather than a wrong one.
-    public init?(current: ThemePair, themes: [ThemePair]) {
-        guard let index = themes.firstIndex(of: current) else { return nil }
-        self.index = index
-        count = themes.count
-        next = themes[(index + 1) % themes.count]
-    }
-
-    public var counter: String { "\(index + 1) / \(count)" }
-}
-
 /// The overlay that names the theme for a moment after a cycle (mock c4F9HF, node BsbNu).
 public struct ThemeHUDView: View {
     public static let width: CGFloat = 420
@@ -34,7 +17,6 @@ public struct ThemeHUDView: View {
     }
 
     public var body: some View {
-        let position = ThemeCyclePosition(current: current, themes: themes)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: SymbolAllowlist.palette)
@@ -49,21 +31,11 @@ public struct ThemeHUDView: View {
                     .foregroundStyle(chrome.strongForeground.swiftUIColor)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let position {
-                    Text(position.counter)
-                        .textStyle(.body)
-                        .foregroundStyle(chrome.faintForeground.swiftUIColor)
-                }
             }
             HStack(spacing: 6) {
                 ForEach(themes, id: \.ghostty) { theme in
                     swatch(theme)
                 }
-            }
-            if let position {
-                Text("Next: \(position.next.ghostty)")
-                    .textStyle(.secondary)
-                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
             }
         }
         .padding(.vertical, 14)
