@@ -61,49 +61,26 @@ public struct AddProjectPopover: View {
                         let pick = matches.first { $0.id == highlighted } ?? matches.first
                         if let pick { onAdd(pick.cwd) }
                     }
+                Button { choosingFolder = true } label: {
+                    // yagni: SF Symbol stands in for Phosphor's folder-simple-plus until that asset is bundled.
+                    Image(systemName: "folder.badge.plus")
+                        .font(.system(size: 15))
+                        .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+                        .frame(width: 26, height: 26)
+                        .background(chrome.hover.swiftUIColor, in: .rect(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                .help("Add project folder")
+                .accessibilityLabel("Add project folder")
             }
-            .padding(.horizontal, 14)
+            .padding(.leading, 14)
+            .padding(.trailing, 8)
             .frame(height: 42)
-            .overlay(alignment: .bottom) { hairline }
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Configured projects")
-                    .textStyle(.secondary)
-                    .foregroundStyle(faint)
-                    .frame(height: 17)
-                    .padding(EdgeInsets(top: 6, leading: 8, bottom: 4, trailing: 8))
-                if matches.isEmpty {
-                    Text(projects.isEmpty ? "No configured projects" : "No matching projects")
-                        .textStyle(.input)
-                        .foregroundStyle(faint)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                } else {
-                    ScrollView {
-                        VStack(spacing: 1) {
-                            ForEach(matches, id: \.cwd, content: projectRow)
-                        }
-                    }
-                    .scrollIndicators(.never)
-                    .frame(height: CGFloat(min(matches.count, 5)) * 45 - 1)
-                }
-                if projects.isEmpty {
-                    Button("Choose Folder…") { choosingFolder = true }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                }
+            if !projects.isEmpty {
+                hairline
+                projectList
+                footer
             }
-            .padding(6)
-            HStack(spacing: 8) {
-                ChromeGlyph(.sliders)
-                    .frame(width: 13, height: 13)
-                Text("Edit list in ~/.config/aberrant/aberrant.json")
-                    .textStyle(.secondary)
-            }
-            .foregroundStyle(faint)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-            .background(chrome.surface.swiftUIColor)
-            .overlay(alignment: .top) { hairline }
         }
         .frame(width: 354)
         .foregroundStyle(chrome.foreground.swiftUIColor)
@@ -118,6 +95,47 @@ public struct AddProjectPopover: View {
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
             if case let .success(folder) = result { onAdd(folder) }
         }
+    }
+
+    private var projectList: some View {
+        let faint = chrome.faintForeground.swiftUIColor
+        return VStack(alignment: .leading, spacing: 1) {
+            Text("Configured projects")
+                .textStyle(.secondary)
+                .foregroundStyle(faint)
+                .frame(height: 17)
+                .padding(EdgeInsets(top: 6, leading: 8, bottom: 4, trailing: 8))
+            if matches.isEmpty {
+                Text("No matching projects")
+                    .textStyle(.input)
+                    .foregroundStyle(faint)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+            } else {
+                ScrollView {
+                    VStack(spacing: 1) {
+                        ForEach(matches, id: \.cwd, content: projectRow)
+                    }
+                }
+                .scrollIndicators(.never)
+                .frame(height: CGFloat(min(matches.count, 5)) * 45 - 1)
+            }
+        }
+        .padding(6)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 8) {
+            ChromeGlyph(.sliders)
+                .frame(width: 13, height: 13)
+            Text("Edit list in ~/.config/aberrant/aberrant.json")
+                .textStyle(.secondary)
+        }
+        .foregroundStyle(chrome.faintForeground.swiftUIColor)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+        .background(chrome.surface.swiftUIColor)
+        .overlay(alignment: .top) { hairline }
     }
 
     private var hairline: some View {
