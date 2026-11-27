@@ -27,12 +27,15 @@ public struct SplitDiffView: View {
     private let content: Content
     private let old: SplitDiffSide
     private let new: SplitDiffSide
+    private var numberDigits = 1
     @Environment(\.chromeTheme) private var chrome
 
     public init(diff: GitDiff, old: SplitDiffSide, new: SplitDiffSide) {
         switch diff.content {
         case .binary: content = .binary
-        case .text(let hunks): content = .text(hunks.flatMap(SplitDiffRow.rows(in:)))
+        case .text(let hunks):
+            content = .text(hunks.flatMap(SplitDiffRow.rows(in:)))
+            numberDigits = DiffLineView.numberDigits(in: hunks)
         }
         self.old = old
         self.new = new
@@ -116,7 +119,7 @@ public struct SplitDiffView: View {
         case .addition: .addition
         case .deletion: .deletion
         }
-        return DiffLineView(kind: kind, number: line.number, text: line.text)
+        return DiffLineView(kind: kind, number: line.number, text: line.text, numberDigits: numberDigits)
     }
 }
 

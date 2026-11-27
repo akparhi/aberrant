@@ -15,5 +15,18 @@ extension GalleryScene {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         },
+        GalleryScene("pr-file-diff-long", size: CGSize(width: 640, height: 220)) { _ in
+            let patch = """
+                @@ -996,5 +996,6 @@ func layout()
+                     let rows = visibleRows()
+                     for row in rows {
+                -        row.measure()
+                +        row.measure(width: bounds.width)
+                +        row.place()
+                     }
+                     return rows
+                """
+            PRFileDiffView(file: PRCodeMockFixture.files[2], patch: .text(patch))
+        },
     ]
 }

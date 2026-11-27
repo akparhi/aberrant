@@ -1,7 +1,8 @@
 import AberrantCore
 import SwiftUI
 
-/// One 19 pt diff row: a 30 pt line number, a 16 pt sign and the code. The unified and split layouts share it.
+/// One 19 pt diff row: a line number at least 30 pt wide, a 16 pt sign and the code. The unified and split layouts
+/// share it.
 struct DiffLineView: View {
     enum Kind {
         case context, addition, deletion, hunk, filler
@@ -9,17 +10,28 @@ struct DiffLineView: View {
 
     static let height: CGFloat = 23
 
+    /// How many digits the widest line number in `hunks` has, so every row's gutter fits it.
+    static func numberDigits(in hunks: [GitDiffHunk]) -> Int {
+        let widest = hunks.map { max($0.oldLines.upperBound, $0.newLines.upperBound) }.max() ?? 0
+        return String(widest).count
+    }
+
     let kind: Kind
     var number: Int?
     var text = ""
+    var numberDigits = 1
     @Environment(\.chromeTheme) private var chrome
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(verbatim: number.map(String.init) ?? "")
-                .foregroundStyle(tint ?? chrome.faintForeground.swiftUIColor)
-                .opacity(0.8)
-                .frame(width: 30, alignment: .trailing)
+            Text(verbatim: String(repeating: "0", count: numberDigits))
+                .hidden()
+                .overlay(alignment: .trailing) {
+                    Text(verbatim: number.map(String.init) ?? "")
+                        .foregroundStyle(tint ?? chrome.faintForeground.swiftUIColor)
+                        .opacity(0.8)
+                }
+                .frame(minWidth: 30, alignment: .trailing)
             Text(verbatim: sign)
                 .foregroundStyle(tint ?? .clear)
                 .frame(width: 16)
