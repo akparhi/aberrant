@@ -1,6 +1,7 @@
 // ui: focus
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
 import { holdUiLock } from "../scripts/ui-lock";
@@ -124,19 +125,7 @@ async function readShortcuts(disabled: boolean): Promise<Shortcuts> {
   let child: ReturnType<typeof Bun.spawn> | undefined;
   try {
     writeFixture(home);
-    const env: Record<string, string | undefined> = {
-      ...toolEnv,
-      RESONANT_HOME: home,
-      XDG_CONFIG_HOME: join(home, "config"),
-      XDG_DATA_HOME: join(home, "data"),
-      XDG_STATE_HOME: join(home, "state"),
-      XDG_CACHE_HOME: join(home, "cache"),
-      CFFIXED_USER_HOME: join(home, "user"),
-      LLVM_PROFILE_FILE: join(home, "%p.profraw"),
-      RESONANT_DISABLE: disabled ? "1" : undefined,
-      RESONANT_HARNESS_TOKEN: undefined,
-      GHOSTTY_CONFIG_PATH: undefined,
-    };
+    const env = appEnv(home, { extra: { RESONANT_DISABLE: disabled ? "1" : undefined } });
     const previous = frontmostPid();
     child = Bun.spawn([executable], { cwd: home, env, stdout: "ignore", stderr: "ignore" });
     const probe = Bun.spawn(["/usr/bin/swift", "-e", menuProbe, String(child.pid), previous, ...menuTitles],

@@ -1,7 +1,8 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readlinkSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { appEnv } from "./app-env";
+import { guardAgentShims } from "./agent-shims";
 import { toolEnv } from "./env";
 
 function frontmostPid() {
@@ -11,14 +12,6 @@ function frontmostPid() {
   return info.success ? info.stdout.toString().match(/\bpid\s*=\s*(\d+)/)?.[1] : undefined;
 }
 
-/** The user's Claude Code link, which Claude's native installer re-points when it runs under another XDG_DATA_HOME. */
-function userClaudeLink() {
-  try {
-    return readlinkSync(join(homedir(), ".local/bin/claude"));
-  } catch {
-    return undefined;
-  }
-}
 
 export type BuildConfiguration = "Debug" | "Release";
 
@@ -40,7 +33,7 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
   if (!bundle.success || !name) throw new Error(`Cannot read CFBundleExecutable from ${plist}`);
   const executable = join(app, "Contents/MacOS", name);
 
-  const claudeLink = userClaudeLink();
+  guardAgentShims();
   const shutdown = new AbortController();
   const onSignal = () => shutdown.abort();
   process.on("SIGINT", onSignal);
@@ -57,20 +50,7 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
       mkdirSync(join(configHome, "ghostty"));
       copyFileSync(fixture, join(configHome, "ghostty/config.ghostty"));
     }
-    const env: NodeJS.ProcessEnv = {
-      ...toolEnv,
-      RESONANT_HOME: home,
-      // XDG_DATA_HOME stays the user's: the app never reads it, and an agent started in a tab installs itself under it.
-      XDG_CONFIG_HOME: configHome,
-      XDG_STATE_HOME: join(home, "state"),
-      XDG_CACHE_HOME: join(home, "cache"),
-      // Foundation resolves ~/Library from this, so Ghostty's Application Support config is the empty <home>/user one.
-      CFFIXED_USER_HOME: join(home, "user"),
-      LLVM_PROFILE_FILE: join(home, "%p.profraw"),
-    };
-    delete env.RESONANT_HARNESS_TOKEN;
-    // An explicit path would replace the resonant config the app should find on its own.
-    delete env.GHOSTTY_CONFIG_PATH;
+    const env = appEnv(home);
     const configArg = `--config-file=${config}`;
     const validation = Bun.spawn([executable, "+validate-config", configArg], {
       cwd: root, env, signal: shutdown.signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit",
@@ -80,11 +60,11 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
     if (validationCode !== 0) throw new Error(`Fixture config is invalid (${validation.signalCode ?? validationCode})`);
 
     const previousFrontmostPid = inspect ? frontmostPid() : undefined;
-    const appEnv: NodeJS.ProcessEnv = harnessToken ? { ...env, RESONANT_HARNESS_TOKEN: harnessToken } : { ...env };
+    const launchEnv = harnessToken ? appEnv(home, { token: harnessToken }) : env;
     const output = harnessToken ? "ignore" : "inherit";
     // The app finds the fixture as its resonant config; a --config-file here would load it twice.
     const child = Bun.spawn([executable], {
-      cwd: root, env: appEnv, stdout: output, stderr: output,
+      cwd: root, env: launchEnv, stdout: output, stderr: output,
     });
     let escalation: ReturnType<typeof setTimeout> | undefined;
     const inspection = new AbortController();
@@ -122,11 +102,6 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
     } finally {
       process.off("SIGINT", onSignal);
       process.off("SIGTERM", onSignal);
-      const relinked = userClaudeLink();
-      if (relinked !== claudeLink) {
-        process.exitCode = 1;
-        process.stderr.write(`ERROR: ~/.local/bin/claude changed during the run, from ${claudeLink} to ${relinked}. Restore it.\n`);
-      }
     }
   }
 }

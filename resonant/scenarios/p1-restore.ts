@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { appEnv } from "../scripts/app-env";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
 import { holdUiLock } from "../scripts/ui-lock";
@@ -126,18 +127,7 @@ async function control(socketPath: string, inspect: (call: (method: string, para
 /** Launches the app on `home`, runs `inspect`, then quits it through NSApp.terminate so AppKit saves its state. */
 async function launch(home: string, stockWindows: number, inspect: (call: (method: string, params?: unknown) => Promise<unknown>) => Promise<void>) {
   const executable = join(app, "Contents/MacOS/ghostty");
-  const env: Record<string, string | undefined> = {
-    ...toolEnv,
-    RESONANT_HOME: home,
-    RESONANT_HARNESS_TOKEN: token,
-    XDG_CONFIG_HOME: join(home, "config"),
-    XDG_DATA_HOME: join(home, "data"),
-    XDG_STATE_HOME: join(home, "state"),
-    XDG_CACHE_HOME: join(home, "cache"),
-    CFFIXED_USER_HOME: join(home, "user"),
-    LLVM_PROFILE_FILE: join(home, "%p.profraw"),
-    GHOSTTY_CONFIG_PATH: undefined,
-  };
+  const env = appEnv(home, { token });
   const previous = frontmostPid();
   const child = Bun.spawn([executable], { cwd: home, env, stdout: "ignore", stderr: "ignore" });
   try {

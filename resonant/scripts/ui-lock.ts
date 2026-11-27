@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync } from "node:fs";
+import { guardAgentShims } from "./agent-shims";
 import { toolEnv } from "./env";
 
 /**
@@ -86,16 +87,19 @@ export function heldUiMode(): UiMode | undefined {
 }
 
 /**
- * Takes the UI lock for the rest of this process, once, in the mode the entry script's header declares. A process
- * whose ancestor already holds it inherits that mode through the environment and takes nothing.
+ * Takes the UI lock for the rest of this process, once, in the mode the entry script's header declares.
+ * It also starts guarding the user's agent shims (agent-shims.ts). A process whose ancestor already holds it
+ * inherits that mode through the environment and takes nothing.
  */
 export function holdUiLock(mode: UiMode = uiMode(readFileSync(Bun.main, "utf8"))): Promise<UiMode> {
   const inherited = heldUiMode();
   if (inherited) {
+    guardAgentShims();
     markHeld(inherited);
     return Promise.resolve(inherited);
   }
   held ??= acquire(mode).then(() => {
+    guardAgentShims();
     markHeld(mode);
     return mode;
   });

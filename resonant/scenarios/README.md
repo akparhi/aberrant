@@ -47,6 +47,10 @@ that spawns the app another way calls `holdUiLock()` from
 app itself inherits `GHOSTTY_MAC_LAUNCH_SOURCE=background` from that call, so
 the app does not activate.
 
+A scenario builds the app's environment with `appEnv(home, ...)` from `scripts/app-env.ts` and never sets
+`XDG_DATA_HOME`: an agent started in a tab installs itself under it and re-points the user's `~/.local/bin`
+shims. `holdUiLock()` records those shims and fails the run if one changed; `app-env.test.ts` enforces both rules.
+
 A scenario that must run against the Release app puts the line `// gate: release` in
 its source. The gate then also runs `dev.ts build --release`, which builds the
 ReleaseFast Zig core from HEAD once per Zig input tree, caches it, and builds
