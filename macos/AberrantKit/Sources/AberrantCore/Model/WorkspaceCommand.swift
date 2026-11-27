@@ -21,7 +21,6 @@ public enum WorkspaceCommand: Sendable {
     case syncBranchLinks(TabID, [PullRequestLink])
     case setPanelOpen(ProjectID, Bool)
     case setUpperMode(ProjectID, UpperMode)
-    case setLowerMode(ProjectID, LowerMode)
     case setAreaCollapsed(ProjectID, PanelArea, Bool)
     case setPanelSplit(ProjectID, Double)
     case setPanelWidth(ProjectID, Double)

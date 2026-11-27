@@ -22,7 +22,7 @@ private struct PanelMock: View {
 
     var body: some View {
         RightPanelView(
-            state: PanelState(isOpen: true, upper: upper, lower: .todos, split: split, width: 320),
+            state: PanelState(isOpen: true, upper: upper, split: split, width: 320),
             onSplitChange: { _ in },
             onCollapseChange: { _, _ in },
             upper: { _ in
@@ -33,7 +33,7 @@ private struct PanelMock: View {
                 .panelHeaderRow()
             },
             lower: { _ in
-                AreaModeBar<LowerMode>(options: [(.todos, "Todos", "3 / 6"), (.notes, "Notes", nil)], selection: .todos)
+                NotesHeader()
                     .panelHeaderRow()
             }
         )
@@ -45,11 +45,11 @@ private struct PanelGallery: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            sample("PRs and Todos", upper: .pullRequests, lower: .todos)
-            sample("Files and Notes", upper: .files, lower: .notes)
-            sample("Lower collapsed", upper: .pullRequests, lower: .todos, collapsed: [.lower])
-            sample("Upper collapsed", upper: .files, lower: .todos, collapsed: [.upper])
-            sample("35% upper", upper: .changes, lower: .notes, split: 0.35)
+            sample("PRs and Notes", upper: .pullRequests)
+            sample("Files and Notes", upper: .files)
+            sample("Lower collapsed", upper: .pullRequests, collapsed: [.lower])
+            sample("Upper collapsed", upper: .files, collapsed: [.upper])
+            sample("35% upper", upper: .changes, split: 0.35)
         }
         .padding(12)
         .background(chrome.raised.swiftUIColor)
@@ -59,10 +59,10 @@ private struct PanelGallery: View {
     private static let mockSplit = 490.0 / 893
 
     private func sample(
-        _ label: String, upper: UpperMode, lower: LowerMode, split: Double = mockSplit, collapsed: Set<PanelArea> = []
+        _ label: String, upper: UpperMode, split: Double = mockSplit, collapsed: Set<PanelArea> = []
     ) -> some View {
         PanelGallerySample(label: label, state: PanelState(
-            isOpen: true, upper: upper, lower: lower, collapsed: collapsed, split: split, width: 320
+            isOpen: true, upper: upper, collapsed: collapsed, split: split, width: 320
         ))
     }
 }
@@ -94,10 +94,10 @@ private struct PanelGallerySample: View {
                 },
                 lower: { collapsed in
                     VStack(alignment: .leading, spacing: 0) {
-                        AreaModeBar(options: [(.todos, "Todos", "3 / 6"), (.notes, "Notes", nil)], selection: state.lower)
+                        NotesHeader()
                             .panelHeaderRow()
                         PanelLoader(isCollapsed: collapsed) {
-                            rows(["Review layout", "Verify both themes", "Check keyboard resizing"])
+                            rows(["Review layout", "Verify both themes"])
                         }
                     }
                 }

@@ -51,14 +51,14 @@ extension Methods {
             #expect(await fixture.model.state.theme == Self.light)
             try await fixture.call(.workspacePanelSet, [
                 "project_id": Self.projectField, "open": .bool(true), "upper": .string("pullRequests"),
-                "lower": .string("notes"), "split": .number(0.7), "width": .integer(420),
+                "split": .number(0.7), "width": .integer(420),
             ])
             #expect(await fixture.model.state.panels[Self.project] == .init(
-                isOpen: true, upper: .pullRequests, lower: .notes, split: 0.7, width: 420
+                isOpen: true, upper: .pullRequests, split: 0.7, width: 420
             ))
             try await fixture.call(.workspacePanelSet, ["project_id": Self.projectField, "open": .bool(false)])
             #expect(await fixture.model.state.panels[Self.project] == .init(
-                isOpen: false, upper: .pullRequests, lower: .notes, split: 0.7, width: 420
+                isOpen: false, upper: .pullRequests, split: 0.7, width: 420
             ))
         }
 

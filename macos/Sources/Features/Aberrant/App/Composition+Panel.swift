@@ -8,11 +8,9 @@ import SwiftUI
 @MainActor
 final class PanelAreas: ObservableObject {
     var upper: [UpperMode: (PanelAreaContext) -> AnyView] = [:]
-    var lower: [LowerMode: (PanelAreaContext) -> AnyView] = [:]
+    var lower: ((PanelAreaContext) -> AnyView)?
     /// Shown on the Changes segment.
     @Published var changedFileCount: [ProjectID: Int] = [:]
-    /// The active session's list, whose progress the Todos segment shows.
-    @Published var todos: [ProjectID: TodoSourceState] = [:]
 }
 
 /// What an area's view gets from the panel. A collapsed area shows only its control row, so wrap the rest in
@@ -48,10 +46,8 @@ private struct PanelHost: View {
                          PanelAreaContext(project: project, isCollapsed: collapsed, controls: AnyView(controls)))
                 },
                 lower: { collapsed in
-                    let controls = AreaModeBar(selection: state.lower, todos: areas.todos[project] ?? .empty) {
-                        store.send(.setLowerMode(project, $0))
-                    }
-                    area(areas.lower[state.lower],
+                    let controls = NotesHeader()
+                    area(areas.lower,
                          PanelAreaContext(project: project, isCollapsed: collapsed, controls: AnyView(controls)))
                 }
             )

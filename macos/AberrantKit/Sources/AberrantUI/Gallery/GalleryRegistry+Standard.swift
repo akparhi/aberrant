@@ -4,7 +4,6 @@ extension GalleryRegistry {
         GalleryScene.foundationScenes
         + GalleryScene.panelScenes
         + GalleryScene.shellScenes
-        + GalleryScene.lowerPanelScenes
         + GalleryScene.pullRequestScenes
         + GalleryScene.rootScenes
         + GalleryScene.tabStripScenes
@@ -29,7 +28,6 @@ extension GalleryRegistry {
         + GalleryScene.cuaPermissionScenes
         + GalleryScene.prLinkSheetScenes
         + GalleryScene.prTabScenes
-        + GalleryScene.todosScenes
         + GalleryScene.prListScenes
         + GalleryScene.prCodeScenes
         + GalleryScene.prViewerScenes

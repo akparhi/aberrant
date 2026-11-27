@@ -43,7 +43,7 @@ struct DebugTests {
               "materializedTabs": ["00000000-0000-4000-8000-000000000001"],
               "projects": [{
                 "id": "docs", "name": "Docs", "selectedTab": "00000000-0000-4000-8000-000000000001",
-                "panel": {"open": true, "upper": "files", "lower": "todos", "collapsed": ["upper"],
+                "panel": {"open": true, "upper": "files", "collapsed": ["upper"],
                           "split": 0.6, "width": 350, "selectedPullRequest": null},
                 "tabs": [{
                   "id": "00000000-0000-4000-8000-000000000001", "kind": "terminal", "launcher": null,

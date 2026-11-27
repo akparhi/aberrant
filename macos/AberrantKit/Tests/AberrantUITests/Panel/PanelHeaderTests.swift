@@ -13,7 +13,7 @@ struct PanelHeaderTests {
 
     @Test func upperHeaderIsIdenticalInFilesChangesAndPullRequests() throws {
         let headers = try [UpperMode.files, .changes, .pullRequests].map { mode in
-            header(of: try render(upper: mode, lower: .todos), from: 0)
+            header(of: try render(upper: mode), from: 0)
         }
         #expect(headers[0].contains { $0.label == "Collapse upper panel" })
         #expect(headers[0].count >= 4)
@@ -21,15 +21,14 @@ struct PanelHeaderTests {
         #expect(headers[2] == headers[0])
     }
 
-    @Test func lowerHeaderIsIdenticalInTodosAndNotes() throws {
-        let todos = header(of: try render(upper: .files, lower: .todos), from: Self.lowerHeaderTop)
-        let notes = header(of: try render(upper: .files, lower: .notes), from: Self.lowerHeaderTop)
-        #expect(todos.contains { $0.label == "Collapse lower panel" })
-        #expect(notes == todos)
+    @Test func lowerHeaderShowsNotesAndTheCollapseButton() throws {
+        let header = header(of: try render(upper: .files), from: Self.lowerHeaderTop)
+        #expect(header.contains { $0.label == "Collapse lower panel" })
+        #expect(header.contains { $0.label == "Notes" })
     }
 
     @Test func filesFilterSitsUnderTheHeaderAcrossTheMockWidth() throws {
-        let elements = try render(upper: .files, lower: .todos)
+        let elements = try render(upper: .files)
         let field = try #require(elements.first { $0.role == "AXTextField" })
         let collapseAll = try #require(elements.first { $0.label == "Collapse all folders" })
         #expect(field.y >= Self.headerHeight && field.y + field.height <= Self.headerHeight + 32)
@@ -38,7 +37,7 @@ struct PanelHeaderTests {
     }
 
     @Test func threeSegmentsTakeTheMockWidths() throws {
-        let segments = try render(upper: .pullRequests, lower: .todos)
+        let segments = try render(upper: .pullRequests)
             .filter { $0.role == "AXButton" && $0.y < Self.headerHeight && $0.label != "Collapse upper panel" }
         #expect(segments.count == 3)
         #expect(abs(segments.reduce(0) { $0 + $1.width } + 2 * 2 - 262) < 0.5)
@@ -57,16 +56,16 @@ struct PanelHeaderTests {
             .map { Frame(role: $0.role, label: $0.label, x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
     }
 
-    private func render(upper: UpperMode, lower: LowerMode) throws -> [GalleryLayoutElement] {
+    private func render(upper: UpperMode) throws -> [GalleryLayoutElement] {
         let scene = GalleryScene("panel-header-probe", size: Self.size) { _ in
-            Self.panel(upper: upper, lower: lower)
+            Self.panel(upper: upper)
         }
         return try GalleryLayoutDump.render(scene, theme: .oldestHouse).layout.elements
     }
 
     /// Lays each mode out the way the app composes it: Files hands its controls to `FileTreeView`, every other mode
     /// puts them in `panelHeaderRow()` above its content.
-    private static func panel(upper: UpperMode, lower: LowerMode) -> some View {
+    private static func panel(upper: UpperMode) -> some View {
         let rows = ["design", "macos", "README.md"].map {
             FileTreeView.Entry(path: RepoPath(rawValue: $0), name: $0, kind: $0.contains(".") ? .file : .directory)
         }
@@ -75,11 +74,8 @@ struct PanelHeaderTests {
             options: [(.files, "Files", nil), (.changes, "Changes", "6"), (.pullRequests, "PRs", "2")],
             selection: upper, onSelect: { _ in }
         )
-        let lowerBar = AreaModeBar<LowerMode>(
-            options: [(.todos, "Todos", "3 / 6"), (.notes, "Notes", nil)], selection: lower, onSelect: { _ in }
-        )
         return RightPanelView(
-            state: PanelState(isOpen: true, upper: upper, lower: lower, split: split, width: size.width),
+            state: PanelState(isOpen: true, upper: upper, split: split, width: size.width),
             onSplitChange: { _ in },
             onCollapseChange: { _, _ in },
             upper: { _ in
@@ -94,8 +90,8 @@ struct PanelHeaderTests {
             },
             lower: { _ in
                 VStack(spacing: 0) {
-                    lowerBar.panelHeaderRow()
-                    Text(lower == .todos ? "No todos" : "No notes").frame(maxHeight: .infinity)
+                    NotesHeader().panelHeaderRow()
+                    Text("No notes").frame(maxHeight: .infinity)
                 }
             }
         )

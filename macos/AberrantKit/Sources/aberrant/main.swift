@@ -57,7 +57,6 @@ private func runCommand(_ arguments: [String]) async throws -> JSONRPC.Value {
     case "pr": return try await PullRequestCommand.run(arguments: operands)
     case "status": return try await StatusCommand.run(arguments: operands)
     case "tab": return try await TabCommand.run(arguments: operands)
-    case "todos": return try await TodosCommand.run(arguments: operands)
     case "workspace": return try await WorkspaceCommand.run(arguments: operands)
     default: throw JSONRPC.RPCError(code: .methodNotFound)
     }

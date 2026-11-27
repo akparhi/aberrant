@@ -16,7 +16,7 @@ struct McpTests {
             return
         }
         #expect(fields["protocolVersion"] == .string("2024-11-05"))
-        for term in ["status", "notes", "linked pull requests", "todo list", "todos_write", "todos_update"] {
+        for term in ["status", "notes", "linked pull requests"] {
             #expect(instructions.contains(term))
         }
 
@@ -32,7 +32,7 @@ struct McpTests {
             return
         }
         if token == "tab" {
-            #expect(tools.count == 13)
+            #expect(tools.count == 11)
             let append = try #require(tools.first {
                 if case .object(let fields) = $0 { return fields["name"] == .string("notes_append") }
                 return false

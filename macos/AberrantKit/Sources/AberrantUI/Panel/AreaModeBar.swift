@@ -16,15 +16,6 @@ extension UpperMode: PanelMode {
     }
 }
 
-extension LowerMode: PanelMode {
-    public var icon: Image {
-        switch self {
-        case .todos: Image(systemName: "checklist")
-        case .notes: Image(systemName: "square.and.pencil")
-        }
-    }
-}
-
 /// An area's segmented control. Place it in the area's header row with `panelHeaderRow()`.
 public struct AreaModeBar<Mode: PanelMode>: View {
     public typealias Option = (mode: Mode, label: String, count: String?)
@@ -98,7 +89,7 @@ public struct AreaModeBar<Mode: PanelMode>: View {
     }
 }
 
-/// Lays segments out as the mocks do: equal widths when every segment fits its share (Todos, Notes), otherwise each
+/// Lays segments out as the mocks do: equal widths when every segment fits its share, otherwise each
 /// at its own width plus an equal part of what is left (Files 63, Changes 115, PRs 80 in a 266 pt control).
 private struct SegmentRow: Layout {
     static let spacing: CGFloat = 2
@@ -168,14 +159,24 @@ extension AreaModeBar where Mode == UpperMode {
     }
 }
 
-extension AreaModeBar where Mode == LowerMode {
-    public init(selection: LowerMode, todos: TodoSourceState, onSelect: @escaping (LowerMode) -> Void) {
-        let count: String?
-        if case .available(let list) = todos {
-            count = "\(list.items.count { $0.status != .pending }) / \(list.items.count)"
-        } else {
-            count = nil
+/// The lower area's header: Notes is its only mode, so a label stands where the segmented control would.
+public struct NotesHeader: View {
+    @Environment(\.chromeTheme) private var chrome
+
+    public init() {}
+
+    public var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "square.and.pencil")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 13, height: 13)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
+                .accessibilityHidden(true)
+            Text("Notes")
+                .textStyle(.control)
+                .foregroundStyle(chrome.strongForeground.swiftUIColor)
+            Spacer(minLength: 0)
         }
-        self.init(options: [(.todos, "Todos", count), (.notes, "Notes", nil)], selection: selection, onSelect: onSelect)
     }
 }
