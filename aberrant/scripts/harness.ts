@@ -151,9 +151,10 @@ export type HarnessInstance = {
 };
 
 /** Takes the UI lock until the process exits (see ui-lock.ts). The app and its isolated home are cleaned up when the callback returns. */
-export async function withInstance({ configuration = "Debug", token = randomBytes(32).toString("hex") }: {
+export async function withInstance({ configuration = "Debug", token = randomBytes(32).toString("hex"), prepare }: {
   configuration?: BuildConfiguration;
   token?: string;
+  prepare?: (home: string) => Promise<void>;
 }, inspect: (instance: HarnessInstance) => Promise<void>) {
   await holdUiLock();
   await launchDebugApp({
@@ -161,6 +162,7 @@ export async function withInstance({ configuration = "Debug", token = randomByte
     app: builtApp(repoRoot, configuration),
     homePrefix: "/tmp/rsn-",
     harnessToken: token,
+    prepare,
     async inspect(pid, previousPid, signal, home) {
       await countWindows(pid, signal, { previousPid: previousPid ?? "" });
       const socketPath = join(home, "state/control.sock");

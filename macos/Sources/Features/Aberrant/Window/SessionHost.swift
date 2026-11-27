@@ -1,5 +1,6 @@
 import AppKit
 import GhosttyKit
+import IOSurface
 import QuartzCore
 import AberrantCore
 
@@ -230,6 +231,12 @@ final class SessionHost: TabContentHost {
         guard let surface = view.surface else { return }
         ghostty_surface_set_occlusion(surface, visible)
         view.isWindowVisible = visible
+        // Occlusion frees the swap chain but the layer keeps showing its last frame. Stock's hidden tabs sit in
+        // ordered-out windows, where that frame is reclaimable; a parked view's would stay dirty, one frame per tab.
+        if let frame = view.layer?.contents as? IOSurface {
+            let nonVolatile: IOSurfacePurgeabilityState = []
+            frame.setPurgeable(visible ? nonVolatile : .purgeableVolatile, oldState: nil)
+        }
     }
 }
 
