@@ -148,17 +148,16 @@ final class EditorTextView: NSTextView {
     }
 
     /// Ghostty leaves Edit > Undo and Redo without ⌘Z and ⇧⌘Z (its undo bindings are performable, which keeps them off
-    /// the menu), so the focused editor sends those actions itself.
+    /// the menu), so the focused editor sends those actions up its own responder chain to its window, key or not.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard window?.firstResponder === self, event.charactersIgnoringModifiers?.lowercased() == "z" else {
             return super.performKeyEquivalent(with: event)
         }
         switch event.modifierFlags.intersection([.command, .shift, .option, .control]) {
-        case .command: NSApp.sendAction(Selector(("undo:")), to: nil, from: self)
-        case [.command, .shift]: NSApp.sendAction(Selector(("redo:")), to: nil, from: self)
+        case .command: return tryToPerform(Selector(("undo:")), with: self)
+        case [.command, .shift]: return tryToPerform(Selector(("redo:")), with: self)
         default: return super.performKeyEquivalent(with: event)
         }
-        return true
     }
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
