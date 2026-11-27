@@ -1,6 +1,7 @@
-import CoreGraphics
+import Foundation
 import ResonantCore
 import ResonantUI
+import SwiftUI
 import Testing
 
 struct ThemeHUDTests {
@@ -18,15 +19,26 @@ struct ThemeHUDTests {
         #expect(position.next.ghostty == "Gruvbox Dark")
     }
 
-    @Test(arguments: [
-        (CGFloat(1152), CGFloat(352)), // c4F9HF: window x 640 with the 288 pt sidebar
-        (CGFloat(2000), CGFloat(1200)),
-        (CGFloat(600), CGFloat(0)),
-        (CGFloat(400), CGFloat(0)),
-    ])
-    func hudLeadingEdge(contentWidth: CGFloat, leading: CGFloat) {
-        let trailing = ThemeHUDView.trailingInset(in: contentWidth)
-        #expect(max(0, contentWidth - trailing - ThemeHUDView.width) == leading)
+    @Test(arguments: [false, true])
+    @MainActor
+    func hudIsCentredInTheContentColumnBesideAnyOpenPanel(panelOpen: Bool) throws {
+        let project = WorkspaceFixtures.resonant.id
+        let tab = Tab(id: TabID(rawValue: UUID()), project: project, content: .terminal(TerminalSession()))
+        let state = WorkspaceState(
+            projects: [WorkspaceFixtures.resonant], tabs: [project: [tab]], selectedProject: project,
+            selectedTab: [project: tab.id], panels: [project: PanelState(isOpen: panelOpen)],
+            theme: WorkspaceFixtures.noctis, themes: ThemeCatalog.defaults
+        )
+        let scene = GalleryScene("theme-hud-probe", size: CGSize(width: 1440, height: 900)) { _ in
+            WorkspaceRootView(
+                state: state, config: WorkspaceFixtures.config, dispatch: { _ in }, onCommand: { _ in },
+                showsThemeHUD: true, content: { Color.clear }, panel: { Color.clear.frame(width: 320) }
+            )
+        }
+        let elements = try GalleryLayoutDump.render(scene, theme: .oldestHouse).layout.elements
+        let hud = try #require(elements.first { $0.identifier == AccessibilityID.themeHUD })
+        let contentTrailing = panelOpen ? 1440.0 - 320 : 1440
+        #expect(hud.x == 288 + (contentTrailing - 288 - hud.width) / 2)
     }
 
     @Test func themeOutsideTheCycleHasNoPosition() {

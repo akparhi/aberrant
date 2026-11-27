@@ -1,6 +1,6 @@
 // Changes the theme over the control socket and reads the window through accessibility. The theme HUD appears
-// 72 pt below the window top and 380 pt in from its right edge, a cycle restarts its 1.5 s clock, and it then fades.
-// The first change selects Noctis so the capture shows mock c4F9HF's state.
+// 72 pt below the window top, centred over the content column right of the 288 pt sidebar; a cycle restarts its
+// 1.5 s clock, and it then fades. The first change selects Noctis so the capture shows mock c4F9HF's state.
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -110,7 +110,7 @@ try {
       const window = shown.window!, element = shown.element!;
       assert.equal(element.width, 420, "HUD is 420 pt wide");
       assert.equal(element.y - window.y, 72, "HUD top is 72 pt below the window top");
-      assert.equal(window.x + window.width - (element.x + element.width), 380, "HUD sits 380 pt in from the window's right edge");
+      assert.equal(element.x - window.x, 288 + (window.width - 288 - element.width) / 2, "HUD is centred in the content column");
       pass("shown", `HUD ${element.width}x${element.height} at ${element.x - window.x},${element.y - window.y} in a ${window.width}x${window.height} window`);
 
       await Bun.sleep(1_000);

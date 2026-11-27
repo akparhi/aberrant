@@ -24,13 +24,6 @@ public struct ThemeHUDView: View {
     /// How long the HUD stays after the last theme change before it fades.
     public static let duration: UInt64 = 1_500_000_000
 
-    /// The gap between the HUD and the trailing edge of a content column `width` wide.
-    /// c4F9HF centres the HUD on its 1180 pt terminal component, drawn when the sidebar was 260 pt, so the HUD keeps
-    /// that terminal's 380 pt trailing gap; narrower content pulls it left until it meets the leading edge.
-    public static func trailingInset(in width: CGFloat) -> CGFloat {
-        min((1180 - Self.width) / 2, max(0, width - Self.width))
-    }
-
     private let current: ThemePair
     private let themes: [ThemePair]
     @Environment(\.chromeTheme) private var chrome
