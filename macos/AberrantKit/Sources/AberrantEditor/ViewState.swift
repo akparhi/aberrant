@@ -28,6 +28,9 @@ extension EditorSurface {
             scroll.contentView.postsBoundsChangedNotifications = true
             NotificationCenter.default.addObserver(self, selector: #selector(scrollChanged),
                                                    name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+            for name: NSNotification.Name in [.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+                NotificationCenter.default.addObserver(self, selector: #selector(undoChanged), name: name, object: documentUndo)
+            }
         }
 
         func update(text: Binding<String>, state: Binding<EditorViewState>, theme: SyntaxTheme, chrome: ChromeTheme?,
@@ -93,6 +96,10 @@ extension EditorSurface {
         func textViewDidChangeSelection(_ notification: Notification) { saveState() }
 
         @objc private func scrollChanged() { saveState() }
+
+        /// A TextKit 2 text view changes its text on undo and redo without calling `didChangeText`, which would leave
+        /// the binding on the old text and the next update would put that text back and clear the stack.
+        @objc private func undoChanged() { editor?.didChangeText() }
 
         private func saveState() {
             guard !updating, let editor, let scroll, let state else { return }
