@@ -136,30 +136,19 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         addingProject.toggle()
     }
 
-    /// Tabs take their width first, so the buttons keep labels only when every tab fits beside them.
-    /// Only the buttons sit in `ViewThatFits`: each candidate builds its own subtree, and a project switch rebuilds the tabs.
     private var titleRow: some View {
         HStack(spacing: 8) {
             tabStrip
                 .layoutPriority(2)
             Spacer(minLength: 0)
-            ViewThatFits(in: .horizontal) {
-                if !panelOpen {
-                    actionButtons(iconsOnly: false)
-                }
-                actionButtons(iconsOnly: true)
-            }
-            .layoutPriority(1)
+            ActionButtonsView(launchers: config.launchers, theme: state.theme, panelOpen: panelOpen,
+                              themeCycling: themeHUD != nil, onCommand: onCommand)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
         }
         .padding(.trailing, 10)
         .frame(height: titleRowHeight)
         .background(chrome.surface.swiftUIColor)
-    }
-
-    private func actionButtons(iconsOnly: Bool) -> some View {
-        ActionButtonsView(launchers: config.launchers, theme: state.theme, iconsOnly: iconsOnly,
-                          panelOpen: panelOpen, themeCycling: themeHUD != nil, onCommand: onCommand)
-            .fixedSize(horizontal: true, vertical: false)
     }
 
     private var verticalBorder: some View {

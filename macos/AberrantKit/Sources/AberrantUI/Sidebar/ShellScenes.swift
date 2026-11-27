@@ -38,8 +38,7 @@ private struct ShellStubsGallery: View {
                         StatusIndicatorView(status: .working)
                         StatusIndicatorView(status: .needsInput)
                     }
-                    ActionButtonsView(launchers: WorkspaceFixtures.config.launchers, theme: workspace.theme,
-                                      iconsOnly: false, onCommand: { _ in })
+                    ActionButtonsView(launchers: WorkspaceFixtures.config.launchers, theme: workspace.theme, onCommand: { _ in })
                         .modifier(ShortcutTooltip(menuItem: NSMenuItem(title: "Launch", action: nil, keyEquivalent: "")))
                 }
                 AberrantPaletteView(config: WorkspaceFixtures.config, onCommand: { _ in })
