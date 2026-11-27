@@ -28,14 +28,17 @@ public struct AberrantConfig: Equatable, Sendable {
     public var themes: [ThemePair]
     public var shortcuts: [String: String]
     public var externalEditor: String?
+    public var agents: AgentOverrides
 
     public init(
         projects: [Project] = [],
         launchers: [Launcher] = [],
         themes: [ThemePair] = [],
         shortcuts: [String: String] = [:],
-        externalEditor: String? = nil
+        externalEditor: String? = nil,
+        agents: AgentOverrides = AgentOverrides()
     ) {
+        self.agents = agents
         self.projects = projects
         self.launchers = launchers
         self.themes = themes

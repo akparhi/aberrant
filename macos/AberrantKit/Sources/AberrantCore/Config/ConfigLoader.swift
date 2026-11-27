@@ -48,7 +48,8 @@ public enum ConfigLoader {
             launchers: launchers,
             themes: settings.themes ?? ThemeCatalog.defaults,
             shortcuts: settings.shortcuts,
-            externalEditor: settings.externalEditor
+            externalEditor: settings.externalEditor,
+            agents: settings.agents
         )
     }
 

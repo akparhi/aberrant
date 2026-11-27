@@ -1,6 +1,8 @@
 import AppKit
 import os
 import AberrantCore
+import AberrantUI
+import SwiftUI
 
 @MainActor
 final class AberrantApp {
@@ -14,6 +16,8 @@ final class AberrantApp {
     private let configWatcher: ConfigFileWatcher
     private var configObserver: NSObjectProtocol?
     private var control: ControlHost?
+    private let configDirectory: URL
+    private var settingsWindow: NSWindow?
 
     static func start(_ ghostty: Ghostty.App) {
         BackgroundActivation.installIfBackgroundLaunch()
@@ -31,6 +35,22 @@ final class AberrantApp {
         return true
     }
 
+    /// False when aberrant does not own this launch, so the caller falls back to Ghostty's config file.
+    static func showSettings() -> Bool {
+        guard let app else { return false }
+        if app.settingsWindow == nil {
+            let root = AberrantSettingsView(configDirectory: app.configDirectory)
+                .environment(\.chromeTheme, app.composition.theme.tokens.chrome)
+            let window = NSWindow(contentViewController: NSHostingController(rootView: root))
+            window.title = "Settings"
+            window.isReleasedWhenClosed = false
+            window.center()
+            app.settingsWindow = window
+        }
+        app.settingsWindow?.makeKeyAndOrderFront(nil)
+        return true
+    }
+
     static func stop() {
         app?.composition.saveWorkspace()
         app?.control?.stop()
@@ -39,6 +59,7 @@ final class AberrantApp {
 
     private init(ghostty: Ghostty.App) {
         let paths = AberrantPaths()
+        configDirectory = paths.config
         do {
             try ConfigLoader.createSettingsFileIfMissing(in: paths.config, defaultShortcuts: AberrantMenu.defaultShortcuts)
         } catch {
