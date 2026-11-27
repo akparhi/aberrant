@@ -41,7 +41,7 @@ public struct ChangesPRHeaderView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Pull request \(summary.ref.number), \(summary.title), \(summary.state.rawValue)")
+            .accessibilityLabel("Pull request \(String(summary.ref.number)), \(summary.title), \(summary.state.rawValue)")
             .accessibilityHint("Opens the pull request viewer")
             .help(summary.title)
 
@@ -59,8 +59,10 @@ public struct ChangesPRHeaderView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Open pull request \(summary.ref.number) on GitHub")
+                .layoutPriority(1)
+                .accessibilityLabel("Open pull request \(String(summary.ref.number)) on GitHub")
             }
+            .lineLimit(1)
             .padding(.horizontal, 8)
             .frame(minHeight: 17)
         }

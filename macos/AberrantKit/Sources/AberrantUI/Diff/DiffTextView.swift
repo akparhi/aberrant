@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct DiffTextView: View {
     private let content: Content
+    private var numberDigits = 1
     @Environment(\.chromeTheme) private var chrome
 
     public init(diff: GitDiff) {
@@ -13,6 +14,7 @@ public struct DiffTextView: View {
             content = .empty
         case .text(let hunks):
             content = .text(hunks.flatMap(UnifiedDiffRow.rows(in:)))
+            numberDigits = DiffLineView.numberDigits(in: hunks)
         }
     }
 
@@ -31,7 +33,7 @@ public struct DiffTextView: View {
                             DiffLineView(kind: .hunk, text: label)
                                 .accessibilityAddTraits(.isHeader)
                         case let .line(kind, number, text):
-                            DiffLineView(kind: kind, number: number, text: text)
+                            DiffLineView(kind: kind, number: number, text: text, numberDigits: numberDigits)
                         case .noNewline:
                             DiffLineView(kind: .context, text: "No newline at end of file")
                                 .italic()

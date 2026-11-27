@@ -30,7 +30,7 @@ extension Ghostty {
                 diags.append(message)
             }
 
-            return diags.filter { !AberrantConfigFiles.isAberrantKeyDiagnostic($0) }
+            return diags
         }
 
         init(config: ghostty_config_t?) {

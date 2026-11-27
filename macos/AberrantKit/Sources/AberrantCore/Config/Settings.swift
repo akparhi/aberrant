@@ -1,6 +1,6 @@
 import Foundation
 
-/// Aberrant's own keys in the settings file. The core skips them as unknown fields; aberrant reads only these.
+/// Aberrant's own keys in the settings file. The core skips every `aberrant-*` key; aberrant reads only these.
 /// Repeatable keys follow Ghostty: each line appends, and an empty value clears the list.
 struct Settings {
     static let keyPrefix = "aberrant-"

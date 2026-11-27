@@ -31,6 +31,7 @@ struct NotesEditor: NSViewRepresentable {
         text.isAutomaticTextReplacementEnabled = false
         text.setAccessibilityLabel("Project scratchpad")
         text.delegate = context.coordinator
+        text.layoutManager?.delegate = text
         scroll.documentView = text
         context.coordinator.update(text, content: $content, chrome: chrome)
         return scroll
@@ -129,6 +130,13 @@ final class NotesTextView: NSTextView {
         CTLineCreateWithAttributedString(NSAttributedString(string: "•  ", attributes: [.font: bodyFont])), nil, nil, nil
     )
 
+    /// The baseline's distance below a line's top as pen.dev sets it: the ascent and descent centred in the line box.
+    /// TextKit would put it at `round(lineBox + descender)`, up to a point off.
+    private static func penBaseline(_ style: TextStyle) -> CGFloat {
+        let font = style.nsFont
+        return (style.lineBox + font.ascender + font.descender) / 2
+    }
+
     private static func paragraph(lineHeight: CGFloat) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = lineHeight
@@ -145,17 +153,19 @@ final class NotesTextView: NSTextView {
             .font: Self.bodyFont,
             .foregroundColor: palette.body,
             .paragraphStyle: Self.paragraph(lineHeight: TextStyle.body.lineBox),
+            .penBaseline: Self.penBaseline(.body),
         ]
         insertionPointColor = NSColor(chrome.accent.swiftUIColor)
         decorations = []
         storage.beginEditing()
         storage.setAttributes(base, range: NSRange(location: 0, length: storage.length))
         for heading in source.matches(of: #/(?m)^(#{1,6})[ \t]+[^\r\n]*/#) {
-            let isTitle = heading.output.1.count == 1
+            let style: TextStyle = heading.output.1.count == 1 ? .noteTitle : .projectNameSelected
             storage.addAttributes([
-                .font: isTitle ? Self.titleFont : Self.headingFont,
+                .font: style.nsFont,
                 .foregroundColor: palette.heading,
-                .paragraphStyle: Self.paragraph(lineHeight: isTitle ? TextStyle.noteTitle.lineBox : TextStyle.projectNameSelected.lineBox),
+                .paragraphStyle: Self.paragraph(lineHeight: style.lineBox),
+                .penBaseline: Self.penBaseline(style),
             ], range: NSRange(heading.range, in: source))
         }
         for task in source.matches(of: #/(?m)^([ \t]*[-*+] \[([ xX])\] )([^\r\n]*)/#) {
@@ -283,6 +293,24 @@ final class NotesTextView: NSTextView {
                                                  effectiveRange: nil) as? NSParagraphStyle else { return 0 }
         return line.height - style.maximumLineHeight > 0.5 ? style.paragraphSpacing : 0
     }
+}
+
+extension NotesTextView: @MainActor NSLayoutManagerDelegate {
+    func layoutManager(
+        _ layoutManager: NSLayoutManager, shouldSetLineFragmentRect lineFragmentRect: UnsafeMutablePointer<NSRect>,
+        lineFragmentUsedRect: UnsafeMutablePointer<NSRect>, baselineOffset: UnsafeMutablePointer<CGFloat>,
+        in textContainer: NSTextContainer, forGlyphRange glyphRange: NSRange
+    ) -> Bool {
+        let first = layoutManager.characterIndexForGlyph(at: glyphRange.location)
+        guard let baseline = textStorage?.attribute(.penBaseline, at: first, effectiveRange: nil) as? CGFloat else { return false }
+        baselineOffset.pointee = baseline
+        return true
+    }
+}
+
+private extension NSAttributedString.Key {
+    /// Where `NotesTextView` puts the baseline of each line in the paragraph, in points below the line's top.
+    static let penBaseline = NSAttributedString.Key("aberrant.notes.penBaseline")
 }
 
 /// Keeps the overlay scroller when System Settings asks for legacy scrollers, which would narrow the text column.

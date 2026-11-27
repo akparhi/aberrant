@@ -1,13 +1,16 @@
 import AberrantCore
 import SwiftUI
 
-/// A tab's kind glyph, sized as in the mock: Claude 16×10, Codex 14×14, the shell 14×14. The view is as wide as its glyph.
+/// A tab's kind glyph, sized as in the mock: Claude 16×10, Codex and the shell `squareSize` (14 in tabs, 16 in the
+/// empty project's options). The view is as wide as its glyph.
 public struct SessionIcon: View {
     private let launcher: LauncherID?
+    private let squareSize: CGFloat
     @Environment(\.chromeTheme) private var chrome
 
-    public init(launcher: LauncherID?) {
+    public init(launcher: LauncherID?, squareSize: CGFloat = 14) {
         self.launcher = launcher
+        self.squareSize = squareSize
     }
 
     public var body: some View {
@@ -26,9 +29,9 @@ public struct SessionIcon: View {
             brand("SessionCodex", ink: LinearGradient(
                 colors: [0xB1A7FF, 0x7A9DFF, 0x3941FF].map { ThemeColor(hex: $0).swiftUIColor },
                 startPoint: .top, endPoint: .bottom
-            ), size: 14)
+            ), size: squareSize)
         default:
-            brand("SessionShell", ink: chrome.mutedForeground.swiftUIColor, size: 14)
+            brand("SessionShell", ink: chrome.mutedForeground.swiftUIColor, size: squareSize)
         }
     }
 

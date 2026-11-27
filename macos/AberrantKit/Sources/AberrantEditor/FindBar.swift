@@ -93,7 +93,8 @@ public struct FindBar: View {
             .opacity(search.currentMatch == nil ? 0.45 : 1)
             button("Close find", icon: "xmark.circle.fill", action: onClose)
         }
-        .font(.caption)
+        // PostScript name: a weight on a custom family name falls back to Helvetica.
+        .font(.custom("Inter-Regular", fixedSize: 13.5))
         .foregroundStyle(color(theme.foreground))
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

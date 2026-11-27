@@ -1,5 +1,5 @@
 import AppKit
-import AberrantUI
+@testable import AberrantUI
 import SwiftUI
 import Testing
 
@@ -73,6 +73,39 @@ struct NotesViewTests {
         let tight = "# Title\nA paragraph.\n## Next\n- Bullet"
         let spaced = "# Title\n\nA paragraph.\n\n## Next\n\n- Bullet"
         #expect(try top(of: "Bullet", in: spaced) == top(of: "Bullet", in: tight))
+    }
+
+    /// Mock s0vi9 "Notes body": each block's top, and pen.dev centres a font's ascent and descent in its line box.
+    @Test func blocksSitOnTheMockBaselines() throws {
+        let content = """
+            # Aberrant panel
+            Code on top, work below. The divider is draggable.
+            ## Next
+            - Persist the divider position per window
+            - Ask Claude to wire the PR chip into the row
+            ## Checklist
+            """
+        let host = NSHostingView(rootView: NotesView(content: .constant(content), saveState: .saved))
+        host.frame.size = CGSize(width: 320, height: 300)
+        host.layoutSubtreeIfNeeded()
+        let text = try #require(findEditor(in: host))
+        let layout = try #require(text.layoutManager)
+        layout.ensureLayout(for: try #require(text.textContainer))
+        func baseline(of word: String) -> CGFloat {
+            let glyph = layout.glyphIndexForCharacter(at: (text.string as NSString).range(of: word).location)
+            return layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + layout.location(forGlyphAt: glyph).y
+        }
+        func penBaseline(top: CGFloat, _ style: TextStyle) -> CGFloat {
+            let font = style.nsFont
+            return top + (style.lineBox - (font.ascender - font.descender)) / 2 + font.ascender
+        }
+        let blocks: [(String, CGFloat, TextStyle)] = [
+            ("Aberrant", 0, .noteTitle), ("Code", 30, .body), ("Next", 74, .projectNameSelected), ("Persist", 101, .body), ("Checklist", 171, .projectNameSelected),
+        ]
+        for (word, top, style) in blocks {
+            let mock = penBaseline(top: top, style)
+            #expect(abs(baseline(of: word) - mock) < 0.25, "\(word): baseline \(baseline(of: word)), mock \(mock)")
+        }
     }
 
     private func findEditor(in view: NSView) -> NSTextView? {

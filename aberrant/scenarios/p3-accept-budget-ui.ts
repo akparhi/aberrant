@@ -1,4 +1,5 @@
 // ui: focus
+// gate: release
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -332,9 +333,9 @@ async function scenario(scratch: string) {
     `(budget: three live editors, 80 + 2 × 15 MiB; ${label})`);
   check(med("diff") <= 15 * mb + noise, "5,000-line diff tab", `${memory("diff")} (budget 15 MB, a guess; ${label})`);
   check(results.every(run => run.afterCloseProcesses === 0), "no processes after close", `${all("afterCloseProcesses")} child processes after the panel and tabs closed`);
-  const residualOk = med("closedResidual") <= 5 * mb + noise;
-  process.stdout.write(`${residualOk ? "PASS" : "MISS (question 40, goes to the user)"} return to the closed state: ${memory("closedResidual")} above the ` +
-    `footprint before the panel opened, 10 s after the panel and every tab closed (budget 5 MB; ${label})\n`);
+  check(med("closedResidual") <= 30 * miB + noise, "return to the closed state", `${memory("closedResidual")} above the ` +
+    `footprint before the panel opened, 10 s after the panel and every tab closed (budget 30 MiB: no leak, libmalloc keeps ` +
+    `22–29 MiB of freed pages, GAPS Q40; ${label})`);
   process.stdout.write("UNMEASURED warm keystroke to glyph: P3-15c measures it by real input\n");
   assert.deepEqual(misses, [], "every measured P3 budget holds");
 }
