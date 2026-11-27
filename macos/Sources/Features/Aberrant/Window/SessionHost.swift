@@ -80,7 +80,7 @@ final class SessionHost: TabContentHost {
             let surface = Ghostty.SurfaceView(app, baseConfig: environment.configuration(for: tab.id, base: base))
             setVisible(false, surface)
             bodies[tab.id] = .terminal(HostedTerminal(surface))
-        case .file, .diff, .pullRequest:
+        case .file, .diff, .pullRequest, .chooser:
             bodies[tab.id] = .content
         }
     }

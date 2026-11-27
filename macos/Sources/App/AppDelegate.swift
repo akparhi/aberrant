@@ -1053,6 +1053,7 @@ class AppDelegate: NSObject,
     }
 
     @IBAction func newTab(_ sender: Any?) {
+        if AberrantApp.newTab() { return }
         _ = TerminalController.newTab(
             ghostty,
             from: TerminalController.preferredParent?.window

@@ -149,6 +149,7 @@ final class AberrantMenu: NSObject {
 
     private static func title(of command: AberrantCommand, in config: AberrantConfig) -> String {
         switch command {
+        case .newTab: "New Tab"
         case .newTerminal: "New Terminal"
         case .launch(let id): "Launch \(config.launchers.first { $0.id == id }?.name ?? id.rawValue)"
         case .closeTab: "Close Tab"
@@ -177,7 +178,7 @@ private enum Group: Hashable {
 
     init(_ command: AberrantCommand) {
         switch command {
-        case .newTerminal, .launch: self = .create
+        case .newTab, .newTerminal, .launch: self = .create
         case .closeTab, .closeOtherTabs, .closeTabsToRight: self = .close
         case .nextTab, .previousTab: self = .tabs
         case .nextProject, .previousProject: self = .projects

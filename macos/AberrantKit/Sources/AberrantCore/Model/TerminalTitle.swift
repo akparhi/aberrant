@@ -47,6 +47,8 @@ extension Tab {
             return titleOverride ?? String(path.rawValue.split(separator: "/").last ?? "")
         case .pullRequest(let ref):
             return titleOverride.map { "#\(ref.number) · \($0)" } ?? "#\(ref.number)"
+        case .chooser:
+            return "New tab"
         }
     }
 }

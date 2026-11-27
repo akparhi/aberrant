@@ -72,7 +72,7 @@ private final class WatchedProjects {
         state.panels[project]?.isOpen == true || (state.tabs[project] ?? []).contains {
             switch $0.content {
             case .file, .diff: true
-            case .terminal, .pullRequest: false
+            case .terminal, .pullRequest, .chooser: false
             }
         }
     }
