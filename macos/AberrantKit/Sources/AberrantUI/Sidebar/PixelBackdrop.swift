@@ -1,4 +1,5 @@
 import AberrantCore
+import AppKit
 import Foundation
 import SwiftUI
 
@@ -12,7 +13,7 @@ struct PixelBackdrop: View {
 
     @Environment(\.chromeTheme) private var chrome
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.controlActiveState) private var controlActiveState
+    @State private var windowIsKey = false
     @State private var sky = Self.art?.comets.map { CometSky(rules: $0) }
     @State private var drift = Self.art?.drift.map { DriftSky(drift: $0) }
     @State private var flies = Self.art?.fireflies.map { FireflySky(flies: $0) }
@@ -25,11 +26,12 @@ struct PixelBackdrop: View {
         .frame(width: SidebarView.width, height: Self.height)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .background(WindowKeyReader(isKey: $windowIsKey))
     }
 
     private func scene(_ art: Art) -> some View {
         let palette = art.palette.map { $0.color(in: chrome).swiftUIColor }
-        let animating = !reduceMotion && controlActiveState == .key
+        let animating = !reduceMotion && windowIsKey
         let schedule = SkySchedule(stars: art.stars, comets: sky, drift: drift, flies: flies, ships: ships, cabin: art.cabin,
                                    paused: !animating)
         return TimelineView(schedule) { timeline in
@@ -274,5 +276,44 @@ private struct SkySchedule: TimelineSchedule {
             // Lands just past the boundary so the redraw reads the new frame.
             return Date(timeIntervalSinceReferenceDate: next + 0.001)
         })
+    }
+}
+
+/// Reports whether the hosting window is key. SwiftUI's `controlActiveState` doesn't follow an AppKit window's key
+/// status inside an `NSHostingView`, so this asks the window.
+private struct WindowKeyReader: NSViewRepresentable {
+    @Binding var isKey: Bool
+
+    func makeNSView(context: Context) -> KeyObservingView {
+        let view = KeyObservingView()
+        view.onChange = { isKey = $0 }
+        return view
+    }
+
+    func updateNSView(_ view: KeyObservingView, context: Context) {
+        view.onChange = { isKey = $0 }
+    }
+
+    final class KeyObservingView: NSView {
+        var onChange: (Bool) -> Void = { _ in }
+        private var observers: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
+            guard let window else { return onChange(false) }
+            observers = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.report() }
+                }
+            }
+            report()
+        }
+
+        private func report() {
+            let isKey = window?.isKeyWindow ?? false
+            DispatchQueue.main.async { [onChange] in onChange(isKey) }
+        }
     }
 }
