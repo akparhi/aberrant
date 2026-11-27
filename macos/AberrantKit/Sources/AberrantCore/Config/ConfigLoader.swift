@@ -39,12 +39,13 @@ public enum ConfigLoader {
         let settings = try readIfPresent(directory.appendingPathComponent(settingsFileName)).map(Settings.init(text:))
             ?? Settings()
         var launcherIDs: Set<LauncherID> = []
-        for launcher in settings.launchers where !launcherIDs.insert(launcher.id).inserted {
+        let launchers = settings.launchers ?? Settings.defaultLaunchers
+        for launcher in launchers where !launcherIDs.insert(launcher.id).inserted {
             throw ValidationError.duplicateLauncherName(launcher.name)
         }
         return AberrantConfig(
             projects: try projects(in: directory),
-            launchers: settings.launchers,
+            launchers: launchers,
             themes: settings.themes ?? ThemeCatalog.defaults,
             shortcuts: settings.shortcuts,
             externalEditor: settings.externalEditor
@@ -118,7 +119,9 @@ public enum ConfigLoader {
             "# Launch commands in the Workspace menu. mode is initial-input (typed into the shell, the default) or",
             "# exec; computer-use (default true) attaches the computer-use tools. {claude.flags} and {codex.flags}",
             "# expand to aberrant's agent flags.",
-            "# " + Settings.launcherLine(name: "Claude", run: "claude {claude.flags}", mode: .initialInput, computerUse: true),
+        ] + Settings.defaultLaunchers.map {
+            "# " + Settings.launcherLine(name: $0.name, run: $0.run, mode: $0.mode, computerUse: $0.computerUse)
+        } + [
             "",
             "# Themes the theme cycle steps through. The first aberrant-theme line replaces this list.",
         ] + ThemeCatalog.defaults.map { "# " + Settings.themeLine($0) } + [

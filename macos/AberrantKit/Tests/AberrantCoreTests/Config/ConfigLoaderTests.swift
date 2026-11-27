@@ -24,7 +24,7 @@ struct ConfigLoaderTests {
     @Test func missingFilesUseDefaultsWithoutCreatingThem() throws {
         try withDirectory { directory in
             let config = try ConfigLoader.load(from: directory)
-            #expect(config == AberrantConfig(themes: ThemeCatalog.defaults))
+            #expect(config == AberrantConfig(launchers: [Launcher(id: LauncherID(rawValue: "claude"), name: "Claude", run: "claude {claude.flags}"), WorkspaceFixtures.codex], themes: ThemeCatalog.defaults))
             #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
         }
     }
@@ -68,7 +68,7 @@ struct ConfigLoaderTests {
     @Test func settingsInAberrantJSONAreNoLongerRead() throws {
         try withDirectory(projects: "{launchers: [{name: 'Old', run: 'old'}], externalEditor: 'vim', themes: []}") { directory in
             let config = try ConfigLoader.load(from: directory)
-            #expect(config == AberrantConfig(themes: ThemeCatalog.defaults))
+            #expect(config == AberrantConfig(launchers: [Launcher(id: LauncherID(rawValue: "claude"), name: "Claude", run: "claude {claude.flags}"), WorkspaceFixtures.codex], themes: ThemeCatalog.defaults))
         }
     }
     @Test func readsEveryAberrantKeyBesideGhosttyKeys() throws {
@@ -111,6 +111,29 @@ struct ConfigLoaderTests {
                 id: LauncherID(rawValue: "echo-twice"), name: "Echo, twice", run: "printf \"%s\\n\" a,b\tc", computerUse: false
             )])
             #expect(config.themes == [ThemePair(ghostty: "Gruvbox Dark, Hard", claude: "gruvbox")])
+        }
+    }
+
+    @Test func withoutLauncherLinesClaudeAndCodexAreTheDefaults() throws {
+        try withDirectory(settings: "aberrant-external-editor = code\n") { directory in
+            let config = try ConfigLoader.load(from: directory)
+            #expect(config.launchers.map(\.id.rawValue) == ["claude", "codex"])
+            #expect(config.launchers.map(\.run) == ["claude {claude.flags}", "codex {codex.flags}"])
+            #expect(AberrantCommand.all(in: config).contains(.launch(LauncherID(rawValue: "codex"))))
+        }
+    }
+
+    @Test func anEmptyLauncherLineClearsTheDefaults() throws {
+        try withDirectory(settings: "aberrant-launcher =\n") { directory in
+            let config = try ConfigLoader.load(from: directory)
+            #expect(config.launchers.isEmpty)
+        }
+    }
+
+    @Test func explicitLauncherLinesReplaceTheDefaults() throws {
+        try withDirectory(settings: "aberrant-launcher = name:Mine,run:mine\n") { directory in
+            let config = try ConfigLoader.load(from: directory)
+            #expect(config.launchers.map(\.name) == ["Mine"])
         }
     }
 
@@ -172,7 +195,7 @@ struct ConfigLoaderTests {
             #expect(text.split(separator: "\n").allSatisfy { $0.hasPrefix("#") })
             #expect(text.contains("config-file = ?~/.config/ghostty/config"))
             let config = try ConfigLoader.load(from: directory)
-            #expect(config == AberrantConfig(themes: ThemeCatalog.defaults))
+            #expect(config == AberrantConfig(launchers: [Launcher(id: LauncherID(rawValue: "claude"), name: "Claude", run: "claude {claude.flags}"), WorkspaceFixtures.codex], themes: ThemeCatalog.defaults))
         }
     }
 
@@ -185,7 +208,7 @@ struct ConfigLoaderTests {
             let config = try ConfigLoader.load(from: directory)
             #expect(config.themes == ThemeCatalog.defaults)
             #expect(config.shortcuts == shortcuts)
-            #expect(config.launchers.map(\.run) == ["claude {claude.flags}"])
+            #expect(config.launchers.map(\.run) == ["claude {claude.flags}", "codex {codex.flags}"])
         }
     }
 

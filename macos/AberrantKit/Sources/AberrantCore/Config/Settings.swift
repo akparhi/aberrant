@@ -5,7 +5,8 @@ import Foundation
 struct Settings {
     static let keyPrefix = "aberrant-"
 
-    var launchers: [Launcher] = []
+    /// Nil until a `aberrant-launcher` line appears, which replaces the defaults.
+    var launchers: [Launcher]?
     /// Nil until a `aberrant-theme` line appears, which replaces the catalog.
     var themes: [ThemePair]?
     var shortcuts: [String: String] = [:]
@@ -30,7 +31,7 @@ struct Settings {
 
     private static let keys: [String: @Sendable (inout Settings, String) throws -> Void] = [
         "aberrant-launcher": { settings, value in
-            settings.launchers = value.isEmpty ? [] : settings.launchers + [try launcher(value)]
+            settings.launchers = value.isEmpty ? [] : (settings.launchers ?? []) + [try launcher(value)]
         },
         "aberrant-theme": { settings, value in
             settings.themes = value.isEmpty ? [] : (settings.themes ?? []) + [try theme(value)]
@@ -44,6 +45,11 @@ struct Settings {
         "aberrant-external-editor": { settings, value in
             settings.externalEditor = value.isEmpty ? nil : value
         },
+    ]
+
+    static let defaultLaunchers: [Launcher] = [
+        Launcher(id: LauncherID(rawValue: "claude"), name: "Claude", run: "claude {claude.flags}"),
+        Launcher(id: LauncherID(rawValue: "codex"), name: "Codex", run: "codex {codex.flags}"),
     ]
 
     private static let launcherModes: [String: LauncherMode] = ["initial-input": .initialInput, "exec": .exec]
