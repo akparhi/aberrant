@@ -57,7 +57,7 @@ struct WorkspaceRestore {
 
     private static func fileExists(_ tab: Tab, in project: Project) -> Bool {
         guard case .file(let path) = tab.content else { return true }
-        guard FileManager.default.fileExists(atPath: project.cwd.appendingPathComponent(path.rawValue).path) else {
+        guard FileManager.default.fileExists(atPath: path.url(in: project.cwd).path) else {
             logger.notice("Dropped the restored tab for \(path.rawValue, privacy: .public): the file is gone")
             return false
         }

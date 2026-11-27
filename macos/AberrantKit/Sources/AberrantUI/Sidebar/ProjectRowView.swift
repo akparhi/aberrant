@@ -41,9 +41,8 @@ public struct ProjectRowView: View {
 
     public var body: some View {
         Button(action: onSelect) {
-            HStack(alignment: .top, spacing: 10) {
-                ProjectIconView(project: project, image: details?.icon)
-                    .padding(.top, 1)
+            HStack(alignment: .center, spacing: 8) {
+                ProjectIconView(project: project, image: details?.icon, size: 30)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(project.name)
                         .textStyle(isSelected ? .projectNameSelected : .projectName)
@@ -60,7 +59,7 @@ public struct ProjectRowView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 12)
+            .padding(.leading, 10)
             .padding(.trailing, 6)
             .frame(height: 48)
             .contentShape(Rectangle())
@@ -102,7 +101,7 @@ public struct ProjectRowView: View {
     }
 
     private func activity(_ details: Details) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             StatusIndicatorView(status: details.tabCount == 0 ? .idle : details.status, size: 12)
                 .accessibilityHidden(true)
             if details.tabCount == 0 {

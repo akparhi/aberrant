@@ -101,6 +101,8 @@ public extension TextStyle {
     static let projectInitial = TextStyle(.inter, 12, .bold, lineHeight: 1)
     /// Inter 17/700, line height 1. Project icon letter in the collapsed rail.
     static let railInitial = TextStyle(.inter, 17, .bold, lineHeight: 1)
+    /// Inter 20/700, line height 1. Project icon letter in a sidebar row.
+    static let rowInitial = TextStyle(.inter, 20, .bold, lineHeight: 1)
     /// Inter 12/600, +0.1. PR number inside a PR chip.
     static let prNumber = TextStyle(.inter, 12, .semibold, tracking: 0.1)
     /// Inter 12/600. Segmented-control counts, PR state badge.

@@ -417,6 +417,7 @@ private struct WorkspaceWindowView: View {
             projectIcons: composition.icons, projectPullRequests: composition.projectPullRequests,
             dispatch: { store.send($0) }, onCommand: composition.perform,
             projectCandidates: composition.projectCandidates, onAddProject: composition.addProject(at:),
+            projectsFile: AberrantPaths().config.appendingPathComponent(ConfigLoader.projectsFileName),
             content: { content },
             panel: { composition.panel }
         )

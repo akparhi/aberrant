@@ -8,6 +8,8 @@ public struct AddProjectPopover: View {
     private let icons: [ProjectID: Image]
     private let onAdd: (URL) -> Void
     private let onCancel: () -> Void
+    private let projectsFile: URL?
+    private let onEditProjectsFile: (URL) -> Void
     @Environment(\.chromeTheme) private var chrome
     @FocusState private var searchFocused: Bool
     @State private var query = ""
@@ -20,14 +22,17 @@ public struct AddProjectPopover: View {
 
     public init(
         projects: [Project], openProjects: Set<ProjectID>, icons: [ProjectID: Image] = [:],
+        projectsFile: URL? = nil, onEditProjectsFile: @escaping (URL) -> Void = { _ in },
         onAdd: @escaping (URL) -> Void, onCancel: @escaping () -> Void
     ) {
         self.init(projects: projects, openProjects: openProjects, icons: icons, highlighted: nil,
+                  projectsFile: projectsFile, onEditProjectsFile: onEditProjectsFile,
                   onAdd: onAdd, onCancel: onCancel)
     }
 
     init(
         projects: [Project], openProjects: Set<ProjectID>, icons: [ProjectID: Image] = [:], highlighted: ProjectID?,
+        projectsFile: URL? = nil, onEditProjectsFile: @escaping (URL) -> Void = { _ in },
         onAdd: @escaping (URL) -> Void, onCancel: @escaping () -> Void
     ) {
         self.projects = projects
@@ -36,6 +41,8 @@ public struct AddProjectPopover: View {
         self._highlighted = State(initialValue: highlighted)
         self.onAdd = onAdd
         self.onCancel = onCancel
+        self.projectsFile = projectsFile
+        self.onEditProjectsFile = onEditProjectsFile
     }
 
     public var body: some View {
@@ -128,10 +135,19 @@ public struct AddProjectPopover: View {
         HStack(spacing: 8) {
             ChromeGlyph(.sliders)
                 .frame(width: 13, height: 13)
-            Text("Edit list in ~/.config/aberrant/aberrant.json")
-                .textStyle(.secondary)
+                .foregroundStyle(chrome.faintForeground.swiftUIColor)
+            if let projectsFile {
+                Button { onEditProjectsFile(projectsFile) } label: {
+                    Text("Edit \((projectsFile.path as NSString).abbreviatingWithTildeInPath)")
+                        .underline()
+                        .textStyle(.secondary)
+                        .foregroundStyle(chrome.accent.swiftUIColor)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .foregroundStyle(chrome.faintForeground.swiftUIColor)
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
         .background(chrome.surface.swiftUIColor)

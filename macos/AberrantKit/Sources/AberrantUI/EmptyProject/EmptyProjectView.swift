@@ -58,9 +58,9 @@ public struct EmptyProjectView: View {
             HStack(spacing: 8) {
                 Image(systemName: "folder.fill")
                     .resizable()
-                    .frame(width: 15, height: 13)
+                    .frame(width: 22, height: 19)
                     .foregroundStyle((project.color.themeColor ?? chrome.accent).swiftUIColor)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 26, height: 26)
                     .accessibilityHidden(true)
                 Text(project.name)
                     // `.textStyle` sets an exact 29 pt line, which drops Inter 24 a point below the mock; the natural line does not.

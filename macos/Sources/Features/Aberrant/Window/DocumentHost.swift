@@ -56,7 +56,7 @@ final class DocumentHost: ContentSlot {
         let body: Body
         switch entry.content {
         case .file(let path):
-            let editor = fileEditor(tab, url: root.appendingPathComponent(path.rawValue), theme: theme)
+            let editor = fileEditor(tab, url: path.url(in: root), theme: theme)
             (view, body) = (editor.view, .file(editor.document))
         case .diff(let path, let staged):
             let document = DiffDocument(path: path, staged: staged, root: root, git: git) { [weak self] in
