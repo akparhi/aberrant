@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { repoRoot, toolEnv } from "../scripts/env";
 import { builtApp } from "../scripts/launch";
+import { backgroundLaunchSource } from "../scripts/ui-lock";
 import { withInstance, type HarnessInstance } from "../scripts/harness";
 
 // P3 budgets in one Release instance per run, on a 50,000-file repository: nothing loads before the panel opens,
@@ -27,6 +28,9 @@ const configuration = "Release";
 assert.ok(existsSync(builtApp(repoRoot, configuration)), "build the Release app first, with a ReleaseFast GhosttyKit: mise exec -- zig " +
   "build -Doptimize=ReleaseFast -Demit-macos-app=false -Dxcframework-target=native, then xcodebuild -configuration Release " +
   "ENABLE_HARDENED_RUNTIME=NO CODE_SIGN_IDENTITY=- (a Debug core starves the main thread)");
+// The app must not activate: handing focus back to a fullscreen app switches Spaces, and the accessibility tree lists
+// no window on another Space, so the first-paint probe would never find the row. The exclusive lock still holds.
+Object.assign(toolEnv, { GHOSTTY_MAC_LAUNCH_SOURCE: backgroundLaunchSource });
 const misses: string[] = [];
 function check(ok: boolean, name: string, detail: string) {
   process.stdout.write(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}\n`);
@@ -58,6 +62,17 @@ case "nudge":
     event.type = .flagsChanged
     event.flags = []
     event.postToPid(pid)
+case "hide":
+    // WindowServer keeps a sliver on screen; the rest of the window stays out of the user's way.
+    var origin = CGPoint(x: -20_000, y: -20_000)
+    for _ in 0..<50 {
+        let windows: [AXUIElement] = attribute(AXUIElementCreateApplication(pid), kAXWindowsAttribute) ?? []
+        if windows.contains(where: {
+            AXUIElementSetAttributeValue($0, kAXPositionAttribute as CFString, AXValueCreate(.cgPoint, &origin)!) == .success
+        }) { exit(0) }
+        Thread.sleep(forTimeInterval: 0.1)
+    }
+    exit(1)
 case "wait-row":
     let app = AXUIElementCreateApplication(pid)
     let deadline = Date().addingTimeInterval(Double(args[4])! / 1000)
@@ -170,6 +185,7 @@ type Run = {
 };
 
 async function measure(instance: HarnessInstance, repo: string, trace: string, probe: string): Promise<Run> {
+  assert.ok(Bun.spawnSync([probe, "hide", String(instance.pid)]).success, "the window moved off screen");
   const nudge = () => Bun.spawnSync([probe, "nudge", String(instance.pid)]);
   const settled = async (ms: number) => {
     nudge();
