@@ -120,12 +120,11 @@ private struct SegmentRow: Layout {
 
 enum PanelHeader {
     static let height: CGFloat = 38
-    /// The collapse button's 22 pt plus its 12 pt margin and the 8 pt gap before the segmented control.
-    static let trailingInset: CGFloat = 42
+    static let trailingInset: CGFloat = 12
 }
 
 extension View {
-    /// Lays the view out as an area's 38 pt header row, leaving room for the collapse button `RightPanelView` overlays.
+    /// Lays the view out as an area's 38 pt header row.
     /// Every mode's header is this row alone, so switching modes moves nothing; a mode's own tools go in its content.
     public func panelHeaderRow() -> some View {
         padding(.leading, 12)

@@ -31,7 +31,7 @@ struct DebugTests {
         )
         workspace.tabs[project] = [Tab(id: tab, project: project, content: .terminal(TerminalSession(agents: [agent])))]
         workspace.selectedTab[project] = tab
-        workspace.panels[project] = PanelState(isOpen: true, collapsed: [.upper], split: 0.6, width: 350)
+        workspace.panels[project] = PanelState(isOpen: true, split: 0.6, width: 350)
         let registry = Self.registry(Self.services(snapshot: DebugSnapshot(workspace: workspace, materializedTabs: [tab])))
         let handler = try #require(registry.handler(for: .debugSnapshot))
         let result = try await handler(.debugSnapshot, nil, .harness)
@@ -43,7 +43,7 @@ struct DebugTests {
               "materializedTabs": ["00000000-0000-4000-8000-000000000001"],
               "projects": [{
                 "id": "docs", "name": "Docs", "selectedTab": "00000000-0000-4000-8000-000000000001",
-                "panel": {"open": true, "upper": "files", "collapsed": ["upper"],
+                "panel": {"open": true, "upper": "files",
                           "split": 0.6, "width": 350, "selectedPullRequest": null},
                 "tabs": [{
                   "id": "00000000-0000-4000-8000-000000000001", "kind": "terminal", "launcher": null,

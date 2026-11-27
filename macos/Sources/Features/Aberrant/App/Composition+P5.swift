@@ -225,24 +225,22 @@ private struct PullRequestsArea: View {
         }
         VStack(spacing: 0) {
             context.controls.panelHeaderRow()
-            PanelLoader(isCollapsed: context.isCollapsed) {
-                if let selected, let session {
-                    VStack(spacing: 0) {
-                        backButton
-                        PullRequestViewer(model: host.model(for: selected.ref)) {
-                            NSWorkspace.shared.open(selected.url)
-                        } onPopOut: { request in
-                            popOut(request, from: session)
-                        } onFix: { check in
-                            fix(check, of: selected.ref)
-                        }
+            if let selected, let session {
+                VStack(spacing: 0) {
+                    backButton
+                    PullRequestViewer(model: host.model(for: selected.ref)) {
+                        NSWorkspace.shared.open(selected.url)
+                    } onPopOut: { request in
+                        popOut(request, from: session)
+                    } onFix: { check in
+                        fix(check, of: selected.ref)
                     }
-                } else {
-                    PullRequestList(host: host, links: links, selected: selectedTabPullRequest) {
-                        store.send(.selectPullRequest(context.project, $0))
-                    } onLink: {
-                        linkURL = ""
-                    }
+                }
+            } else {
+                PullRequestList(host: host, links: links, selected: selectedTabPullRequest) {
+                    store.send(.selectPullRequest(context.project, $0))
+                } onLink: {
+                    linkURL = ""
                 }
             }
         }

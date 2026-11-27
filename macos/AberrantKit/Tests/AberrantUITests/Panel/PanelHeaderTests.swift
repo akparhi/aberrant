@@ -15,15 +15,13 @@ struct PanelHeaderTests {
         let headers = try [UpperMode.files, .changes, .pullRequests].map { mode in
             header(of: try render(upper: mode), from: 0)
         }
-        #expect(headers[0].contains { $0.label == "Collapse upper panel" })
-        #expect(headers[0].count >= 4)
+        #expect(headers[0].count >= 3)
         #expect(headers[1] == headers[0])
         #expect(headers[2] == headers[0])
     }
 
-    @Test func lowerHeaderShowsNotesAndTheCollapseButton() throws {
+    @Test func lowerHeaderShowsNotes() throws {
         let header = header(of: try render(upper: .files), from: Self.lowerHeaderTop)
-        #expect(header.contains { $0.label == "Collapse lower panel" })
         #expect(header.contains { $0.label == "Notes" })
     }
 
@@ -38,9 +36,9 @@ struct PanelHeaderTests {
 
     @Test func threeSegmentsTakeTheMockWidths() throws {
         let segments = try render(upper: .pullRequests)
-            .filter { $0.role == "AXButton" && $0.y < Self.headerHeight && $0.label != "Collapse upper panel" }
+            .filter { $0.role == "AXButton" && $0.y < Self.headerHeight }
         #expect(segments.count == 3)
-        #expect(abs(segments.reduce(0) { $0 + $1.width } + 2 * 2 - 262) < 0.5)
+        #expect(abs(segments.reduce(0) { $0 + $1.width } + 2 * 2 - 292) < 0.5)
         #expect(segments[1].width > segments[0].width && segments[1].width > segments[2].width)
     }
 
@@ -77,8 +75,7 @@ struct PanelHeaderTests {
         return RightPanelView(
             state: PanelState(isOpen: true, upper: upper, split: split, width: size.width),
             onSplitChange: { _ in },
-            onCollapseChange: { _, _ in },
-            upper: { _ in
+            upper: {
                 if upper == .files {
                     FileTreeView(source: source, modeControls: AnyView(upperBar), initial: .init(rows: rows)) { _, _ in }
                 } else {
@@ -88,7 +85,7 @@ struct PanelHeaderTests {
                     }
                 }
             },
-            lower: { _ in
+            lower: {
                 VStack(spacing: 0) {
                     NotesHeader().panelHeaderRow()
                     Text("No notes").frame(maxHeight: .infinity)

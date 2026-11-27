@@ -84,7 +84,7 @@ private struct FilesArea: View {
     let context: PanelAreaContext
 
     var body: some View {
-        if let files, !context.isCollapsed {
+        if let files {
             FilesTree(store: store, files: files, context: context)
         } else {
             context.controls.panelHeaderRow()
@@ -118,11 +118,9 @@ private struct ChangesArea: View {
     var body: some View {
         VStack(spacing: 0) {
             context.controls.panelHeaderRow()
-            PanelLoader(isCollapsed: context.isCollapsed) {
-                if let files {
-                    ChangesBody(store: store, files: files, project: context.project, staging: files.staging,
-                                pullRequests: pullRequests)
-                }
+            if let files {
+                ChangesBody(store: store, files: files, project: context.project, staging: files.staging,
+                            pullRequests: pullRequests)
             }
         }
     }

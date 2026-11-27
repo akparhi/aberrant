@@ -1,7 +1,7 @@
 // ui: focus
-// Drives the right panel by real input: the Toggle panel button, a mouse drag on the divider and each area's
-// collapse button. A second project keeps its own closed panel. Then relaunches on the same home and expects the split,
-// the collapse state and the open panel back.
+// Drives the right panel by real input: the Toggle panel button, a mouse drag on the divider. A second
+// project keeps its own closed panel. Then relaunches on the same home and expects the split
+// and the open panel back.
 // It takes the UI lock itself, and focus while it runs, because it drags with real mouse events.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -143,7 +143,7 @@ do {
 }
 `;
 
-type Panel = { open: boolean; upper: string; lower: string; collapsed: string[]; split: number; width: number };
+type Panel = { open: boolean; upper: string; lower: string; split: number; width: number };
 type Snapshot = { selectedProject: string | null; projects: { id: string; panel: Panel }[] };
 type Call = (method: string, params?: unknown) => Promise<unknown>;
 type Probe = <T>(...args: (string | number)[]) => T;
@@ -297,22 +297,12 @@ async function scenario(scratch: string) {
     probe("capture", join(shots, "dragged.png"));
     pass("drag", `split ${opened.split} -> ${dragged.split.toFixed(4)} (expected ${expected.toFixed(4)}), divider moved ${after[1]! - before[1]!} pt`);
 
-    probe("press", "Collapse upper panel");
-    await settle(call, "collapse upper", state => state.collapsed.join() === "upper");
-    await eventually("no draggable divider while collapsed", divider, shown => !shown);
-    probe("capture", join(shots, "upper-collapsed.png"));
-    probe("press", "Expand upper panel");
-    await settle(call, "expand upper", state => state.collapsed.length === 0);
-    probe("press", "Collapse lower panel");
-    saved = await settle(call, "collapse lower", state => state.collapsed.join() === "lower");
-    assert.equal(saved.split, dragged.split, "collapsing keeps the split");
-    probe("capture", join(shots, "lower-collapsed.png"));
-    pass("collapse", "upper collapsed and expanded, lower collapsed, split kept");
+    saved = dragged;
 
     probe("press", other);
     const otherPanel = await settle(call, `select ${other}`, state => !state.open, other);
     assert.equal(otherPanel.split, initial.split, `${other} keeps the default split`);
-    await eventually(`${other} shows no panel`, () => probe<{ exists: boolean }>("exists", "Collapse upper panel").exists,
+    await eventually(`${other} shows no panel`, () => probe<{ exists: boolean }>("exists", "Panel divider").exists,
       shown => !shown);
     probe("press", project);
     assert.deepEqual(await settle(call, `select ${project} again`, state => state.open), saved, `${project} keeps its panel`);
@@ -324,14 +314,12 @@ async function scenario(scratch: string) {
     assert.deepEqual(restored, saved, "the panel comes back as it was saved");
     const snapshot = await call("debug.snapshot") as Snapshot;
     assert.equal(snapshot.projects.find(entry => entry.id === other)?.panel.open, false, `${other} stays closed`);
-    probe("press", "Expand lower panel");
-    const expanded = await settle(call, "expand lower after relaunch", state => state.collapsed.length === 0);
     const windowFrame = probe<number[]>("window");
     const drawnSplit = (frame: number[]) => (frame[1]! - windowFrame[1]!) / (windowFrame[3]! - dividerHeight);
     const divider = await eventually("divider drawn at the saved split", () => probe<number[]>("frame", "Panel divider"),
-      frame => Math.abs(drawnSplit(frame) - expanded.split) < 0.01);
+      frame => Math.abs(drawnSplit(frame) - restored.split) < 0.01);
     probe("capture", join(shots, "relaunched.png"));
-    pass("relaunch", `open, split ${restored.split.toFixed(4)}, collapsed [${restored.collapsed}] restored; divider drawn at ${drawnSplit(divider).toFixed(4)}`);
+    pass("relaunch", `open, split ${restored.split.toFixed(4)} restored; divider drawn at ${drawnSplit(divider).toFixed(4)}`);
   });
 }
 

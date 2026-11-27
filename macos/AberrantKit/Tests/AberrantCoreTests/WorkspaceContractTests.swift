@@ -66,7 +66,7 @@ import Testing
                 .agentEvent(tab, .cleared(agent)), .agentEvent(tab, .ended(key, generation: 2)),
                 .linkPullRequest(tab, link), .unlinkPullRequest(tab, ref, byUser: true), .syncBranchLinks(tab, []),
                 .setPanelOpen(project, true), .setUpperMode(project, .changes),
-                .setAreaCollapsed(project, .lower, true), .setPanelSplit(project, 0.6), .setPanelWidth(project, 320),
+                .setPanelSplit(project, 0.6), .setPanelWidth(project, 320),
                 .selectPullRequest(project, ref), .toggleSidebar, .setTheme(WorkspaceFixtures.noctis), .cycleTheme
             ]
             let _: [Effect] = [.materialize(tab), .discard(tab), .show(tab), .confirmDiscardEdits(tab),

@@ -145,7 +145,7 @@ public struct FileTreeView: View {
         }
     }
 
-    /// The s0vi9 filter row under the panel header: a field filling the width, then collapse-all under the panel's caret.
+    /// The s0vi9 filter row under the panel header: a field filling the width, then collapse-all.
     private var filterRow: some View {
         HStack(spacing: 8) {
             HStack(spacing: 6) {

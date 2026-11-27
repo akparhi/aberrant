@@ -4,14 +4,6 @@ func reducePanel(_ state: inout WorkspaceState, _ command: WorkspaceCommand) -> 
         updatePanel(&state, project) { $0.isOpen = isOpen }
     case .setUpperMode(let project, let mode):
         updatePanel(&state, project) { $0.upper = mode }
-    case .setAreaCollapsed(let project, let area, let collapsed):
-        updatePanel(&state, project) { panel in
-            if collapsed {
-                panel.collapsed.insert(area)
-            } else {
-                panel.collapsed.remove(area)
-            }
-        }
     case .setPanelSplit(let project, let split):
         updatePanel(&state, project) { $0.split = split }
     case .setPanelWidth(let project, let width):

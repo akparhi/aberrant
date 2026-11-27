@@ -7,9 +7,15 @@ import Testing
     private let path = RepoPath(rawValue: "Sources/Workspace.swift")
 
     @Test func stateSavedWithTheTodosModeStillDecodes() throws {
-        let json = #"{"isOpen":true,"upper":"changes","lower":"todos","collapsed":["lower"],"split":0.5,"width":330}"#
+        let json = #"{"isOpen":true,"upper":"changes","lower":"todos","split":0.5,"width":330}"#
         let panel = try JSONDecoder().decode(PanelState.self, from: Data(json.utf8))
-        #expect(panel == PanelState(isOpen: true, upper: .changes, collapsed: [.lower], split: 0.5, width: 330))
+        #expect(panel == PanelState(isOpen: true, upper: .changes, split: 0.5, width: 330))
+    }
+
+    @Test func stateSavedWithCollapsedAreasStillDecodes() throws {
+        let json = #"{"isOpen":true,"upper":"changes","collapsed":["lower"],"split":0.5,"width":330}"#
+        let panel = try JSONDecoder().decode(PanelState.self, from: Data(json.utf8))
+        #expect(panel == PanelState(isOpen: true, upper: .changes, split: 0.5, width: 330))
     }
 
     @Test func selectingATerminalUsesItsOwnPRLinks() throws {
@@ -77,7 +83,7 @@ import Testing
     @Test func panelSettingsBelongToTheCommandProject() throws {
         let linked = try linkedTerminal()
         let otherProject = WorkspaceFixtures.docs.id
-        let otherPanel = PanelState(isOpen: true, upper: .changes, collapsed: [.upper])
+        let otherPanel = PanelState(isOpen: true, upper: .changes)
         let ref = WorkspaceFixtures.pullRequest
         var state = WorkspaceState(
             projects: WorkspaceFixtures.config.projects,
@@ -90,9 +96,6 @@ import Testing
 
         _ = reduce(&state, .setPanelOpen(project, true))
         _ = reduce(&state, .setUpperMode(project, .pullRequests))
-        _ = reduce(&state, .setAreaCollapsed(project, .upper, true))
-        _ = reduce(&state, .setAreaCollapsed(project, .lower, true))
-        _ = reduce(&state, .setAreaCollapsed(project, .upper, false))
         let split = WorkspaceCommand.setPanelSplit(project, 0.625)
         let splitEffects = reduce(&state, split)
         #expect(splitEffects == [.persist])
@@ -102,7 +105,7 @@ import Testing
         _ = reduce(&state, .selectPullRequest(project, ref))
 
         #expect(state.panels[project] == PanelState(
-            isOpen: true, upper: .pullRequests, collapsed: [.lower], split: 0.625, width: 360,
+            isOpen: true, upper: .pullRequests, split: 0.625, width: 360,
             selectedPullRequest: ref
         ))
         #expect(state.panels[otherProject] == otherPanel)

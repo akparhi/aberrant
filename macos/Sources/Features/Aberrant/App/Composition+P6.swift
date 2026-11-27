@@ -14,9 +14,7 @@ extension Composition {
         panelAreas.lower = { context in
             AnyView(VStack(spacing: 0) {
                 context.controls.panelHeaderRow()
-                PanelLoader(isCollapsed: context.isCollapsed) {
-                    NotesArea(notes: lower.notes(for: context.project))
-                }
+                NotesArea(notes: lower.notes(for: context.project))
             })
         }
     }
