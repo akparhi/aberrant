@@ -27,7 +27,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "AberrantCore"),
-        .target(name: "AberrantUI", dependencies: ["AberrantCore", "AberrantEditor", "AberrantMarkdown"], resources: [.process("Gallery/Resources"), .copy("Resources/Fonts"), .copy("Resources/backdrop.json")]),
+        .target(name: "AberrantUI", dependencies: ["AberrantCore", "AberrantEditor", "AberrantMarkdown"], resources: [.process("Gallery/Resources"), .copy("Resources/Fonts")]),
         .target(name: "AberrantEditor", dependencies: [
             "AberrantCore",
             .product(name: "SwiftTreeSitter", package: "swift-tree-sitter"),
