@@ -59,11 +59,11 @@ import Testing
         #expect(event == .ended(agentKey: agentKey, sessionID: "original"))
     }
 
-    @Test func ignoresPostToolUseCapturedByTheProbe() throws {
+    @Test func postToolUseMarksWork() throws {
         let data = Data(#"{"hook_event_name":"PostToolUse","session_id":"original","tool_name":"TodoWrite"}"#.utf8)
         let event = try HookEvents.decode(data, agentKey: agentKey)
 
-        #expect(event == nil)
+        #expect(event == .signal(agentKey: agentKey, sessionID: "original", .toolStarted))
     }
 
     @Test(arguments: [

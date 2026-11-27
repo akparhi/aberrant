@@ -18,6 +18,29 @@ import Testing
         #expect(reduce(finished, .turnFinished, visible: visible) == finished)
     }
 
+    @Test func activityAfterAQuestionResumesWork() {
+        let asked = reduce(Activity(status: .working), .needsInput, visible: true)
+        #expect(reduce(asked, .promptSubmitted, visible: true).status == .working)
+        #expect(reduce(asked, .toolStarted, visible: true).status == .working)
+    }
+
+    @Test func aTurnEndingWithSubagentsRunningStaysWorkingUntilTheLastStops() {
+        let signals: [StatusSignal] = [.promptSubmitted, .subagentStarted, .subagentStarted, .turnFinished, .toolStarted]
+        let running = signals.reduce(Activity()) { reduce($0, $1, visible: true) }
+        #expect(running.status == .working)
+
+        let oneLeft = reduce(running, .subagentStopped, visible: true)
+        #expect(oneLeft.status == .working)
+        #expect(reduce(oneLeft, .subagentStopped, visible: false) == Activity(unread: true))
+    }
+
+    @Test func subagentsThatFinishMidTurnLeaveTheTurnOpen() {
+        let signals: [StatusSignal] = [.promptSubmitted, .subagentStarted, .subagentStopped, .subagentStopped]
+        let done = signals.reduce(Activity()) { reduce($0, $1, visible: true) }
+        #expect(done == Activity(status: .working))
+        #expect(reduce(done, .turnFinished, visible: true) == Activity())
+    }
+
     @Test func viewingAcknowledgesABellWithoutChangingProgress() {
         let started = reduce(Activity(), .progress(true), visible: false)
         #expect(started == Activity(status: .working))
