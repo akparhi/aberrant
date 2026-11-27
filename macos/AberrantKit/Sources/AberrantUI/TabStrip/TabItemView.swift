@@ -150,7 +150,7 @@ public struct TabItemView: View {
     @ViewBuilder private var icon: some View {
         switch tab.content {
         case .terminal(let session):
-            SessionIcon(launcher: session.launcher).frame(width: session.launcher.glyphWidth)
+            SessionIcon(launcher: session.agentLauncher).frame(width: session.agentLauncher.glyphWidth)
         case .file:
             ChromeIcon(.file)
                 .font(.system(size: 12))

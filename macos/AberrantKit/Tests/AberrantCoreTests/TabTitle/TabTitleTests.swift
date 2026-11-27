@@ -51,4 +51,25 @@ import Testing
         _ = reduce(&state, .setTerminalTitle(tab.id, "⠂"))
         #expect(state.tabs[project]?.first?.displayTitle == "Claude · plan")
     }
+
+    @Test func aShellTabTypedIntoClaudeReadsAsClaudeUntilTheShellTakesTheTitleBack() {
+        let tab = terminal(nil)
+        var state = WorkspaceState(projects: [WorkspaceFixtures.aberrant], tabs: [project: [tab]],
+                                   theme: ThemePair(ghostty: "Noctis", claude: "Noctis"))
+        func session() -> TerminalSession? {
+            guard case .terminal(let session) = state.tabs[project]?.first?.content else { return nil }
+            return session
+        }
+
+        _ = reduce(&state, .setTerminalTitle(tab.id, "⠂ Plan the titles"))
+        #expect(state.tabs[project]?.first?.displayTitle == "Claude · Plan the titles")
+        #expect(session()?.agentLauncher == WorkspaceFixtures.claude.id)
+
+        _ = reduce(&state, .setTerminalTitle(tab.id, "✳"))
+        #expect(state.tabs[project]?.first?.displayTitle == "Claude · Plan the titles")
+
+        _ = reduce(&state, .setTerminalTitle(tab.id, "~/Projects/aberrant"))
+        #expect(state.tabs[project]?.first?.displayTitle == "zsh")
+        #expect(session()?.agentLauncher == nil)
+    }
 }

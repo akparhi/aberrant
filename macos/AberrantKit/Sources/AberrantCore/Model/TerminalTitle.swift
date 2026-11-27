@@ -15,6 +15,14 @@ public enum TerminalTitle {
         return scalar == "\t" || scalar == "\n" || scalar == "\r" ? " " : nil
     }
 
+    // yagni: Claude only; Codex sets no status glyph we can tell apart, so add its marker once one is known.
+    /// `claude` when the raw title leads with a Claude Code status glyph, else nil: a shell has taken the title back.
+    public static func agent(_ raw: String) -> LauncherID? {
+        guard let first = raw.unicodeScalars.first(where: { !$0.properties.isWhitespace }) else { return nil }
+        return (0x2800...0x28FF).contains(first.value) || (0x2731...0x273D).contains(first.value)
+            ? LauncherID(rawValue: "claude") : nil
+    }
+
     /// Claude Code's `✳` and braille spinner, and the asterisk and circle frames other agents use.
     private static func isStatusGlyph(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
@@ -32,7 +40,7 @@ extension Tab {
         case .terminal(let session):
             if let titleOverride { return titleOverride }
             // A shell's title is its cwd, which the project already shows; only agents' thread titles are worth a label.
-            guard let launcher = session.launcher else { return "zsh" }
+            guard let launcher = session.agentLauncher else { return "zsh" }
             guard let title = session.terminalTitle else { return launcher.rawValue }
             return "\(launcher.displayName) · \(title)"
         case .file(let path), .diff(let path, _):
