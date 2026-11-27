@@ -51,6 +51,10 @@ final class Composition: ObservableObject {
     let controller: ResonantWindowController
     let close: CloseController
     @Published private(set) var icons: [ProjectID: Image] = [:]
+    /// Pull request states for the tab strip; `wireP5` keeps them current.
+    @Published var pullRequestStates: [PullRequestRef: PullRequestState] = [:]
+    /// Each project's linked pull requests that have loaded, for the sidebar's chips; `wireP5` keeps them current.
+    @Published var projectPullRequests: [ProjectID: [PullRequest]] = [:]
 
     /// Control handlers the features add before the control host starts; the host serves them all.
     var handlers: [ControlMethod: MethodRegistry.Handler] = [:]
@@ -60,6 +64,8 @@ final class Composition: ObservableObject {
     let panelAreas = PanelAreas()
     /// The right panel's content. P3-15p fills it.
     var panel = AnyView(EmptyView())
+    /// The pull request block atop a project's Changes list; `wireP5` fills it.
+    var changesPullRequests: (ProjectID) -> AnyView = { _ in AnyView(EmptyView()) }
     /// Records notifications instead of posting them while the harness drives the app.
     var notificationRecorder: RecordedNotificationDelivery?
     /// The static files launchers point agents at; nil when they could not be written.
@@ -97,7 +103,7 @@ final class Composition: ObservableObject {
         wireP2()
         wireP3(documents: documents)
         wireP4()
-        wireP5()
+        wireP5(documents: documents)
         wireP6()
 
         installRootView()
@@ -387,7 +393,8 @@ private struct WorkspaceWindowView: View {
 
     var body: some View {
         WorkspaceRootView(
-            state: store.state, config: store.config, projectIcons: composition.icons,
+            state: store.state, config: store.config, pullRequestStates: composition.pullRequestStates,
+            projectIcons: composition.icons, projectPullRequests: composition.projectPullRequests,
             dispatch: { store.send($0) }, onCommand: composition.perform,
             projectCandidates: composition.projectCandidates, onAddProject: composition.addProject(at:),
             content: { content },

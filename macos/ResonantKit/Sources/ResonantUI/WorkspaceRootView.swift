@@ -6,6 +6,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
     private let config: ResonantConfig
     private let pullRequestStates: [PullRequestRef: PullRequestState]
     private let projectIcons: [ProjectID: Image]
+    private let projectPullRequests: [ProjectID: [PullRequest]]
     private let dispatch: (WorkspaceCommand) -> Void
     private let onCommand: (ResonantCommand) -> Void
     private let projectCandidates: () -> [Project]
@@ -24,6 +25,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         state: WorkspaceState, config: ResonantConfig,
         pullRequestStates: [PullRequestRef: PullRequestState] = [:],
         projectIcons: [ProjectID: Image] = [:],
+        projectPullRequests: [ProjectID: [PullRequest]] = [:],
         dispatch: @escaping (WorkspaceCommand) -> Void, onCommand: @escaping (ResonantCommand) -> Void,
         projectCandidates: @escaping () -> [Project] = { [] }, onAddProject: @escaping (URL) -> Void = { _ in },
         showsThemeHUD: Bool = false,
@@ -33,6 +35,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         self.config = config
         self.pullRequestStates = pullRequestStates
         self.projectIcons = projectIcons
+        self.projectPullRequests = projectPullRequests
         self.dispatch = dispatch
         self.onCommand = onCommand
         self.projectCandidates = projectCandidates
@@ -187,7 +190,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         } else {
             SidebarView(projects: state.projects, selectedProject: state.selectedProject, details: projectDetails,
                         onSelect: { dispatch(.selectProject($0)) }, onAddProject: toggleAddProject,
-                        addingProject: addingProject)
+                        addingProject: addingProject, onSelectPullRequest: showPullRequest)
                 .frame(width: SidebarView.width, alignment: .leading)
         }
     }
@@ -211,9 +214,26 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         Dictionary(state.projects.map { project in
             let tabs = state.tabs[project.id] ?? []
             return (project.id, ProjectRowView.Details(
-                tabCount: tabs.count, status: projectStatus(tabs), icon: projectIcons[project.id]
+                tabCount: tabs.count, status: projectStatus(tabs), icon: projectIcons[project.id],
+                pullRequests: projectPullRequests[project.id] ?? []
             ))
         }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Opens the panel's viewer on a sidebar chip's pull request, selecting first a tab that links it when the
+    /// active session does not.
+    private func showPullRequest(_ project: ProjectID, _ ref: PullRequestRef) {
+        dispatch(.selectProject(project))
+        let links = { (tab: ResonantCore.Tab) -> Bool in
+            guard case .terminal(let session) = tab.content else { return false }
+            return session.pullRequests.contains { $0.ref == ref }
+        }
+        let tabs = state.tabs[project] ?? []
+        let active = activeSession(state, project).flatMap { id in tabs.first { $0.id == id } }
+        if active.map(links) != true, let tab = tabs.first(where: links) { dispatch(.selectTab(tab.id)) }
+        dispatch(.setPanelOpen(project, true))
+        dispatch(.setUpperMode(project, .pullRequests))
+        dispatch(.selectPullRequest(project, ref))
     }
 
     private var tabStrip: some View {

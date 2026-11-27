@@ -32,6 +32,8 @@ final class DocumentHost: ContentSlot {
     private var store: WorkspaceStore?
     private var theme: ThemeObserver?
     private var mounted: Mounted?
+    /// Shows pull request tabs; until it is set they get the placeholder.
+    var pullRequests: (any ContentSlot)?
 
     nonisolated init(documents: any DocumentService = DocumentStore(), git: any GitService = GitClient()) {
         self.documents = documents
@@ -61,7 +63,9 @@ final class DocumentHost: ContentSlot {
                 self?.store?.send(.closeTab(tab, discardEdits: false))
             }
             (view, body) = (NSHostingView(rootView: DiffDocumentView(document: document, theme: theme)), .diff(document))
-        case .terminal, .pullRequest:
+        case .pullRequest:
+            return (pullRequests ?? placeholder).show(tab, in: container)
+        case .terminal:
             return placeholder.show(tab, in: container)
         }
         view.frame = container.bounds
@@ -73,6 +77,7 @@ final class DocumentHost: ContentSlot {
 
     func hide(_ tab: TabID) {
         placeholder.hide(tab)
+        pullRequests?.hide(tab)
         guard let mounted, mounted.tab == tab else { return }
         if let window = mounted.view.window, let responder = window.firstResponder as? NSView,
            responder.isDescendant(of: mounted.view) {

@@ -30,7 +30,8 @@ extension Composition {
         var config = Ghostty.SurfaceConfiguration()
         config.workingDirectory = store.state.projects.first { $0.id == tab.project }?.cwd.path
         guard runsLauncher, case .terminal(let session) = tab.content, let id = session.launcher,
-              let launcher = store.config.launchers.first(where: { $0.id == id }) else { return config }
+              var launcher = store.config.launchers.first(where: { $0.id == id }) else { return config }
+        if let prompt = session.initialPrompt { launcher.run += " " + Self.shellWord(prompt) }
         let command = if let launchFiles {
             LauncherTemplate.expand(launcher, launchFiles: launchFiles, resonantExecutable: Self.resonantExecutable)
         } else {
