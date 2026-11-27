@@ -99,7 +99,6 @@ final class Composition: ObservableObject {
         wireP4()
         wireP5()
         wireP6()
-        wireP6Adapters()
 
         installRootView()
         loadIcons()

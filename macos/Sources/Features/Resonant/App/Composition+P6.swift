@@ -8,7 +8,8 @@ import SwiftUI
 extension Composition {
     /// Wires published todos and notes: their control methods, and the lower area's Todos and Notes views.
     func wireP6() {
-        let lower = LowerArea(store: store, areas: panelAreas, notesRoot: ResonantPaths().data.deletingLastPathComponent())
+        let lower = LowerArea(store: store, areas: panelAreas, agents: AgentTodos(store: store, host: controller.host),
+                              notesRoot: ResonantPaths().data.deletingLastPathComponent())
         let tabProject: @Sendable (TabID) async -> ProjectID? = { [store] tab in await store.tab(tab)?.project }
 
         for (method, handler) in TodosMethods.handlers(store: lower.todos) {
@@ -56,7 +57,8 @@ extension Composition {
 private let lowerAreaLog = Logger(subsystem: "resonant", category: "lower-area")
 
 /// The lower area's data: each tab's published todo list and each project's scratchpad. It publishes the selected
-/// tab's todos to `PanelAreas.todos`, which the Todos segment and view read.
+/// tab's todos, chosen among the published list and the agents' files, to `PanelAreas.todos`, which the Todos segment
+/// and view read.
 @MainActor
 private final class LowerArea {
     /// The source of truth for published lists; `published` mirrors it on the main actor for the views.
@@ -64,18 +66,24 @@ private final class LowerArea {
     let notes: NotesStore
     private let store: WorkspaceStore
     private let areas: PanelAreas
+    private let agents: AgentTodos
     private var published: [TabID: TodoList] = [:]
     private var projectNotes: [ProjectID: ProjectNotes] = [:]
     private var registrations: [ProjectID: (cwd: URL, done: Task<Void, Never>)] = [:]
     private var subscription: AnyCancellable?
 
-    init(store: WorkspaceStore, areas: PanelAreas, notesRoot: URL) {
+    init(store: WorkspaceStore, areas: PanelAreas, agents: AgentTodos, notesRoot: URL) {
         self.store = store
         self.areas = areas
+        self.agents = agents
         notes = NotesStore(applicationSupportDirectory: notesRoot)
         subscription = store.$state.sink { [weak self] state in
             self?.registerProjects(state.projects)
             self?.publishTodos(state)
+        }
+        agents.onChange = { [weak self] in
+            guard let self else { return }
+            publishTodos(self.store.state)
         }
     }
 
@@ -119,8 +127,12 @@ private final class LowerArea {
     private func publishTodos(_ state: WorkspaceState) {
         var next: [ProjectID: TodoSourceState] = [:]
         for project in state.projects {
-            let list = activeSession(state, project.id).flatMap { published[$0] }
-            next[project.id] = TodoSourceSelector(published: list.map { .available($0) } ?? .unavailable).select()
+            let tab = activeSession(state, project.id)
+            let list = tab.flatMap { published[$0] }
+            let files = tab.flatMap(agents.states) ?? AgentTodos.States()
+            next[project.id] = TodoSourceSelector(
+                published: list.map { .available($0) } ?? .unavailable, claude: files.claude, codex: files.codex
+            ).select()
         }
         if next != areas.todos { areas.todos = next }
     }
