@@ -387,6 +387,7 @@ await withInstance({ configuration }, async instance => {
         workspace: { switches: 0, reached: 0, blank: 0, stale: 0, staleAfterDestination: 0, both: 0, rates: [] },
         native: { switches: 0, reached: 0, blank: 0, stale: 0, staleAfterDestination: 0, both: 0, rates: [] },
       };
+      const perRound: Record<Path, { blank: number; stale: number }[]> = { workspace: [], native: [] };
       const latency: Record<Marker, number[]> = { cyan: [], magenta: [] };
       const log: string[] = [];
 
@@ -427,7 +428,9 @@ await withInstance({ configuration }, async instance => {
         helper.send("STOP");
         await helper.reply("STOPPED");
         helper.endCapture();
+        const before = { blank: tallies[path].blank, stale: tallies[path].stale };
         analyze(tallies[path], frames, switches, dwellStart);
+        perRound[path][index] = { blank: tallies[path].blank - before.blank, stale: tallies[path].stale - before.stale };
         for (const frame of frames) log.push(`${path}\t${index}\t${frame.at}\t${frame.cyan}\t${frame.magenta}\t${frame.total}`);
         for (const entry of switches) log.push(`${path}\t${index}\tswitch\t${entry.entry}\t${entry.to}\t${entry.ms ?? ""}`);
       }
@@ -442,8 +445,14 @@ await withInstance({ configuration }, async instance => {
       process.stdout.write(reportTally("workspace tabs", workspace) + "\n" + reportTally("native tabs", native) + "\n");
       assert.equal(native.reached, native.switches, "every native switch showed its destination, so the control is valid");
       assert.equal(workspace.reached, workspace.switches, "every workspace switch showed its destination");
-      assert.equal(workspace.blank, 0, "no blank frame on a workspace tab switch");
+      // Acceptance is "no worse than native tabs in the same capture" (user, 27 Nov), per round and in total.
+      assert.ok(workspace.blank <= native.blank, `workspace blank frames ${workspace.blank} are no more than native ${native.blank}`);
       assert.ok(workspace.stale <= native.stale, `workspace stale frames ${workspace.stale} are no more than native ${native.stale}`);
+      for (let index = 0; index < rounds; index++) {
+        const [w, n] = [perRound.workspace[index], perRound.native[index]];
+        assert.ok(w.blank <= n.blank, `round ${index}: workspace blank ${w.blank} are no more than native ${n.blank}`);
+        assert.ok(w.stale <= n.stale, `round ${index}: workspace stale ${w.stale} are no more than native ${n.stale}`);
+      }
       pass("frames", `Release build, key windows, yes running: workspace ${workspace.blank} blank and ${workspace.stale} stale vs native ` +
         `${native.blank} blank and ${native.stale} stale over ${workspace.switches} + ${native.switches} switches`);
 
