@@ -8,6 +8,8 @@ public struct TerminalSession: Equatable, Sendable {
     public var initialPrompt: String?
     /// The cleaned OSC 0/2 title. Not persisted: the agent or shell sets it again after a restore.
     public var terminalTitle: String?
+    /// The agent the raw terminal title marks as running, for a tab typed into rather than launched. Not persisted.
+    public var titleAgent: LauncherID?
 
     public init(
         launcher: LauncherID? = nil,
@@ -26,4 +28,7 @@ public struct TerminalSession: Equatable, Sendable {
         self.initialPrompt = initialPrompt
         self.terminalTitle = terminalTitle
     }
+
+    /// The launcher the tab was opened with, else the agent its title shows running.
+    public var agentLauncher: LauncherID? { launcher ?? titleAgent }
 }

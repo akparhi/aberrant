@@ -14,9 +14,13 @@ func reduceAgents(_ state: inout WorkspaceState, _ command: WorkspaceCommand) ->
             session.apply(signal, from: key, visible: visible)
         }
     case .setTerminalTitle(let tab, let title):
+        let agent = TerminalTitle.agent(title)
         // A title with nothing readable keeps the last one, as cmux does.
         guard let title = TerminalTitle.clean(title) else { break }
-        updateTerminal(&state, tab) { session, _ in session.terminalTitle = title }
+        updateTerminal(&state, tab) { session, _ in
+            session.terminalTitle = title
+            session.titleAgent = agent
+        }
     default:
         break
     }
