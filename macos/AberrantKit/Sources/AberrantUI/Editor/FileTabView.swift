@@ -13,20 +13,20 @@ public struct FileTabView<Editor: View>: View {
     @Environment(\.chromeTheme) private var chrome
     private let document: DocumentSnapshot
     private let status: Status
-    private let onOpenExternally: ((URL) -> Void)?
+    private let openInEditor: AnyView?
     private let editor: Editor
 
     public init(document: DocumentSnapshot, @ViewBuilder editor: () -> Editor) {
-        self.init(document: document, status: .clean, onOpenExternally: nil, editor: editor)
+        self.init(document: document, status: .clean, openInEditor: nil, editor: editor)
     }
 
     public init(
-        document: DocumentSnapshot, status: Status, onOpenExternally: ((URL) -> Void)?,
+        document: DocumentSnapshot, status: Status, openInEditor: AnyView?,
         @ViewBuilder editor: () -> Editor
     ) {
         self.document = document
         self.status = status
-        self.onOpenExternally = onOpenExternally
+        self.openInEditor = openInEditor
         self.editor = editor()
     }
 
@@ -52,22 +52,7 @@ public struct FileTabView<Editor: View>: View {
                                 .textStyle(.caption)
                                 .foregroundStyle(chrome.mutedForeground.swiftUIColor)
                         }
-                        if let onOpenExternally {
-                            Button {
-                                onOpenExternally(document.url)
-                            } label: {
-                                Image(systemName: "arrow.up.forward.app.fill")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 13, height: 13)
-                                    .foregroundStyle(chrome.mutedForeground.swiftUIColor)
-                                    .frame(width: 26, height: 26)
-                                    .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 6))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Open in External Editor")
-                            .help("Open in External Editor")
-                        }
+                        openInEditor
                     }
                     .padding(.top, 8)
                     .padding(.trailing, 12)

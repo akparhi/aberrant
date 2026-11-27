@@ -24,6 +24,7 @@ public struct FileTreeView: View {
     private let source: Source
     private let status: GitStatus
     private let modeControls: AnyView?
+    private let editorButton: AnyView?
     private let selected: RepoPath?
     private let onOpen: (RepoPath, Bool) -> Void
     @Environment(\.chromeTheme) private var chrome
@@ -35,14 +36,14 @@ public struct FileTreeView: View {
 
     /// `status` badges the rows, with paths relative to the project; it can change without the tree relisting.
     public init(
-        model: FileTreeModel, project: ProjectID, status: GitStatus, modeControls: AnyView? = nil,
+        model: FileTreeModel, project: ProjectID, status: GitStatus, modeControls: AnyView? = nil, editorButton: AnyView? = nil,
         selected: RepoPath? = nil, send: @escaping (WorkspaceCommand) -> Void
     ) {
         self.init(source: Source(
             children: { try await model.children(of: $0).map(Entry.init) },
             search: { try await model.search($0).map(Entry.init) },
             stale: { await model.staleListings() }
-        ), status: status, modeControls: modeControls, selected: selected) { path, pin in
+        ), status: status, modeControls: modeControls, editorButton: editorButton, selected: selected) { path, pin in
             send(.open(project, .file(path), pin: pin, origin: nil))
         }
     }
@@ -63,11 +64,12 @@ public struct FileTreeView: View {
 
     init(
         source: Source, status: GitStatus = GitStatus(staged: [], unstaged: []), modeControls: AnyView? = nil,
-        selected: RepoPath? = nil, initial: InitialListing? = nil, onOpen: @escaping (RepoPath, Bool) -> Void
+        editorButton: AnyView? = nil, selected: RepoPath? = nil, initial: InitialListing? = nil, onOpen: @escaping (RepoPath, Bool) -> Void
     ) {
         self.source = source
         self.status = status
         self.modeControls = modeControls
+        self.editorButton = editorButton
         self.selected = selected
         self.onOpen = onOpen
         let query = initial?.query ?? ""
@@ -176,6 +178,7 @@ public struct FileTreeView: View {
                 RoundedRectangle(cornerRadius: 5).strokeBorder(chrome.border.swiftUIColor)
                     .allowsHitTesting(false)
             }
+            editorButton
             Button {
                 expanded.removeAll()
                 children.removeAll()

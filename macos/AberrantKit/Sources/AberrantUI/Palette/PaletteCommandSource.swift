@@ -34,6 +34,8 @@ public struct PaletteCommand: Identifiable {
         case .showChanges: "Show Changes"
         case .cycleTheme: "Cycle Theme"
         case .commandPalette: "Toggle Command Palette"
+        case .openInEditor: "Open in Editor"
+        case .openProjectInEditor: "Open Project in Editor"
         }
     }
 

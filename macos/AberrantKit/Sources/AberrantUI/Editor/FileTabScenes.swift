@@ -5,7 +5,7 @@ import SwiftUI
 extension GalleryScene {
     static let fileTabScenes: [GalleryScene] = [
         GalleryScene("file-tab", size: CGSize(width: 860, height: 600)) { theme in
-            FileTabView(document: FileTabFixture.projectRow, status: .clean, onOpenExternally: { _ in }, editor: {
+            FileTabView(document: FileTabFixture.projectRow, status: .clean, openInEditor: nil, editor: {
                 EditorView(text: .constant(FileTabFixture.projectRow.text), theme: deriveSyntax(from: theme.terminal),
                            viewState: .constant(FileTabFixture.cursorOnLine9), fileExtension: "swift")
             })
@@ -94,7 +94,7 @@ private struct FileTabGallery: View {
             Text(title)
                 .textStyle(.countBadge)
                 .foregroundStyle(theme.chrome.mutedForeground.swiftUIColor)
-            FileTabView(document: document, status: status, onOpenExternally: { _ in }, editor: {
+            FileTabView(document: document, status: status, openInEditor: nil, editor: {
                 FileTabFixtureEditor(text: .constant(text), theme: theme.syntax, viewState: .constant(.init()))
             })
         }

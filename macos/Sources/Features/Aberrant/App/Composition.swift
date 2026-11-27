@@ -75,6 +75,7 @@ final class Composition: ObservableObject {
     let configDirectory: URL
     private let iconStore = ProjectIconStore()
     private let themeSwitcher: ThemeSwitcher
+    private let documents: DocumentHost
     private let restore = WorkspaceRestore(paths: AberrantPaths())
     private var passiveSignals: PassiveSignals?
 
@@ -85,6 +86,7 @@ final class Composition: ObservableObject {
         self.theme = theme
         self.tokens = tokens
         self.configDirectory = configDirectory
+        self.documents = documents
         themeSwitcher = ThemeSwitcher(ghostty: ghostty)
         let config = Self.loadConfig(configDirectory)
         let activeTheme = themeSwitcher.active(among: config.themes) ?? config.themes.first
@@ -161,6 +163,16 @@ final class Composition: ObservableObject {
             send(.cycleTheme)
         case .commandPalette:
             controller.toggleCommandPalette(nil)
+        case .openInEditor:
+            if let file = documents.activeFile {
+                EditorLauncher.openInPreferred(file.url, line: file.line)
+            } else if let root = project.flatMap({ id in state.projects.first { $0.id == id }?.cwd }) {
+                EditorLauncher.openInPreferred(root, line: nil)
+            }
+        case .openProjectInEditor:
+            if let root = project.flatMap({ id in state.projects.first { $0.id == id }?.cwd }) {
+                EditorLauncher.openInPreferred(root, line: nil)
+            }
         }
     }
 
