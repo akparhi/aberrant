@@ -11,6 +11,7 @@ public struct EmptyProjectView: View {
         let launcher: LauncherID?
         let label: String
         let detail: String
+        let key: String?
 
         var id: String { command.id }
         var command: AberrantCommand { launcher.map(AberrantCommand.launch) ?? .newTerminal }
@@ -23,13 +24,21 @@ public struct EmptyProjectView: View {
     /// Starts on the first option, as the mock shows; hovering moves it like a menu.
     @State private var highlighted = 0
 
-    public init(project: Project, launchers: [Launcher], shell: String, onCommand: @escaping (AberrantCommand) -> Void) {
+    // yagni: mirrors AberrantMenu.defaultShortcuts; pass the menu's resolved chords if users remap these.
+    /// Glyphs of the quick-add chords AberrantMenu binds by default.
+    public static let defaultKeys: [AberrantCommand: String] = [
+        .launch(LauncherID(rawValue: "claude")): "⌥⌘C",
+        .launch(LauncherID(rawValue: "codex")): "⌥⌘X",
+        .newTerminal: "⌥⌘T",
+    ]
+
+    public init(project: Project, launchers: [Launcher], shell: String, keys: [AberrantCommand: String] = defaultKeys, onCommand: @escaping (AberrantCommand) -> Void) {
         let shellName = (shell as NSString).lastPathComponent
         self.project = project
         self.options = launchers.map { launcher in
             let program = launcher.run.split(separator: " ").first.map(String.init) ?? launcher.run
-            return Option(launcher: launcher.id, label: launcher.name, detail: program)
-        } + [Option(launcher: nil, label: "Shell", detail: shellName)]
+            return Option(launcher: launcher.id, label: launcher.name, detail: program, key: keys[.launch(launcher.id)])
+        } + [Option(launcher: nil, label: "Shell", detail: shellName, key: keys[.newTerminal])]
         self.onCommand = onCommand
     }
 
@@ -92,6 +101,7 @@ public struct EmptyProjectView: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
+                if let key = option.key { chip(key) }
             }
             .padding(.horizontal, 12)
             .frame(height: 52)
@@ -101,5 +111,15 @@ public struct EmptyProjectView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(option.label)
         .accessibilityHint(option.detail)
+    }
+
+    private func chip(_ label: String) -> some View {
+        Text(label)
+            .textStyle(.captionAction)
+            .foregroundStyle(chrome.mutedForeground.swiftUIColor)
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(chrome.border.swiftUIColor, lineWidth: 1))
     }
 }

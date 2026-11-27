@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dir, "../..");
 const shortcutFiles = new Set([
   "AberrantMenu.swift", "ShortcutTooltip.swift", "PaletteCommandSource.swift", "AberrantPaletteView.swift",
-  "PaletteTests.swift",
+  "PaletteTests.swift", "EmptyProjectView.swift", "EmptyProjectTests.swift",
 ]);
 const swiftTokens = /(?<comment>\/\/[^\n]*|\/\*)|(?<literal>(?<hashes>#+)(?<quote>"""|")[\s\S]*?\k<quote>\k<hashes>|"""[\s\S]*?"""|"(?:\\[\s\S]|[^"\\\n])*")|[A-Za-z_][\w]*|[(){}\[\]]|\S/g;
 const modifierGlyph = /[⌘⇧⌥⌃]|\\#*u\{(?:2318|21e7|2325|2303)\}/i;

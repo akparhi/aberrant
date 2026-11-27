@@ -19,6 +19,7 @@ struct EmptyProjectTests {
         #expect(view.options.map(\.detail) == [
             "switchboard", "codex", "zsh",
         ])
+        #expect(view.options.map(\.key) == ["⌥⌘C", "⌥⌘X", "⌥⌘T"])
     }
 
     /// Row centres come from mock y2L7bH: three 52 pt rows, 4 pt apart, in a box centred in the 1180x862 area.

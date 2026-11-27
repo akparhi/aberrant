@@ -10,8 +10,9 @@ import AberrantCore
 final class AberrantMenu: NSObject {
     static let defaultShortcuts: [String: String] = {
         var shortcuts = [
-            "launch.claude": "shift+super+c",
-            "launch.codex": "shift+super+x",
+            "newTerminal": "alt+super+t",
+            "launch.claude": "alt+super+c",
+            "launch.codex": "alt+super+x",
             "showFiles": "shift+super+e",
             "showChanges": "shift+super+d",
             "cycleTheme": "alt+super+k",
