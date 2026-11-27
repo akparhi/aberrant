@@ -1,6 +1,5 @@
 import Foundation
 
-
 public enum Effect: Equatable, Sendable {
     case materialize(TabID)
     case discard(TabID)
