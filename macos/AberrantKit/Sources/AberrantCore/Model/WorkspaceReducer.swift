@@ -6,7 +6,7 @@ public func reduce(_ state: inout WorkspaceState, _ command: WorkspaceCommand) -
         reduceTabs(&state, command)
     case .open, .pinTab, .setUnsavedEdits:
         reduceDocuments(&state, command)
-    case .signal, .agentEvent:
+    case .signal, .agentEvent, .setTerminalTitle:
         reduceAgents(&state, command)
     case .linkPullRequest, .unlinkPullRequest, .syncBranchLinks:
         reducePullRequests(&state, command)

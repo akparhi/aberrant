@@ -6,6 +6,8 @@ public struct TerminalSession: Equatable, Sendable {
     public var dismissedPullRequests: Set<PullRequestRef>
     /// Passed to the launcher's agent as its first prompt when the tab launches. Not persisted.
     public var initialPrompt: String?
+    /// The cleaned OSC 0/2 title. Not persisted: the agent or shell sets it again after a restore.
+    public var terminalTitle: String?
 
     public init(
         launcher: LauncherID? = nil,
@@ -13,7 +15,8 @@ public struct TerminalSession: Equatable, Sendable {
         agents: [AgentInstance] = [],
         pullRequests: [PullRequestLink] = [],
         dismissedPullRequests: Set<PullRequestRef> = [],
-        initialPrompt: String? = nil
+        initialPrompt: String? = nil,
+        terminalTitle: String? = nil
     ) {
         self.launcher = launcher
         self.passive = passive
@@ -21,5 +24,6 @@ public struct TerminalSession: Equatable, Sendable {
         self.pullRequests = pullRequests
         self.dismissedPullRequests = dismissedPullRequests
         self.initialPrompt = initialPrompt
+        self.terminalTitle = terminalTitle
     }
 }

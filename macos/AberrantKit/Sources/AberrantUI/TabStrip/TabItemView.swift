@@ -61,7 +61,7 @@ public struct TabItemView: View {
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityValue(accessibilityState)
         .accessibilityAction(named: "Close") { onClose() }
-        .help(TabStripTooltip.text(tab.tabStripTitle, command: decoration.position.map(AberrantCommand.selectTab),
+        .help(TabStripTooltip.text(tab.displayTitle, command: decoration.position.map(AberrantCommand.selectTab),
                                    menuItems: menuItems))
         .overlay(alignment: .trailing) { closeButton }
         .buttonStyle(.plain)
@@ -86,7 +86,7 @@ public struct TabItemView: View {
     /// The label sized to the wider, selected weight so selecting a tab does not widen it.
     private var title: some View {
         let label = { (style: TextStyle) in
-            Text(tab.tabStripTitle).textStyle(style).italic(tab.isPreview).lineLimit(1)
+            Text(tab.displayTitle).textStyle(style).italic(tab.isPreview).lineLimit(1)
         }
         return label(.tabActive).hidden()
             .overlay(alignment: .leading) { label(isSelected ? .tabActive : .tab) }
@@ -110,7 +110,7 @@ public struct TabItemView: View {
         .frame(width: Self.closeWidth, alignment: .leading)
         .opacity(showsClose ? 1 : 0)
         .focused($closeIsFocused)
-        .accessibilityLabel("Close \(tab.tabStripTitle)")
+        .accessibilityLabel("Close \(tab.displayTitle)")
         .help(TabStripTooltip.text("Close tab", command: isSelected ? .closeTab : nil, menuItems: menuItems))
     }
 
@@ -168,18 +168,5 @@ extension LauncherID? {
     /// The mock draws Claude's mark 16 pt wide and every other session glyph 14 pt (fbqYM, z7betm).
     var glyphWidth: CGFloat {
         self?.rawValue == "claude" ? 16 : 14
-    }
-}
-
-extension AberrantCore.Tab {
-    var tabStripTitle: String {
-        switch content {
-        case .terminal(let session):
-            titleOverride ?? session.launcher?.rawValue ?? "zsh"
-        case .file(let path), .diff(let path, _):
-            titleOverride ?? String(path.rawValue.split(separator: "/").last ?? "")
-        case .pullRequest(let ref):
-            titleOverride.map { "#\(ref.number) · \($0)" } ?? "#\(ref.number)"
-        }
     }
 }

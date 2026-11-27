@@ -111,7 +111,7 @@ public struct TabStripView: View {
     private var allTabsMenu: some View {
         Menu {
             ForEach(tabs, id: \.id) { tab in
-                Button(tab.tabStripTitle) { onSelect(tab.id) }
+                Button(tab.displayTitle) { onSelect(tab.id) }
             }
         } label: {
             Image(systemName: "ellipsis.circle.fill")

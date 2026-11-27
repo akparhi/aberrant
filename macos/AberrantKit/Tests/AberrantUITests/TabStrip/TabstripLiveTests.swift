@@ -33,7 +33,7 @@ struct TabstripLiveTests {
         let command = String(UnicodeScalar(0x2318)!)
         let tabs = GalleryScene.tabStripLiveTabs
         let help = tabs.enumerated().map { index, tab in
-            TabStripTooltip.text(tab.tabStripTitle, command: .selectTab(index + 1), menuItems: items)
+            TabStripTooltip.text(tab.displayTitle, command: .selectTab(index + 1), menuItems: items)
         } + [
             TabStripTooltip.text("Close tab", command: .closeTab, menuItems: items),
             TabStripTooltip.text("New tab", command: .newTerminal, menuItems: items),

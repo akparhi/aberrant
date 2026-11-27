@@ -47,7 +47,7 @@ struct DebugTests {
                           "split": 0.6, "width": 350, "selectedPullRequest": null},
                 "tabs": [{
                   "id": "00000000-0000-4000-8000-000000000001", "kind": "terminal", "launcher": null,
-                  "titleOverride": null, "origin": null, "isPreview": false, "hasUnsavedEdits": false,
+                  "title": "zsh", "terminalTitle": null, "titleOverride": null, "origin": null, "isPreview": false, "hasUnsavedEdits": false,
                   "passive": {"status": "idle", "unread": false},
                   "agents": [{"agent": "claude", "activity": {"status": "needsInput", "unread": true}}],
                   "pullRequests": []

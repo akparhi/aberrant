@@ -13,6 +13,8 @@ public enum WorkspaceCommand: Sendable {
     case moveTab(TabID, toIndex: Int)
     case renameTab(TabID, String?)
     case signal(TabID, AgentKey?, StatusSignal)
+    /// A surface in the tab set its title; the raw OSC 0/2 text, cleaned by the reducer.
+    case setTerminalTitle(TabID, String)
     case agentEvent(TabID, AgentEvent)
     case linkPullRequest(TabID, PullRequestLink)
     case unlinkPullRequest(TabID, PullRequestRef, byUser: Bool)

@@ -2,13 +2,14 @@ import Combine
 import Foundation
 import AberrantCore
 
-/// Turns each terminal tab's OSC 9;4 progress and bell into passive status signals. The reducer applies
-/// them only while the tab has no agent instance.
+/// Turns each terminal tab's OSC 9;4 progress and bell into passive status signals, which the reducer applies
+/// only while the tab has no agent instance, and its OSC 0/2 title into the tab's terminal title.
 @MainActor
 final class PassiveSignals {
     private struct Watch {
         let tab: TabID
         let progress: AnyCancellable
+        let title: AnyCancellable
     }
 
     private let host: SessionHost
@@ -55,9 +56,17 @@ final class PassiveSignals {
             let progress = surface.$progressReport.map { $0 != nil }.removeDuplicates().sink { [weak self] active in
                 MainActor.assumeIsolated { self?.setProgress(active, of: id, in: tab) }
             }
-            watches[id] = Watch(tab: tab, progress: progress)
+            // yagni: the last split to set a title names the tab; follow the focused split if that misleads.
+            let title = surface.$title.filter { $0 != Self.ghosttyPlaceholder }.compactMap(TerminalTitle.clean)
+                .removeDuplicates().sink { [weak self] title in
+                    MainActor.assumeIsolated { self?.send(.setTerminalTitle(tab, title)) }
+                }
+            watches[id] = Watch(tab: tab, progress: progress, title: title)
         }
     }
+
+    /// What `SurfaceView` shows when the terminal sets no title within 500 ms.
+    private static let ghosttyPlaceholder = "👻"
 
     private func setProgress(_ active: Bool, of surface: ObjectIdentifier, in tab: TabID) {
         var surfaces = progressing[tab] ?? []
