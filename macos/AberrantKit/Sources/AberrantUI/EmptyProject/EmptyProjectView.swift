@@ -84,7 +84,7 @@ public struct EmptyProjectView: View {
             onCommand(option.command)
         } label: {
             HStack(spacing: 12) {
-                SessionIcon(launcher: option.launcher)
+                SessionIcon(launcher: option.launcher, squareSize: 16)
                     .frame(width: 30, height: 30)
                     .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 7))
                 VStack(alignment: .leading, spacing: 2) {
