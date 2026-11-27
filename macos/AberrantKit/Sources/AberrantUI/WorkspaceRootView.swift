@@ -236,15 +236,44 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
         dispatch(.selectPullRequest(project, ref))
     }
 
+    /// One strip per project stays alive behind the selected one: rebuilding a project's tabs on every switch cost
+    /// most of a frame. Only the selected strip sizes the row, takes clicks, or reaches accessibility.
     private var tabStrip: some View {
+        let selectedIndex = state.projects.firstIndex { $0.id == state.selectedProject }
+        return SelectedChildLayout(selectedIndex: selectedIndex) {
+            ForEach(Array(state.projects.enumerated()), id: \.element.id) { index, project in
+                let isSelected = index == selectedIndex
+                tabStrip(for: project.id)
+                    .opacity(isSelected ? 1 : 0)
+                    .allowsHitTesting(isSelected)
+                    .accessibilityHidden(!isSelected)
+            }
+        }
+    }
+
+    private func tabStrip(for project: ProjectID) -> some View {
         TabStripView(
-            tabs: state.selectedProject.flatMap { state.tabs[$0] } ?? [],
-            selectedTab: state.selectedProject.flatMap { state.selectedTab[$0] },
+            tabs: state.tabs[project] ?? [],
+            selectedTab: state.selectedTab[project],
             projectColors: Dictionary(state.projects.map { ($0.id, $0.color) }, uniquingKeysWith: { first, _ in first }),
             pullRequestStates: pullRequestStates,
             onSelect: { dispatch(.selectTab($0)) },
             onClose: { dispatch(.closeTab($0, discardEdits: false)) },
             onNewTab: { onCommand(.newTerminal) }
         )
+    }
+}
+
+/// Sizes to the selected subview alone and stacks the rest on it at the same size; with none selected, takes no space.
+private struct SelectedChildLayout: Layout {
+    let selectedIndex: Int?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let selectedIndex, subviews.indices.contains(selectedIndex) else { return .zero }
+        return subviews[selectedIndex].sizeThatFits(proposal)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
