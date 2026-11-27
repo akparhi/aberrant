@@ -3,6 +3,7 @@ import AberrantCore
 import Foundation
 import Testing
 
+@MainActor
 struct PixelBackdropTests {
     private func decode<T: Decodable>(_: T.Type, _ json: String) throws -> T {
         try JSONDecoder().decode(T.self, from: Data(json.utf8))
@@ -28,14 +29,15 @@ struct PixelBackdropTests {
     }
 
     @Test func cometHeadStepsOneColumnAtATimeAndItsTailDrainsAlongThePath() throws {
-        let rules = try #require(PixelBackdrop.Art.bundled.comets)
+        let rules = try #require(PixelBackdrop.art?.comets)
         let sky = PixelBackdrop.CometSky(rules: rules, random: SplitMix(seed: 7))
         let comet = try #require(stride(from: 0.0, to: 60, by: 0.05).lazy.compactMap { sky.comets(at: $0).first }.first)
         let path = comet.path
         let column = path[1].x - path[0].x
         #expect(abs(column) == 1)
         #expect(zip(path, path.dropFirst()).allSatisfy { $1.x - $0.x == column && (0...1).contains($1.y - $0.y) })
-        #expect(path.last!.y <= rules.maxRow)
+        let last = try #require(path.last)
+        #expect(last.y <= rules.maxRow)
         let moon = (x: Double(rules.avoid.col), y: Double(rules.avoid.row))
         #expect(path.allSatisfy { hypot(Double($0.x) - moon.x, Double($0.y) - moon.y) > rules.avoid.radius })
 
@@ -44,7 +46,7 @@ struct PixelBackdropTests {
         #expect(midFlight.map(\.ink) == [.head] + (1...comet.tailLength).map { .tail(($0 - 1) * 3 / comet.tailLength) })
         #expect(midFlight.map(\.point) == (0...comet.tailLength).map { path[step - $0] })
 
-        #expect(comet.pixels(at: comet.end - comet.stepSeconds / 2).map(\.point) == [path.last!])
+        #expect(comet.pixels(at: comet.end - comet.stepSeconds / 2).map(\.point) == [last])
         #expect(comet.pixels(at: comet.end).isEmpty)
     }
 }

@@ -7,18 +7,27 @@ import SwiftUI
 struct PixelBackdrop: View {
     static let height: CGFloat = 72
 
-    private static let art = Art.bundled
+    /// `nil` when the scene fails to decode, which leaves the sky empty rather than trapping.
+    static let art = try? JSONDecoder().decode(Art.self, from: Data(sceneJSON.utf8))
 
     @Environment(\.chromeTheme) private var chrome
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.controlActiveState) private var controlActiveState
-    @State private var sky = Self.art.comets.map { CometSky(rules: $0) }
+    @State private var sky = Self.art?.comets.map { CometSky(rules: $0) }
 
     var body: some View {
-        let art = Self.art
+        Group {
+            if let art = Self.art { scene(art) }
+        }
+        .frame(width: SidebarView.width, height: Self.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func scene(_ art: Art) -> some View {
         let palette = art.palette.map { $0.color(in: chrome).swiftUIColor }
         let animating = !reduceMotion && controlActiveState == .key
-        TimelineView(SkySchedule(stars: art.stars, comets: animating ? sky : nil, paused: !animating)) { timeline in
+        return TimelineView(SkySchedule(stars: art.stars, comets: animating ? sky : nil, paused: !animating)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let comets = animating ? sky?.comets(at: time) ?? [] : []
             Canvas { context, _ in
@@ -46,9 +55,6 @@ struct PixelBackdrop: View {
                 }
             }
         }
-        .frame(width: SidebarView.width, height: Self.height)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -69,12 +75,6 @@ extension PixelBackdrop {
         let starBright: Int
         let comets: CometRules?
         let cometInks: CometInks?
-
-        static let bundled: Art = {
-            guard let url = Bundle.module.url(forResource: "backdrop", withExtension: "json"),
-                  let data = try? Data(contentsOf: url) else { fatalError("backdrop.json is missing from the bundle") }
-            do { return try JSONDecoder().decode(Art.self, from: data) } catch { fatalError("backdrop.json: \(error)") }
-        }()
 
         private enum CodingKeys: String, CodingKey { case palette, stars, rows, comets }
 
