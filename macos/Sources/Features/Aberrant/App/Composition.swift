@@ -241,6 +241,14 @@ final class Composition: ObservableObject {
             // `hide` and `discard` reach the host alone, so the store may already think this tab is shown.
             if !store.send(.selectTab(tab)).contains(.show(tab)) { controller.host.show(tab) }
             return controller.debugState(showMs: (CACurrentMediaTime() - start) * 1000)
+        case ("select-project", _):
+            // Times the switch through the window's layout and display, which SwiftUI would otherwise defer to the
+            // end of the run loop turn, so the number is the main-thread work before the next frame.
+            let start = CACurrentMediaTime()
+            store.send(.selectProject(ProjectID(rawValue: target)))
+            controller.window?.layoutIfNeeded()
+            controller.window?.displayIfNeeded()
+            return .object(["selectMs": .number((CACurrentMediaTime() - start) * 1000)])
         case ("stock-window", _):
             _ = TerminalController.newWindow(ghostty)
             return .null

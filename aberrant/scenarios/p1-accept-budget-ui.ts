@@ -1,8 +1,9 @@
 // ui: focus
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { existsSync, statSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { cpus } from "node:os";
 import { join } from "node:path";
 import { dlopen, ptr } from "bun:ffi";
 import { repoRoot, toolEnv } from "../scripts/env";
@@ -11,17 +12,23 @@ import { withInstance, type HarnessInstance } from "../scripts/harness";
 
 // P1 budgets that need no output load: idle tab and project switches, chrome overhead at 10 surfaces and launch to
 // the first shell, each against a stock instance of the same Release build (ABERRANT_DISABLE=1). PLAN §4.3 rules.
+// Both sides draw their terminals at the same pane size, stock's 10-tab pane, so the overhead is chrome, not pixels.
 
 const surfaces = 10;
-const runs = 3;
+const runs = 5;
 const switches = 40;
+const settleMs = 8_000;
+const overheadBudget = 20 * 2 ** 20;
+const evidence = join(repoRoot, ".tmp/verify/p1-accept-budget-ui");
 const mib = (bytes: number) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
 const percentile = (values: number[], p: number) => [...values].sort((x, y) => x - y)[Math.ceil(values.length * p) - 1];
 const median = (values: number[]) => percentile(values, 0.5);
+const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
 // The budgets hold for the binary that ships, so this runs only against the Release app.
 // gate: release
 const configuration = "Release";
 assert.ok(existsSync(builtApp(repoRoot, configuration)), "build the Release app first: bun aberrant/scripts/dev.ts build --release");
+await mkdir(evidence, { recursive: true });
 // Each budget reports before any fails, so one run measures all of them.
 const misses: string[] = [];
 function check(ok: boolean, name: string, detail: string) {
@@ -29,6 +36,9 @@ function check(ok: boolean, name: string, detail: string) {
   if (!ok) misses.push(name);
 }
 const op = () => ({ client: "p1-accept-budget", key: randomUUID() });
+const loadAverage = () => Bun.spawnSync(["/usr/sbin/sysctl", "-n", "vm.loadavg"]).stdout.toString().replace(/[{}]/g, "").trim();
+const nowMicros = () => (performance.timeOrigin + performance.now()) * 1000;
+process.stdout.write(`load at start ${loadAverage()} on ${cpus().length} cores\n`);
 
 const libproc = dlopen("/usr/lib/libproc.dylib", {
   proc_pidinfo: { args: ["i32", "i32", "u64", "ptr", "i32"], returns: "i32" },
@@ -70,6 +80,18 @@ function footprint(pid: number) {
   return { bytes: Number(line[1]) * 2 ** 20, spread: Number(line[2]) * 2 ** 20, status: line[3] };
 }
 
+/** The app process alone, by footprint category, and the pixel size of its terminal frame buffers. */
+async function regions(pid: number, name: string) {
+  const summary = Bun.spawnSync(["/usr/bin/footprint", "-f", "bytes", String(pid)]).stdout.toString();
+  const verbose = Bun.spawnSync(["/usr/bin/footprint", "-v", "-f", "bytes", String(pid)]).stdout.toString();
+  await writeFile(join(evidence, `${name}-categories.txt`), summary);
+  const categories = new Map([...summary.matchAll(/^\s*(\d+) B\s+\d+ B\s+\d+ B\s+\d+\s+(.+)$/gm)]
+    .map(([, dirty, category]) => [category.trim(), Number(dirty)]));
+  const buffers = [...verbose.matchAll(/IOSurface SID: \S+\s+(\d+)x(\d+) \(\w+\)\s+'ghostty'/g)]
+    .map(([, width, height]) => `${width}x${height}`).filter(size => size !== "1x1");
+  return { categories, buffers: [...new Set(buffers)].join(" ") || "none", bufferCount: buffers.length };
+}
+
 // Stock tabs come from Cmd+T, which needs the app frontmost; the previous app gets focus back at once.
 const newTabsSource = String.raw`
 import AppKit
@@ -102,7 +124,47 @@ for _ in 0..<count {
 if previous != 0 { _ = front(previous) }
 `;
 
-type Run = { launchMs: number | undefined; bytes: number; spread: number; status: string };
+// Prints the first window's size and its terminal's size in points, after resizing the window when given a size.
+// Setting an AX size neither activates the app nor moves focus.
+const windowSource = String.raw`
+import AppKit
+func value<T>(_ element: AXUIElement, _ key: String) -> T? {
+    var raw: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, key as CFString, &raw) == .success else { return nil }
+    return raw as? T
+}
+func size(_ element: AXUIElement) -> CGSize {
+    guard let raw: AXValue = value(element, kAXSizeAttribute) else { return .zero }
+    var size = CGSize.zero
+    AXValueGetValue(raw, .cgSize, &size)
+    return size
+}
+func pane(_ element: AXUIElement, _ depth: Int = 0) -> CGSize? {
+    if (value(element, kAXRoleAttribute) as String?) == kAXTextAreaRole { return size(element) }
+    guard depth < 30, let children: [AXUIElement] = value(element, kAXChildrenAttribute) else { return nil }
+    return children.lazy.compactMap { pane($0, depth + 1) }.first
+}
+let app = AXUIElementCreateApplication(pid_t(CommandLine.arguments[1])!)
+guard let window = (value(app, kAXWindowsAttribute) as [AXUIElement]?)?.first else { exit(2) }
+if CommandLine.arguments.count == 4 {
+    var target = CGSize(width: Double(CommandLine.arguments[2])!, height: Double(CommandLine.arguments[3])!)
+    guard AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &target)!) == .success else { exit(3) }
+}
+let terminal = pane(window) ?? .zero
+print(Int(size(window).width), Int(size(window).height), Int(terminal.width), Int(terminal.height))
+`;
+type Size = { width: number; height: number };
+function window(pid: number, resize?: Size) {
+  const result = Bun.spawnSync(["/usr/bin/swift", "-e", windowSource, String(pid), ...(resize ? [String(resize.width), String(resize.height)] : [])],
+    { env: toolEnv, timeout: 60_000 });
+  const sizes = result.stdout.toString().trim().split(" ").map(Number);
+  assert.ok(result.exitCode === 0 && sizes.length === 4, `window sizes for ${pid}: ${result.stderr.toString()}`);
+  return { window: { width: sizes[0], height: sizes[1] }, pane: { width: sizes[2], height: sizes[3] } };
+}
+
+type Run = { launchMs: number | undefined; launchDetail: string; bytes: number; spread: number; status: string } & Awaited<ReturnType<typeof regions>>;
+let pane: Size | undefined;
+const switchLines: string[] = [];
 
 async function measureLaunch(instance: HarnessInstance) {
   const appStart = startMicros(instance.pid);
@@ -110,7 +172,7 @@ async function measureLaunch(instance: HarnessInstance) {
   return first === undefined ? undefined : (first - appStart) / 1000;
 }
 
-async function stockRun(): Promise<Run> {
+async function stockRun(index: number): Promise<Run> {
   let run: Run | undefined;
   Object.assign(toolEnv, { ABERRANT_DISABLE: "1" });
   try {
@@ -121,8 +183,9 @@ async function stockRun(): Promise<Run> {
       assert.equal(tabs.exitCode, 0, `stock tabs: ${tabs.stderr.toString()}`);
       const found = await untilShells(instance.pid, surfaces);
       assert.equal(found.length, surfaces, `the stock instance has ${surfaces} shells`);
-      await Bun.sleep(5_000);
-      run = { launchMs, ...footprint(instance.pid) };
+      pane ??= window(instance.pid).pane;
+      await Bun.sleep(settleMs);
+      run = { launchMs, launchDetail: "", ...footprint(instance.pid), ...await regions(instance.pid, `stock-${index}`) };
     });
   } finally {
     delete (toolEnv as Record<string, string | undefined>).ABERRANT_DISABLE;
@@ -130,88 +193,119 @@ async function stockRun(): Promise<Run> {
   return run!;
 }
 
-async function aberrantRun(measureSwitches: boolean): Promise<Run> {
+async function aberrantRun(index: number, measureSwitches: boolean): Promise<Run> {
   let run: Run | undefined;
-  await withInstance({ configuration }, async instance => {
-    const launchMs = await measureLaunch(instance);
-    const projects = join(instance.home, "projects");
-    for (const name of ["alpha", "beta"]) await mkdir(join(projects, name), { recursive: true });
-    const config = join(instance.home, "config/aberrant.json");
-    await writeFile(`${config}.tmp`, JSON.stringify({ projects: ["alpha", "beta"].map(name => ({ name, cwd: join(projects, name), color: "blue" })) }));
-    await rename(`${config}.tmp`, config);
+  // A returning user's projects exist before launch, so the app opens on the first project's empty-project screen.
+  const prepare = async (home: string) => {
+    for (const name of ["alpha", "beta"]) await mkdir(join(home, "projects", name), { recursive: true });
+    await writeFile(join(home, "config/aberrant.json"),
+      JSON.stringify({ projects: ["alpha", "beta"].map(name => ({ name, cwd: join(home, "projects", name), color: "blue" })) }));
+  };
+  await withInstance({ configuration, prepare }, async instance => {
+    const appStart = startMicros(instance.pid);
+    const socketReadyMs = (statSync(instance.socketPath).birthtimeMs * 1000 - appStart) / 1000;
     await instance.withControl(async ({ call }) => {
-      const snapshot = async () => await call("debug.snapshot") as { projects: { id: string }[] };
-      for (const deadline = Date.now() + 10_000; (await snapshot()).projects.length < 2; await Bun.sleep(100)) {
-        assert.ok(Date.now() < deadline, "alpha and beta load from aberrant.json");
-      }
+      const snapshot = async () => await call("debug.snapshot") as { selectedProject: string | null; projects: { id: string }[] };
+      // The empty-project screen's Shell option sends the same command as workspace.tab.new.
+      const fresh = await snapshot();
+      const shown = fresh.selectedProject ?? fresh.projects[0]?.id;
+      assert.ok(shown === "alpha" && fresh.projects.length === 2, `a fresh launch shows alpha of alpha and beta: ${JSON.stringify(fresh.projects)}`);
       const tabs: Record<string, string[]> = { alpha: [], beta: [] };
-      for (let index = 0; index < surfaces; index++) {
-        const project = index % 2 === 0 ? "alpha" : "beta";
+      const requested = nowMicros();
+      tabs.alpha.push((await call("workspace.tab.new", { project_id: shown }, op()) as { tab_id: string }).tab_id.toUpperCase());
+      const [first] = await untilShells(instance.pid, 1, 3_000);
+      const shellMs = first === undefined ? undefined : (startMicros(first) - requested) / 1000;
+      const launchMs = shellMs === undefined ? undefined : socketReadyMs + shellMs;
+      const launchDetail = `${socketReadyMs.toFixed(0)} ms to the control socket + ${shellMs?.toFixed(0) ?? "no"} ms from the Shell request`;
+
+      assert.ok(pane, "the stock run measured its pane first");
+      const before = window(instance.pid);
+      const target = { width: before.window.width + pane.width - before.pane.width, height: before.window.height + pane.height - before.pane.height };
+      const after = window(instance.pid, target);
+      assert.deepEqual(after.pane, pane, `the aberrant terminal pane matches stock's after resizing the window to ${target.width}x${target.height}`);
+
+      for (let created = 1; created < surfaces; created++) {
+        const project = created % 2 === 0 ? "alpha" : "beta";
         await call("workspace.project.select", { project_id: project }, op());
         tabs[project].push((await call("workspace.tab.new", { project_id: project }, op()) as { tab_id: string }).tab_id.toUpperCase());
       }
       const found = await untilShells(instance.pid, surfaces);
       assert.equal(found.length, surfaces, `the aberrant instance has ${surfaces} shells`);
+      await Bun.sleep(settleMs);
+      run = { launchMs, launchDetail, ...footprint(instance.pid), ...await regions(instance.pid, `aberrant-${index}`) };
 
       if (measureSwitches) {
+        // Other agents share this machine; the switch budget is for an idle one, so wait for the load to drop.
+        const idle = cpus().length / 2;
+        for (const deadline = Date.now() + 180_000; Number(loadAverage().split(" ")[0]) > idle && Date.now() < deadline;) await Bun.sleep(5_000);
+        const load = loadAverage();
         await call("workspace.project.select", { project_id: "alpha" }, op());
         const tabMs: number[] = [];
-        for (let index = 0; index < switches; index++) {
-          const reply = await call("debug.perform", { action: "show", target: tabs.alpha[index % 2] }, op()) as { showMs: number };
+        for (let switched = 0; switched < switches; switched++) {
+          const reply = await call("debug.perform", { action: "show", target: tabs.alpha[switched % 2] }, op()) as { showMs: number };
           tabMs.push(reply.showMs);
         }
-        const floorMs: number[] = [];
-        for (let index = 0; index < switches; index++) {
-          const started = performance.now();
-          await call("debug.counters");
-          floorMs.push(performance.now() - started);
-        }
+        // A person switches projects a few times a second at most, so each switch starts on an idle main thread.
         const projectMs: number[] = [];
-        for (let index = 0; index < switches; index++) {
-          const started = performance.now();
-          await call("workspace.project.select", { project_id: index % 2 === 0 ? "beta" : "alpha" }, op());
-          projectMs.push(performance.now() - started);
+        for (let switched = 0; switched < switches; switched++) {
+          await Bun.sleep(100);
+          const reply = await call("debug.perform", { action: "select-project", target: switched % 2 === 0 ? "beta" : "alpha" }, op()) as { selectMs: number };
+          projectMs.push(reply.selectMs);
         }
         const [tabP95, projectP95] = [percentile(tabMs, 0.95), percentile(projectMs, 0.95)];
-        process.stdout.write(`idle tab switch, main-thread show time, Release, ${switches} switches: median ${median(tabMs).toFixed(2)} ms, p95 ${tabP95.toFixed(2)} ms\n`);
-        process.stdout.write(`idle project switch, control round trip (an upper bound on main-thread work), Release, ${switches} switches: ` +
-          `median ${median(projectMs).toFixed(2)} ms, p95 ${projectP95.toFixed(2)} ms; a debug.counters round trip p95 ${percentile(floorMs, 0.95).toFixed(2)} ms\n`);
-        check(tabP95 <= 16, "idle tab switch", `p95 ${tabP95.toFixed(2)} ms (budget 16 ms, Release)`);
-        check(projectP95 <= 16, "idle project switch", `p95 ${projectP95.toFixed(2)} ms (budget 16 ms, Release)`);
+        switchLines.push(`idle tab switch, main-thread show time, ${switches} switches, load ${load}: median ${median(tabMs).toFixed(2)} ms, p95 ${tabP95.toFixed(2)} ms`,
+          `idle project switch, main-thread time through layout and display, ${switches} switches, load ${load}: ` +
+          `median ${median(projectMs).toFixed(2)} ms, p95 ${projectP95.toFixed(2)} ms, max ${Math.max(...projectMs).toFixed(2)} ms`);
+        check(tabP95 <= 16, "idle tab switch", `p95 ${tabP95.toFixed(2)} ms (budget 16 ms, Release, load ${load})`);
+        check(projectP95 <= 16, "idle project switch", `p95 ${projectP95.toFixed(2)} ms (budget 16 ms, Release, load ${load})`);
 
         const counters = Object.keys(await call("debug.counters") as Record<string, number>);
         for (const [budget, pattern] of [["zero frames drawn by a hidden tab", /frame/i], ["no sidebar or tab strip body while a terminal prints", /body|sidebar|tabstrip/i]] as const) {
           if (!counters.some(key => pattern.test(key))) process.stdout.write(`UNMEASURED ${budget}: debug.counters has no such counter (${counters.join(", ")})\n`);
         }
       }
-      await Bun.sleep(5_000);
-      run = { launchMs, ...footprint(instance.pid) };
     });
   });
   return run!;
 }
 
+// Stock goes first so the aberrant runs know the pane to match; the order then alternates within each pair.
 const aberrant: Run[] = [];
 const stock: Run[] = [];
 for (let index = 0; index < runs; index++) {
-  if (index % 2 === 0) { aberrant.push(await aberrantRun(index === 0)); stock.push(await stockRun()); }
-  else { stock.push(await stockRun()); aberrant.push(await aberrantRun(false)); }
+  if (index % 2 === 0) { stock.push(await stockRun(index)); aberrant.push(await aberrantRun(index, index === 0)); }
+  else { aberrant.push(await aberrantRun(index, false)); stock.push(await stockRun(index)); }
 }
 
+process.stdout.write(`${switchLines.join("\n")}\n`);
 const describe = (name: string, rows: Run[]) => `${name}: ${rows.map(row => mib(row.bytes)).join(", ")} (${rows[0].status}); ` +
+  `terminal buffers ${[...new Set(rows.map(row => `${row.bufferCount}x ${row.buffers}`))].join(", ")}; ` +
   `launch to first shell ${rows.map(row => row.launchMs === undefined ? "none" : `${row.launchMs.toFixed(0)} ms`).join(", ")}`;
-process.stdout.write(`${describe("aberrant", aberrant)}\n${describe("stock", stock)}\n`);
+process.stdout.write(`pane ${pane!.width}x${pane!.height} pt on both sides\n${describe("aberrant", aberrant)}\n${describe("stock", stock)}\n`);
+
+// The delta by owner: each category's median across runs, app process only.
+const categoryMedian = (rows: Run[], category: string) => median(rows.map(row => row.categories.get(category) ?? 0));
+const owners = [...new Set([...aberrant, ...stock].flatMap(row => [...row.categories.keys()]))].filter(category => category !== "TOTAL")
+  .map(category => ({ category, aberrant: categoryMedian(aberrant, category), stock: categoryMedian(stock, category) }))
+  .sort((x, y) => Math.abs(y.aberrant - y.stock) - Math.abs(x.aberrant - x.stock)).slice(0, 6);
+process.stdout.write(`overhead by footprint category, app process, median of ${runs}: ` +
+  `${owners.map(row => `${row.category} ${mib(row.stock)} -> ${mib(row.aberrant)} (${row.aberrant >= row.stock ? "+" : ""}${mib(row.aberrant - row.stock)})`).join("; ")}\n`);
+
 const overhead = median(aberrant.map(row => row.bytes)) - median(stock.map(row => row.bytes));
-const noise = Math.max(...stock.map(row => row.bytes)) - Math.min(...stock.map(row => row.bytes));
-check(overhead <= 20 * 2 ** 20 + noise, "chrome overhead", `${mib(overhead)} at ${surfaces} surfaces, median of ${runs} pairs, stock noise floor ${mib(noise)} (budget 20 MiB, a guess, Release, lower bound)`);
+const noise = Math.max(spread(stock.map(row => row.bytes)), spread(aberrant.map(row => row.bytes)));
+const overheadDetail = `${mib(overhead)} at ${surfaces} surfaces, median of ${runs} per side, noise floor ${mib(noise)} (widest spread of either side), ` +
+  `budget ${mib(overheadBudget)} (a guess, Release, lower bound)`;
+if (noise > overheadBudget) check(false, "chrome overhead", `inconclusive, the noise floor is wider than the budget: ${overheadDetail}`);
+else check(overhead <= overheadBudget, "chrome overhead", overheadDetail);
 
 const aberrantLaunch = aberrant.map(row => row.launchMs).filter(ms => ms !== undefined);
 const stockLaunch = stock.map(row => row.launchMs).filter(ms => ms !== undefined);
 assert.equal(stockLaunch.length, runs, "every stock launch opened a shell");
-if (aberrantLaunch.length < runs) {
-  process.stdout.write("UNMEASURED launch to first prompt: a fresh aberrant launch opens no terminal, so there is no first prompt to time\n");
-} else {
-  const delta = median(aberrantLaunch) - median(stockLaunch);
-  check(delta <= 100, "launch", `${delta.toFixed(0)} ms over stock, median of ${runs} pairs (budget 100 ms, a guess, Release, warm disk cache)`);
-}
+assert.equal(aberrantLaunch.length, runs, "every Shell request from the empty-project screen opened a shell");
+process.stdout.write(`aberrant launch to first shell: ${aberrant.map(row => row.launchDetail).join("; ")}\n`);
+const launchDelta = median(aberrantLaunch) - median(stockLaunch);
+check(launchDelta <= 100, "launch", `${launchDelta.toFixed(0)} ms over stock (${median(aberrantLaunch).toFixed(0)} against ${median(stockLaunch).toFixed(0)} ms), ` +
+  `median of ${runs} pairs; aberrant counts the control socket's creation as the empty-project screen being ready ` +
+  `(budget 100 ms, a guess, Release, warm disk cache)`);
+process.stdout.write(`load at end ${loadAverage()}\n`);
 assert.deepEqual(misses, [], "every measured P1 budget holds");

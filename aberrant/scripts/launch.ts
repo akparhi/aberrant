@@ -19,11 +19,13 @@ export function builtApp(root: string, configuration: BuildConfiguration) {
   return join(root, "macos/build", configuration, "Ghostty.app");
 }
 
-export async function launchDebugApp({ root, app, homePrefix, harnessToken, inspect }: {
+export async function launchDebugApp({ root, app, homePrefix, harnessToken, prepare, inspect }: {
   root: string;
   app: string;
   homePrefix: string;
   harnessToken?: string;
+  /** Seeds the isolated home before the app starts, as a returning user's files would be. */
+  prepare?: (home: string) => Promise<void>;
   inspect?: (pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal, home: string) => Promise<void>;
 }) {
   const plist = join(app, "Contents/Info.plist");
@@ -50,12 +52,18 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, insp
       mkdirSync(join(configHome, "ghostty"));
       copyFileSync(fixture, join(configHome, "ghostty/config.ghostty"));
     }
+    await prepare?.(home);
     const env = appEnv(home);
     const configArg = `--config-file=${config}`;
     const validation = Bun.spawn([executable, "+validate-config", configArg], {
-      cwd: root, env, signal: shutdown.signal, killSignal: "SIGKILL", stdout: "inherit", stderr: "inherit",
+      // Piped: given a file as stdout, `+validate-config` truncates it to the bytes it wrote, erasing the caller's log.
+      cwd: root, env, signal: shutdown.signal, killSignal: "SIGKILL", stdout: "pipe", stderr: "pipe",
     });
-    const validationCode = await validation.exited;
+    const [validationCode, validationOut, validationErr] = await Promise.all([
+      validation.exited, new Response(validation.stdout).text(), new Response(validation.stderr).text(),
+    ]);
+    process.stdout.write(validationOut);
+    process.stderr.write(validationErr);
     if (shutdown.signal.aborted) return;
     if (validationCode !== 0) throw new Error(`Fixture config is invalid (${validation.signalCode ?? validationCode})`);
 
