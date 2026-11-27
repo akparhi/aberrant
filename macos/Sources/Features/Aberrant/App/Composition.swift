@@ -97,7 +97,10 @@ final class Composition: ObservableObject {
         close = CloseController(controller: controller) { [store] in store.state }
         store.onEffect = { [unowned self] in apply($0) }
         controller.closeGate = close
-        controller.router.workspace = .init(state: { [store] in store.state }, send: { [store] in store.send($0) })
+        controller.router.workspace = .init(
+            state: { [store] in store.state }, send: { [store] in store.send($0) },
+            newTab: { [unowned self] in toggleNewTab() }
+        )
         passiveSignals = PassiveSignals(controller: controller) { [store] in store.send($0) }
         documents.connect(store: store, theme: theme)
         effectObservers.append { if case .discard(let id) = $0 { documents.close(id) } }

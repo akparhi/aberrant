@@ -113,17 +113,15 @@ final class TabActionMatrixTests: XCTestCase {
         XCTAssertEqual(fixture.taken(.closeSurface), 0, "upstream's handler took it")
     }
 
-    func testNewTabOpensATerminalInTheSelectedProjectAndNoStockTab() throws {
+    func testNewTabAsksForThePopoverAndOpensNoTab() throws {
         let fixture = try makeFixture()
         let first = fixture.openTerminal()
         let stockWindows = TerminalController.all.count
 
         fixture.post(.newTab, from: try fixture.surface(of: first))
 
-        XCTAssertEqual(fixture.tabs.count, 2)
-        let opened = try XCTUnwrap(fixture.tabs.last)
-        XCTAssertEqual(fixture.selected, opened)
-        XCTAssertFalse(fixture.controller.host.surfaces(of: opened).isEmpty)
+        XCTAssertEqual(fixture.tabs, [first])
+        XCTAssertEqual(fixture.workspace.newTabRequests, 1)
         XCTAssertEqual(TerminalController.all.count, stockWindows)
         XCTAssertEqual(fixture.taken(.newTab), 1)
     }
