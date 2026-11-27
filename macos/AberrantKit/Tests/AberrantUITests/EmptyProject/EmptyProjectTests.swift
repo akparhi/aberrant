@@ -11,13 +11,13 @@ struct EmptyProjectTests {
         cwd: FileManager.default.homeDirectoryForCurrentUser.appending(path: "Projects/Samsung"), color: .hex("#5B7FC9")
     )
 
-    @Test func offersEachLauncherThenShellWithProgramAndAbbreviatedPath() {
+    @Test func offersEachLauncherThenShellWithItsProgram() {
         let view = EmptyProjectView(
             project: project, launchers: [WorkspaceFixtures.claude, WorkspaceFixtures.codex], shell: "/bin/zsh"
         ) { _ in }
         #expect(view.options.map(\.label) == ["Claude", "Codex", "Shell"])
         #expect(view.options.map(\.detail) == [
-            "switchboard in ~/Projects/Samsung", "codex in ~/Projects/Samsung", "zsh in ~/Projects/Samsung",
+            "switchboard", "codex", "zsh",
         ])
     }
 

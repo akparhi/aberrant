@@ -31,8 +31,10 @@ extension Tab {
         switch content {
         case .terminal(let session):
             if let titleOverride { return titleOverride }
-            guard let title = session.terminalTitle else { return session.launcher?.rawValue ?? "zsh" }
-            return session.launcher.map { "\($0.displayName) · \(title)" } ?? title
+            // A shell's title is its cwd, which the project already shows; only agents' thread titles are worth a label.
+            guard let launcher = session.launcher else { return "zsh" }
+            guard let title = session.terminalTitle else { return launcher.rawValue }
+            return "\(launcher.displayName) · \(title)"
         case .file(let path), .diff(let path, _):
             return titleOverride ?? String(path.rawValue.split(separator: "/").last ?? "")
         case .pullRequest(let ref):
