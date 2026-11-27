@@ -65,7 +65,7 @@ import Testing
                 .signal(tab, nil, .bell), .signal(tab, key, .turnFinished), .agentEvent(tab, .started(agent)),
                 .agentEvent(tab, .cleared(agent)), .agentEvent(tab, .ended(key, generation: 2)),
                 .linkPullRequest(tab, link), .unlinkPullRequest(tab, ref, byUser: true), .syncBranchLinks(tab, []),
-                .setPanelOpen(project, true), .setUpperMode(project, .changes), .setLowerMode(project, .notes),
+                .setPanelOpen(project, true), .setUpperMode(project, .changes),
                 .setAreaCollapsed(project, .lower, true), .setPanelSplit(project, 0.6), .setPanelWidth(project, 320),
                 .selectPullRequest(project, ref), .toggleSidebar, .setTheme(WorkspaceFixtures.noctis), .cycleTheme
             ]

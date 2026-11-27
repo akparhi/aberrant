@@ -26,7 +26,6 @@ public struct MethodRegistry: Sendable {
         case .fileOpen, .diffOpen: FilesMethods.handle
         case .prLink, .prUnlink, .prList: PullRequestsMethods.handle
         case .notesRead, .notesUpdate, .notesAppend: NotesMethods.handle
-        case .todosWrite, .todosUpdate, .todosGet: TodosMethods.handle
         case .cuaEnsure, .cuaStatus: CuaMethods.handle
         case .workspaceProjectSelect, .workspaceTabNew, .workspaceTabSelect, .workspaceTabClose, .workspaceTabMove,
              .workspacePanelSet: WorkspaceMethods.handle

@@ -6,6 +6,12 @@ import Testing
     private let project = WorkspaceFixtures.aberrant.id
     private let path = RepoPath(rawValue: "Sources/Workspace.swift")
 
+    @Test func stateSavedWithTheTodosModeStillDecodes() throws {
+        let json = #"{"isOpen":true,"upper":"changes","lower":"todos","collapsed":["lower"],"split":0.5,"width":330}"#
+        let panel = try JSONDecoder().decode(PanelState.self, from: Data(json.utf8))
+        #expect(panel == PanelState(isOpen: true, upper: .changes, collapsed: [.lower], split: 0.5, width: 330))
+    }
+
     @Test func selectingATerminalUsesItsOwnPRLinks() throws {
         let linked = try linkedTerminal()
         let unlinked = Tab(id: TabID(rawValue: UUID()), project: project, content: .terminal(TerminalSession()))
@@ -84,7 +90,6 @@ import Testing
 
         _ = reduce(&state, .setPanelOpen(project, true))
         _ = reduce(&state, .setUpperMode(project, .pullRequests))
-        _ = reduce(&state, .setLowerMode(project, .notes))
         _ = reduce(&state, .setAreaCollapsed(project, .upper, true))
         _ = reduce(&state, .setAreaCollapsed(project, .lower, true))
         _ = reduce(&state, .setAreaCollapsed(project, .upper, false))
@@ -97,7 +102,7 @@ import Testing
         _ = reduce(&state, .selectPullRequest(project, ref))
 
         #expect(state.panels[project] == PanelState(
-            isOpen: true, upper: .pullRequests, lower: .notes, collapsed: [.lower], split: 0.625, width: 360,
+            isOpen: true, upper: .pullRequests, collapsed: [.lower], split: 0.625, width: 360,
             selectedPullRequest: ref
         ))
         #expect(state.panels[otherProject] == otherPanel)

@@ -20,7 +20,7 @@ struct WorkspaceSnapshotTests {
             tabs[3].content = .diff(RepoPath(rawValue: "Sources/Workspace.swift"), staged: true)
             workspace.tabs[project] = tabs
             workspace.panels[project] = PanelState(
-                isOpen: true, upper: .pullRequests, lower: .notes, collapsed: [.lower], split: 0.43, width: 410,
+                isOpen: true, upper: .pullRequests, collapsed: [.lower], split: 0.43, width: 410,
                 selectedPullRequest: WorkspaceFixtures.pullRequest
             )
             workspace.panels[otherProject] = PanelState(upper: .changes, collapsed: [.upper], split: 0.72)

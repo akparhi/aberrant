@@ -81,10 +81,6 @@ public enum WorkspaceMethods {
             guard case .string(let name) = value, let mode = UpperMode(rawValue: name) else { throw invalidParams }
             commands.append(.setUpperMode(project, mode))
         }
-        if let value = fields["lower"] {
-            guard case .string(let name) = value, let mode = LowerMode(rawValue: name) else { throw invalidParams }
-            commands.append(.setLowerMode(project, mode))
-        }
         if let value = fields["split"] {
             commands.append(.setPanelSplit(project, try number(value)))
         }

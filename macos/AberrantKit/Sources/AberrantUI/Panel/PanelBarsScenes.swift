@@ -38,11 +38,8 @@ private struct PanelBarsFixture: View {
                     .padding(8)
             }
             PanelDivider()
-            AreaModeBar(selection: state.panels[project]?.lower ?? .todos,
-                        todos: hasSession ? .available(TodoFixtures.published) : .empty) { mode in
-                _ = reduce(&workspace, .setLowerMode(project, mode))
-            }
-            .panelHeaderRow()
+            NotesHeader()
+                .panelHeaderRow()
         }
         .background(chrome.surface.swiftUIColor)
     }

@@ -73,13 +73,6 @@ public enum ToolCatalog {
             cli: [.init(["notes", "set"])], mcp: .init("notes_update", "Replace notes at a known revision.")),
         tab(.notesAppend, .keyed, schema(["text": string], required: ["text"]),
             cli: [.init(["notes", "append"])], mcp: .init("notes_append", "Append text to this project's notes.")),
-        tab(.todosWrite, .keyed, schema(["items": .object([
-            "type": .string("array"), "maxItems": .integer(200), "items": todoItem,
-        ])], required: ["items"]), cli: [.init(["todos", "set"])],
-            mcp: .init("todos_write", "Replace this tab's published todo list.")),
-        tab(.todosUpdate, .keyed, schema(["id": string, "status": todoStatus, "text": todoText], required: ["id"]),
-            cli: [.init(["todos", "update"])], mcp: .init("todos_update", "Update an item in this tab's published todo list.")),
-        tab(.todosGet, .readOnly, empty, cli: [.init(["todos", "get"])]),
         tab(.cuaEnsure, .keyed, empty, cli: [.init(["cua", "mcp"])]),
         tab(.cuaStatus, .readOnly, empty, cli: [.init(["cua", "status"])]),
         harness(.workspaceProjectSelect, .keyed, schema(["project_id": string], required: ["project_id"])),
@@ -91,7 +84,7 @@ public enum ToolCatalog {
         harness(.workspaceThemeCycle, .keyed, empty),
         harness(.workspacePanelSet, .keyed, schema([
             "project_id": string, "open": boolean, "upper": strings("files", "changes", "pullRequests"),
-            "lower": strings("todos", "notes"), "split": number, "width": number,
+            "split": number, "width": number,
         ], required: ["project_id"])),
         harness(.debugSnapshot, .readOnly, empty),
         harness(.debugPerform, .keyed, schema(["action": string, "target": string], required: ["action", "target"])),
@@ -124,11 +117,6 @@ public enum ToolCatalog {
     private static let empty = schema([:])
     private static let urlInput = schema(["url": string], required: ["url"])
     private static let tabInput = schema(["tab_id": string], required: ["tab_id"])
-    private static let todoStatus = strings("pending", "in_progress", "completed")
-    private static let todoText: JSONRPC.Value = .object(["type": .string("string"), "maxLength": .integer(500)])
-    private static let todoItem = schema([
-        "id": string, "text": todoText, "active_text": todoText, "status": todoStatus, "parent_id": string,
-    ], required: ["text", "status"])
 
     private static func strings(_ values: String...) -> JSONRPC.Value {
         .object(["type": .string("string"), "enum": .array(values.map(JSONRPC.Value.string))])

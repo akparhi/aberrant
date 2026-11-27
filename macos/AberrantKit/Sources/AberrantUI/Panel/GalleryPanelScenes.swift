@@ -55,7 +55,7 @@ private struct PanelStubsGallery: View {
             }
         } lower: { isCollapsed in
             VStack(alignment: .leading, spacing: 0) {
-                AreaModeBar<LowerMode>(options: [(.todos, "Todos", nil), (.notes, "Notes", nil)], selection: state.lower)
+                NotesHeader()
                     .panelHeaderRow()
                 PanelLoader(isCollapsed: isCollapsed) {
                     Text("No session selected")

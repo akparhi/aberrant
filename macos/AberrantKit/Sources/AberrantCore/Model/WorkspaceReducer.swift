@@ -10,7 +10,7 @@ public func reduce(_ state: inout WorkspaceState, _ command: WorkspaceCommand) -
         reduceAgents(&state, command)
     case .linkPullRequest, .unlinkPullRequest, .syncBranchLinks:
         reducePullRequests(&state, command)
-    case .setPanelOpen, .setUpperMode, .setLowerMode, .setAreaCollapsed, .setPanelSplit, .setPanelWidth, .selectPullRequest:
+    case .setPanelOpen, .setUpperMode, .setAreaCollapsed, .setPanelSplit, .setPanelWidth, .selectPullRequest:
         reducePanel(&state, command)
     case .setStaged(let project, let changes, let staged):
         state.projects.contains { $0.id == project } && !changes.isEmpty
