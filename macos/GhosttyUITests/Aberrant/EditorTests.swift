@@ -279,11 +279,12 @@ final class EditorTests: AberrantUITestCase {
     /// XCTest round trips instead.
     @MainActor
     func testKeystrokeToGlyph() throws {
-        let samples = 24
         let workspace = try launchWorkspace()
         let app = workspace.app
         let canCapture = CGPreflightScreenCaptureAccess()
         let canListen = CGPreflightListenEventAccess()
+        // Each typeKey costs XCTest 0.3–1 s, so only the frame probe, which matches keystrokes to frames, pays for 24 spaced samples.
+        let samples = canCapture ? 24 : 12
         report("permissions", "screen capture \(canCapture), listen events \(canListen)")
 
         /// Interleaves Shift alone, which costs the editor nothing, with a glyph, so XCTest's own synthesis and idle
@@ -294,13 +295,13 @@ final class EditorTests: AberrantUITestCase {
                 var start = mach_absolute_time()
                 app.typeKey(.shift, modifierFlags: [])
                 result.shift.append(GlyphProbe.milliseconds(mach_absolute_time() - start))
-                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+                if canCapture { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
                 start = mach_absolute_time()
                 app.typeKey("x", modifierFlags: [])
                 let end = mach_absolute_time()
                 result.calls.append((start, end))
                 result.glyph.append(GlyphProbe.milliseconds(end - start))
-                RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+                if canCapture { RunLoop.current.run(until: Date().addingTimeInterval(0.15)) }
             }
             return result
         }
