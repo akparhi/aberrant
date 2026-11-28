@@ -9,5 +9,8 @@
   "macos/Sources/Features/Terminal/TerminalView.swift": 3,
   "macos/Ghostty.xcodeproj/project.pbxproj": 80,
   "macos/Ghostty.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved": "generated",
-  "AGENTS.md": 10
+  "AGENTS.md": 10,
+  "include/ghostty.h": 3,
+  "src/apprt/embedded.zig": 9,
+  "macos/Sources/Ghostty/Ghostty.App.swift": 12
 }
