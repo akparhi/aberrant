@@ -3,9 +3,14 @@ import AppKit
 import SwiftUI
 import Testing
 
-/// The test process can't activate, so this window reports key the way a focused workspace window does.
-private final class KeyWindow: NSWindow {
-    override var isKeyWindow: Bool { true }
+/// Reports itself on screen whatever covers it while the tests run.
+private final class ShownWindow: NSWindow {
+    override var occlusionState: NSWindow.OcclusionState { .visible }
+}
+
+/// Reports itself fully covered, as a window behind others or on another Space is.
+private final class CoveredWindow: NSWindow {
+    override var occlusionState: NSWindow.OcclusionState { [] }
 }
 
 @MainActor
@@ -34,11 +39,11 @@ struct PixelBackdropAnimationTests {
         return window
     }
 
-    @Test func backdropAnimatesInAKeyWindow() async throws {
-        #expect(try await frames(in: window(KeyWindow.self), seconds: 10).count > 1)
+    @Test func backdropAnimatesInAWindowOnScreen() async throws {
+        #expect(try await frames(in: window(ShownWindow.self), seconds: 10).count > 1)
     }
 
-    @Test func backdropRestsInAWindowThatIsNotKey() async throws {
-        #expect(try await frames(in: window(NSWindow.self), seconds: 3).count == 1)
+    @Test func backdropRestsInACoveredWindow() async throws {
+        #expect(try await frames(in: window(CoveredWindow.self), seconds: 3).count == 1)
     }
 }

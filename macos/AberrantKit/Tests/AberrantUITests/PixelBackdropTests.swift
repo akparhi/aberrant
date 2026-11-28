@@ -89,6 +89,29 @@ struct PixelBackdropTests {
         #expect(zip(flights, flights.dropFirst()).allSatisfy { $1.start >= $0.end })
     }
 
+    /// The sky pauses whenever its window leaves the screen. Ten minutes of animated time in half-minute glances, a
+    /// minute and a half paused between them, must fly fighters where the sidebar shows them: in the titlebar and the
+    /// padding above the first project card.
+    @Test func fightersFlyInViewAcrossShortSpellsOnScreen() throws {
+        let art = try #require(PixelBackdrop.art)
+        let shownRows = 0..<44
+        for seed: UInt64 in 1...5 {
+            let sky = PixelBackdrop.ShipSky(squadrons: art.squadrons, random: SplitMix(seed: seed))
+            var fighters = Set<TimeInterval>()
+            for spell in 0..<20 {
+                let start = Double(spell) * 120
+                for time in stride(from: start, to: start + 30, by: 0.05) {
+                    let dots = sky.dots(at: time)
+                    guard let current = sky.flight(at: time), current.squadron == 0,
+                          dots.contains(where: { shownRows.contains($0.y) && (0..<Int(SidebarView.width)).contains($0.x) })
+                    else { continue }
+                    fighters.insert(current.flight.start)
+                }
+            }
+            #expect(!fighters.isEmpty, "seed \(seed)")
+        }
+    }
+
     @Test func firefliesLightOnlyPineCells() throws {
         let rules = try #require(PixelBackdrop.art?.fireflies)
         let scene = try Scene()
