@@ -17,7 +17,7 @@ struct PixelBackdrop: View {
     @State private var sky = Self.art?.comets.map { CometSky(rules: $0) }
     @State private var drift = Self.art?.drift.map { DriftSky(drift: $0) }
     @State private var flies = Self.art?.fireflies.map { FireflySky(flies: $0) }
-    @State private var ships = Self.art.map { ShipSky(squadrons: $0.squadrons) }
+    @State private var ships = Self.art?.fighters.map { ShipSky(squadron: $0) }
 
     var body: some View {
         Group {
@@ -92,15 +92,14 @@ extension PixelBackdrop {
         let drift: Drift?
         let cabin: Cabin?
         let fireflies: Fireflies?
-        /// Fighters first, so they launch first when both kinds fall due together.
-        let squadrons: [Squadron]
+        let fighters: Squadron?
 
         private struct Clouds: Decodable {
             let drift: Drift.Rules
         }
 
         private enum CodingKeys: String, CodingKey {
-            case palette, stars, rows, comets, clouds, cabin, fireflies, fighters, cruisers
+            case palette, stars, rows, comets, clouds, cabin, fireflies, fighters
         }
 
         init(from decoder: Decoder) throws {
@@ -146,9 +145,7 @@ extension PixelBackdrop {
             self.cabin = cabin
             fireflies = try container.decodeIfPresent(Fireflies.Rules.self, forKey: .fireflies)
                 .map { try Fireflies(rules: $0, scene: scene, cabin: cabin) }
-            squadrons = try [CodingKeys.fighters, .cruisers].compactMap { key in
-                try container.decodeIfPresent(ShipRules.self, forKey: key).map { try Squadron(rules: $0, scene: scene) }
-            }
+            fighters = try container.decodeIfPresent(ShipRules.self, forKey: .fighters).map { try Squadron(rules: $0, scene: scene) }
             self.palette = palette
             self.layers = layers
             stars = try container.decode([Star].self, forKey: .stars)

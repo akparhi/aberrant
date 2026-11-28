@@ -1,7 +1,7 @@
 import Foundation
 
 extension PixelBackdrop {
-    /// `cruisers` or `fighters` in `backdrop.json`. Both share the flight model in their `note`.
+    /// `fighters` in `backdrop.json`; the flight model is in its `note`.
     struct ShipRules: Decodable {
         struct Frame: Decodable {
             let cells: [String]
@@ -26,20 +26,25 @@ extension PixelBackdrop {
             let replace: [String: String]
         }
 
-        struct Escort: Decodable {
-            struct Slot: Decodable {
-                let lag: Int
-                let dy: Int
-            }
-
-            let frames: [Frame]
-            let slots: [Slot]
-        }
-
         struct ShipClass: Decodable {
             let name: String
             let wingChance: Double
+            /// Replaces the shared legend entries for this class.
+            let legend: [String: String]?
             let frames: [Frame]
+        }
+
+        struct Lighting: Decodable {
+            struct Step: Decodable {
+                let within: Int?
+                let ink: String
+            }
+
+            let moonCol: Int
+            let roles: [String: Squadron.Lighting.Role]
+            let unlit: String
+            let steps: [Step]
+            let overhead: Int
         }
 
         struct Wingman: Decodable {
@@ -60,14 +65,10 @@ extension PixelBackdrop {
         let nav: Nav?
         let occluders: [String]
         let onBright: OnBright
-        /// Cruisers: one class, with escorts.
-        let frames: [Frame]?
-        let escortChance: Double?
-        let escortCount: [Int]?
-        let escort: Escort?
-        /// Fighters: several classes, each with a chance of a wingman.
-        let classes: [ShipClass]?
-        let wingman: Wingman?
+        /// Several classes, each with a chance of a wingman.
+        let classes: [ShipClass]
+        let wingman: Wingman
+        let lighting: Lighting
     }
 
     /// A frame as drawn: rows of legend keys facing ltr, with the engine glow and the streak behind it filled in.
@@ -75,15 +76,42 @@ extension PixelBackdrop {
 
     /// One ship kind, resolved against the scene: its sprites, inks and flight ranges.
     struct Squadron {
-        enum Followers {
-            case escorts(chance: Double, count: ClosedRange<Int>, sprites: [Sprite], slots: [(lag: Int, dy: Int)])
-            case wingman(chance: Double, gap: ClosedRange<Int>, dy: ClosedRange<Int>)
-        }
-
         struct Craft {
             let name: String
             let sprites: [Sprite]
-            let followers: Followers
+            let wingChance: Double
+            let legend: [Character: Int]
+        }
+
+        /// Lighting by position, from `lighting.note`: role cells take a moon ink stepped by the ship's distance to the moon.
+        struct Lighting {
+            enum Role: String, Decodable {
+                case facet
+                case rimFore = "rim-fore"
+                case rimAft = "rim-aft"
+            }
+
+            let moonColumn: Int
+            let roles: [Character: Role]
+            let unlit: Character
+            /// Nearest first; the last entry has no `within` and covers every farther column.
+            let steps: [(within: Int?, ink: Int)]
+            let overhead: Int
+
+            /// The ink of a role cell on a ship centred at `column`, or `nil` when `key` is not a role.
+            func ink(of key: Character, column: Int, ltr: Bool, legend: [Character: Int]) -> Int? {
+                guard let role = roles[key] else { return nil }
+                let offset = moonColumn - column
+                let distance = abs(offset)
+                let lit = (steps.first { $0.within.map { distance <= $0 } ?? true } ?? steps[steps.count - 1]).ink
+                let isOverhead = distance <= overhead
+                let ahead = ltr ? offset > 0 : offset < 0
+                switch role {
+                case .facet: return lit
+                case .rimFore: return ahead || isOverhead ? lit : legend[unlit]
+                case .rimAft: return !ahead || isOverhead ? lit : legend[unlit]
+                }
+            }
         }
 
         struct Nav {
@@ -102,9 +130,11 @@ extension PixelBackdrop {
         let shrink: [Double]
         let ltrChance: Double
         let crafts: [Craft]
+        let wingmanGap: ClosedRange<Int>
+        let wingmanDy: ClosedRange<Int>
         let nav: Nav?
+        let lighting: Lighting
         let width: Int
-        private let legend: [Character: Int]
         private let hidden: [[Bool]]
         private let bright: [[Bool]]
         private let brightInk: [Int: Int]
@@ -122,12 +152,22 @@ extension PixelBackdrop {
             shrink = rules.shrink
             ltrChance = rules.direction.ltr / (rules.direction.ltr + rules.direction.rtl)
             width = scene.width
-            var legend: [Character: Int] = [:]
-            for (key, name) in rules.legend {
-                guard let key = key.first, key.unicodeScalars.count == 1 else { throw SceneError(message: "legend \(key)") }
-                legend[key] = try scene.index(name)
+            func key(_ text: String) throws -> Character {
+                guard let key = text.first, text.unicodeScalars.count == 1 else { throw SceneError(message: "bad key \(text)") }
+                return key
             }
-            self.legend = legend
+            func legend(_ entries: [String: String]) throws -> [Character: Int] {
+                try Dictionary(uniqueKeysWithValues: entries.map { try (key($0), scene.index($1)) })
+            }
+            let shared = try legend(rules.legend)
+            let light = rules.lighting
+            let lighting = Lighting(moonColumn: light.moonCol,
+                                    roles: try Dictionary(uniqueKeysWithValues: light.roles.map { try (key($0), $1) }),
+                                    unlit: try key(light.unlit),
+                                    steps: try light.steps.map { (within: $0.within, ink: try scene.index($0.ink)) },
+                                    overhead: light.overhead)
+            guard lighting.steps.last?.within == nil, shared[lighting.unlit] != nil else { throw SceneError(message: "bad lighting") }
+            self.lighting = lighting
             hidden = try scene.mask(rules.occluders)
             bright = try scene.mask(rules.onBright.over)
             brightInk = try Dictionary(uniqueKeysWithValues: rules.onBright.replace.map { try (scene.index($0), scene.index($1)) })
@@ -135,31 +175,19 @@ extension PixelBackdrop {
                 guard let key = nav.key.first, nav.period > 0 else { throw SceneError(message: "bad nav") }
                 return Nav(key: key, off: nav.off?.first ?? ".", period: nav.period, on: nav.on)
             }
-            func sprites(_ frames: [ShipRules.Frame]) throws -> [Sprite] {
-                let sprites = try frames.map(Self.sprite)
+            crafts = try rules.classes.map { shipClass in
+                let legend = try shared.merging(legend(shipClass.legend ?? [:])) { $1 }
+                let sprites = try shipClass.frames.map(Self.sprite)
                 guard !sprites.isEmpty, sprites.count == rules.shrink.count, sprites.allSatisfy({ !$0.isEmpty && !$0[0].isEmpty }),
-                      sprites.joined().joined().allSatisfy({ $0 == "." || legend[$0] != nil || $0 == rules.nav?.key.first }),
+                      sprites.joined().joined().allSatisfy({
+                          $0 == "." || legend[$0] != nil || lighting.roles[$0] != nil || $0 == rules.nav?.key.first
+                      }),
                       legend["G"] != nil
-                else { throw SceneError(message: "bad ship frames") }
-                return sprites
+                else { throw SceneError(message: "bad frames in \(shipClass.name)") }
+                return Craft(name: shipClass.name, sprites: sprites, wingChance: shipClass.wingChance, legend: legend)
             }
-            if let classes = rules.classes, let wingman = rules.wingman {
-                let gap = try PixelBackdrop.range(wingman.gap, "wingman.gap")
-                let dy = try PixelBackdrop.range(wingman.dy, "wingman.dy")
-                crafts = try classes.map {
-                    Craft(name: $0.name, sprites: try sprites($0.frames),
-                          followers: .wingman(chance: $0.wingChance, gap: gap, dy: dy))
-                }
-            } else if let frames = rules.frames, let escort = rules.escort {
-                let count = try PixelBackdrop.range(rules.escortCount ?? [0, 0], "escortCount")
-                guard count.lowerBound >= 0 else { throw SceneError(message: "bad escortCount") }
-                crafts = [Craft(name: "cruiser", sprites: try sprites(frames),
-                                followers: .escorts(chance: rules.escortChance ?? 0, count: count,
-                                                    sprites: try sprites(escort.frames),
-                                                    slots: escort.slots.map { (lag: $0.lag, dy: $0.dy) }))]
-            } else {
-                throw SceneError(message: "ship block has neither classes nor frames")
-            }
+            wingmanGap = try PixelBackdrop.range(rules.wingman.gap, "wingman.gap")
+            wingmanDy = try PixelBackdrop.range(rules.wingman.dy, "wingman.dy")
             guard !crafts.isEmpty else { throw SceneError(message: "no ship classes") }
         }
 
@@ -176,21 +204,23 @@ extension PixelBackdrop {
             return rows
         }
 
-        /// The flight's pixels at `time`, minus the cells the pines hide, with the lit inks darkened over the moon.
+        /// The flight's pixels at `time`, minus the cells the pines hide, lit by position and darkened over the moon.
         func dots(of flight: Flight, at time: TimeInterval) -> [Dot] {
             let navLit = nav.map { (time - flight.start).truncatingRemainder(dividingBy: $0.period) < $0.on } ?? false
+            let legend = flight.craft.legend
             return flight.cells(at: time).compactMap { cell in
                 var key = cell.key
                 if let nav, key == nav.key, !navLit { key = nav.off }
                 guard key != ".", hidden.indices.contains(cell.y), hidden[cell.y].indices.contains(cell.x),
-                      !hidden[cell.y][cell.x], let ink = legend[key]
+                      !hidden[cell.y][cell.x],
+                      let ink = lighting.ink(of: key, column: cell.centre, ltr: flight.ltr, legend: legend) ?? legend[key]
                 else { return nil }
                 return Dot(x: cell.x, y: cell.y, ink: bright[cell.y][cell.x] ? brightInk[ink] ?? ink : ink)
             }
         }
     }
 
-    /// One ship event: a leader and its followers on one climbing path. The centre moves one column per step from just
+    /// One ship event: a leader and its wingman on one climbing path. The centre moves one column per step from just
     /// off the entry edge; the row only ever climbs. Each member recedes by its own progress: full, mid, tiny, glint, gone.
     struct Flight {
         struct Member {
@@ -205,9 +235,11 @@ extension PixelBackdrop {
             let x: Int
             let y: Int
             let key: Character
+            /// The column of its member's path centre.
+            let centre: Int
         }
 
-        let craft: String
+        let craft: Squadron.Craft
         let members: [Member]
         let ltr: Bool
         let angle: Double
@@ -222,7 +254,7 @@ extension PixelBackdrop {
         private var half: Int { (members[0].sprites[0][0].count + 1) / 2 }
         private var lastLag: Int { members.map(\.lag).max() ?? 0 }
 
-        /// When the last follower has gone past its final step.
+        /// When the wingman has gone past its final step.
         var end: TimeInterval { start + Double(steps + lastLag + 1) * stepSeconds }
 
         func step(at time: TimeInterval) -> Int { Int(((time - start) / stepSeconds).rounded(.down)) }
@@ -243,11 +275,12 @@ extension PixelBackdrop {
                 let stage = stage(at: step)
                 let sprite: Sprite = stage < member.sprites.count ? member.sprites[stage] : [["G"]]
                 let flownCentre = step - half - 1
-                let row = centre(of: member, at: step).y - sprite.count / 2
+                let path = centre(of: member, at: step)
+                let row = path.y - sprite.count / 2
                 return sprite.enumerated().flatMap { dy, line in
                     line.enumerated().compactMap { dx, key -> Cell? in
                         let flown = flownCentre - line.count / 2 + dx
-                        return Cell(x: ltr ? flown : width - 1 - flown, y: row + dy, key: key)
+                        return Cell(x: ltr ? flown : width - 1 - flown, y: row + dy, key: key, centre: path.x)
                     }
                 }
             }
@@ -259,90 +292,72 @@ extension PixelBackdrop {
         }
     }
 
-    /// The ships in the sky. One event at a time across every kind: a launch that falls due while another kind is
-    /// flying waits until it has gone. Rolled lazily as the timeline asks, so a paused sky rolls nothing.
+    /// The fighters in the sky, one event at a time: the next waits a gap after the last has gone. Rolled lazily as the
+    /// timeline asks, so a paused sky rolls nothing.
     final class ShipSky {
-        /// Earlier squadrons launch first when two fall due together.
-        let squadrons: [Squadron]
+        let squadron: Squadron
         private var random: AnyRandom
-        private(set) var flight: (squadron: Int, flight: Flight)?
-        private var nextLaunch: [TimeInterval]?
-        private var clearSince = -TimeInterval.infinity
+        private(set) var flight: Flight?
+        private var nextLaunch: TimeInterval?
 
-        init(squadrons: [Squadron], random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
-            self.squadrons = squadrons
+        init(squadron: Squadron, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
+            self.squadron = squadron
             self.random = AnyRandom(base: random)
         }
 
-        func flight(at time: TimeInterval) -> (squadron: Int, flight: Flight)? {
+        func flight(at time: TimeInterval) -> Flight? {
             roll(through: time)
-            guard let flight, flight.flight.start <= time else { return nil }
+            guard let flight, flight.start <= time else { return nil }
             return flight
         }
 
         func dots(at time: TimeInterval) -> [Dot] {
-            guard let current = flight(at: time) else { return [] }
-            return squadrons[current.squadron].dots(of: current.flight, at: time)
+            guard let flight = flight(at: time) else { return [] }
+            return squadron.dots(of: flight, at: time)
         }
 
         func nextChange(after time: TimeInterval) -> TimeInterval? {
             roll(through: time)
-            if let current = flight {
-                let (index, flight) = current
-                let step = flight.nextChange(after: time)
-                guard time >= flight.start, let nav = squadrons[index].nav,
-                      flight.members.contains(where: { $0.sprites.joined().joined().contains(nav.key) })
-                else { return step }
-                let phase = (time - flight.start).truncatingRemainder(dividingBy: nav.period)
-                return min(step, time - phase + (phase < nav.on ? nav.on : nav.period))
-            }
-            return nextLaunch?.indices.map(launchTime).min()
+            guard let flight else { return nextLaunch }
+            let step = flight.nextChange(after: time)
+            guard time >= flight.start, let nav = squadron.nav,
+                  flight.members.contains(where: { $0.sprites.joined().joined().contains(nav.key) })
+            else { return step }
+            let phase = (time - flight.start).truncatingRemainder(dividingBy: nav.period)
+            return min(step, time - phase + (phase < nav.on ? nav.on : nav.period))
         }
 
-        private func gap(_ index: Int) -> TimeInterval { .random(in: squadrons[index].gap, using: &random) }
-
-        private func launchTime(_ index: Int) -> TimeInterval { max(nextLaunch?[index] ?? .infinity, clearSince) }
+        private func gap() -> TimeInterval { .random(in: squadron.gap, using: &random) }
 
         private func roll(through time: TimeInterval) {
-            guard !squadrons.isEmpty else { return }
-            if nextLaunch == nil { nextLaunch = squadrons.indices.map { time + gap($0) } }
+            var next = nextLaunch ?? time + gap()
             while true {
                 if let current = flight {
-                    guard current.flight.end <= time else { return }
-                    nextLaunch?[current.squadron] = current.flight.end + gap(current.squadron)
-                    clearSince = current.flight.end
+                    guard current.end <= time else { break }
+                    next = current.end + gap()
                     flight = nil
                 }
                 // A sky that was paused resumes with a fresh wait instead of replaying missed launches.
-                for index in squadrons.indices where launchTime(index) < time - squadrons[index].gap.upperBound {
-                    nextLaunch?[index] = time + gap(index)
-                }
-                guard let index = squadrons.indices.min(by: { launchTime($0) < launchTime($1) }) else { return }
-                let start = launchTime(index)
-                guard start <= time else { return }
-                if let launched = launch(squadrons[index], at: start) {
-                    flight = (index, launched)
+                if next < time - squadron.gap.upperBound { next = time + gap() }
+                guard next <= time else { break }
+                if let launched = launch(squadron, at: next) {
+                    flight = launched
                 } else {
-                    nextLaunch?[index] = start + gap(index)
+                    next += gap()
                 }
             }
+            nextLaunch = next
         }
 
-        /// Rolls one event: a class, its followers, a direction, a climb angle, a start row, a path length and a visible time.
+        /// Rolls one event: a class, maybe a wingman, a direction, a climb angle, a start row, a path length and a visible time.
         /// `nil` when the band leaves the ship no room to climb.
         func launch(_ squadron: Squadron, at start: TimeInterval) -> Flight? {
             let craft = squadron.crafts[Int.random(in: squadron.crafts.indices, using: &random)]
             var members = [Flight.Member(sprites: craft.sprites, lag: 0, dy: 0)]
-            switch craft.followers {
-            case let .escorts(chance, count, sprites, slots):
-                let escorts = Double.random(in: 0..<1, using: &random) < chance ? Int.random(in: count, using: &random) : 0
-                members += slots.prefix(escorts).map { Flight.Member(sprites: sprites, lag: $0.lag, dy: $0.dy) }
-            case let .wingman(chance, gap, dy):
-                if Double.random(in: 0..<1, using: &random) < chance {
-                    members.append(Flight.Member(sprites: craft.sprites,
-                                                 lag: craft.sprites[0][0].count + Int.random(in: gap, using: &random),
-                                                 dy: Int.random(in: dy, using: &random)))
-                }
+            if Double.random(in: 0..<1, using: &random) < craft.wingChance {
+                members.append(Flight.Member(sprites: craft.sprites,
+                                             lag: craft.sprites[0][0].count + Int.random(in: squadron.wingmanGap, using: &random),
+                                             dy: Int.random(in: squadron.wingmanDy, using: &random)))
             }
             let angle = Double.random(in: squadron.angle, using: &random)
             let slope = tan(angle * .pi / 180)
@@ -353,7 +368,7 @@ extension PixelBackdrop {
             let ltr = Double.random(in: 0..<1, using: &random) < squadron.ltrChance
             let duration = Double.random(in: squadron.duration, using: &random)
             guard steps > 0, duration / Double(steps) >= PixelBackdrop.minimumInterval / 100 else { return nil }
-            return Flight(craft: craft.name, members: members, ltr: ltr, angle: angle, startRow: startRow, steps: steps,
+            return Flight(craft: craft, members: members, ltr: ltr, angle: angle, startRow: startRow, steps: steps,
                           stepSeconds: duration / Double(steps), start: start, shrink: squadron.shrink,
                           width: squadron.width)
         }
