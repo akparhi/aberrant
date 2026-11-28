@@ -62,9 +62,10 @@ pub const App = struct {
         ///
         /// The MIME types are exactly the representations the caller wants
         /// served; the embedder should read only those. Text-like types
-        /// are always requested as the canonical "text/plain". The final
-        /// bool asks for the listing of all MIME types available on the
-        /// clipboard to be delivered with the completion.
+        /// are always requested as the canonical "text/plain". The bool
+        /// asks for the listing of all MIME types available on the
+        /// clipboard to be delivered with the completion. The last
+        /// argument names what the read is for, e.g. a paste.
         read_clipboard: *const fn (
             SurfaceUD,
             c_int,
@@ -72,6 +73,7 @@ pub const App = struct {
             [*]const [*:0]const u8,
             usize,
             bool,
+            apprt.ClipboardRequestType,
         ) callconv(.c) apprt.ClipboardReadResult,
 
         /// This may be called after a read clipboard call to request
@@ -793,6 +795,7 @@ pub const Surface = struct {
             mimes.ptr,
             mimes.len,
             list,
+            state,
         );
 
         // Only a started request completes later and keeps the state.

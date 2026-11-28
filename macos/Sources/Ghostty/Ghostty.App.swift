@@ -60,14 +60,15 @@ extension Ghostty {
                 supports_selection_clipboard: true,
                 wakeup_cb: { userdata in App.wakeup(userdata) },
                 action_cb: { app, target, action in App.action(app, target: target, action: action) },
-                read_clipboard_cb: { userdata, loc, state, mimes, mimesLen, list in
+                read_clipboard_cb: { userdata, loc, state, mimes, mimesLen, list, request in
                     App.readClipboard(
                         userdata,
                         location: loc,
                         state: state,
                         mimes: mimes,
                         mimesLen: mimesLen,
-                        list: list) },
+                        list: list,
+                        request: request) },
                 confirm_read_clipboard_cb: { userdata, confirm, state, request in
                     App.confirmReadClipboard(
                         userdata,
@@ -295,13 +296,15 @@ extension Ghostty {
             ])
         }
 
+        // swiftlint:disable:next function_parameter_count
         static func readClipboard(
             _ userdata: UnsafeMutableRawPointer?,
             location: ghostty_clipboard_e,
             state: UnsafeMutableRawPointer,
             mimes: UnsafePointer<UnsafePointer<CChar>>,
             mimesLen: Int,
-            list: Bool
+            list: Bool,
+            request: ghostty_clipboard_request_e
         ) -> ghostty_clipboard_read_result_e {
             let surfaceView = self.surfaceUserdata(from: userdata)
             guard let surface = surfaceView.surface else {
@@ -323,7 +326,8 @@ extension Ghostty {
                 let mime = String(cString: mimes[i])
                 guard !seen.contains(mime) else { continue }
                 seen.insert(mime)
-                guard let data = pasteboard.ghosttyData(forMime: mime) else { continue }
+                guard let data = pasteboard.ghosttyData(forMime: mime)
+                    ?? pasteboard.aberrantPastedImage(forMime: mime, request: request) else { continue }
                 contents.append(.init(mime: mime, data: data))
             }
 
