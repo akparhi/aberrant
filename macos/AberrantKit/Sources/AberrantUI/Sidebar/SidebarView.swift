@@ -4,6 +4,10 @@ import SwiftUI
 public struct SidebarView: View {
     /// Expanded width, from the mocks.
     static let width: CGFloat = 288
+    /// The titlebar above the sidebar, which the backdrop rises into behind the traffic lights.
+    static let titlebarHeight: CGFloat = 38
+    /// Space above the first project card, which shows the backdrop's sky, ships and treeline.
+    static let cardsTop: CGFloat = 14
 
     private let projects: [Project]
     private let selectedProject: ProjectID?
@@ -57,9 +61,8 @@ public struct SidebarView: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.top, 6)
-        // Rises into the 38 pt titlebar above the sidebar, behind the traffic lights.
-        .background(alignment: .top) { PixelBackdrop().offset(y: -38) }
+        .padding(.top, Self.cardsTop)
+        .background(alignment: .top) { PixelBackdrop().offset(y: -Self.titlebarHeight) }
         .background(chrome.surface.swiftUIColor)
         .accessibilityIdentifier(AccessibilityID.sidebar)
     }

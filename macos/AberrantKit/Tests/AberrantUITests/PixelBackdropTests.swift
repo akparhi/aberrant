@@ -123,7 +123,7 @@ struct PixelBackdropTests {
     /// padding above the first project card.
     @Test func fightersFlyInViewAcrossShortSpellsOnScreen() throws {
         let squadron = try #require(PixelBackdrop.art?.fighters)
-        let shownRows = 0..<44
+        let shownRows = 0..<Int(SidebarView.titlebarHeight + SidebarView.cardsTop)
         for seed: UInt64 in 1...5 {
             let sky = PixelBackdrop.ShipSky(squadron: squadron, random: SplitMix(seed: seed))
             var fighters = Set<TimeInterval>()
@@ -149,6 +149,49 @@ struct PixelBackdropTests {
         #expect(!dots.isEmpty)
         #expect(dots.allSatisfy { scene.isPine($0.x, $0.y) })
     }
+
+    @Test func moonHaloShimmersOneLadderStepFromItsBaseInk() throws {
+        let scene = try Scene()
+        let rules = try #require(scene.moonlight)
+        let light = try #require(PixelBackdrop.art?.moonlight)
+        let sky = PixelBackdrop.MoonlightSky(light: light, random: SplitMix(seed: 5))
+        let haloInks = Set(rules.haloInks)
+        let shimmer = stride(from: 0.0, to: 10, by: 0.05).flatMap { sky.dots(at: $0) }
+            .filter { haloInks.contains(scene.ink($0.x, $0.y)) }
+        #expect(Set(shimmer.map { [$0.x, $0.y] }).count > 1)
+        for dot in shimmer {
+            let base = try #require(rules.shimmer.ladder.firstIndex(of: scene.ink(dot.x, dot.y)))
+            let drawn = try #require(rules.shimmer.ladder.firstIndex(of: scene.names[dot.ink]))
+            #expect(abs(drawn - base) == 1)
+        }
+    }
+
+    @Test func pineTipsNearTheMoonCatchItsLightAsTheReachSteps() throws {
+        let scene = try Scene()
+        let rules = try #require(scene.moonlight)
+        let light = try #require(PixelBackdrop.art?.moonlight)
+        let sky = PixelBackdrop.MoonlightSky(light: light, random: SplitMix(seed: 9))
+        let tipInks = Set(rules.tips.tipInks)
+        let tops = (0..<scene.width).compactMap { x in scene.rows.indices.first { tipInks.contains(scene.ink(x, $0)) }.map { [x, $0] } }
+        let moon = rules.moon[0]
+        for (step, reach) in rules.tips.reach.enumerated() {
+            let time = (Double(step) + 0.5) * rules.tips.stepSeconds
+            let lit = sky.dots(at: time).filter { tipInks.contains(scene.ink($0.x, $0.y)) }
+            let expected = tops.filter { abs($0[0] - moon) <= reach && $0[1] <= rules.tips.maxRow }
+            #expect(Set(lit.map { [$0.x, $0.y] }) == Set(expected), "step \(step)")
+            for dot in lit {
+                let ink = abs(dot.x - moon) <= rules.tips.nearCols ? rules.tips.nearInk : rules.tips.farInk
+                #expect(scene.names[dot.ink] == ink)
+            }
+        }
+    }
+
+    @Test func restingMoonlightLeavesTheBaseScene() throws {
+        let light = try #require(PixelBackdrop.art?.moonlight)
+        let sky = PixelBackdrop.MoonlightSky(light: light, random: SplitMix(seed: 2))
+        #expect(!sky.dots(at: 30).isEmpty)
+        #expect(sky.dots(at: nil).isEmpty)
+    }
 }
 
 /// A full-size `craft` flying level on row 15, clear of the moon disc and the pines, with its path centre on `column`.
@@ -173,7 +216,9 @@ private func litCells(_ squadron: PixelBackdrop.Squadron, _ craft: PixelBackdrop
 @MainActor
 private struct Scene {
     let rows: [[Int]]
+    let names: [String]
     let pines: Set<Int>
+    let moonlight: PixelBackdrop.Moonlight.Rules?
 
     var width: Int { rows[0].count }
 
@@ -182,11 +227,16 @@ private struct Scene {
             struct Swatch: Decodable { let name: String }
             let palette: [Swatch]
             let rows: [String]
+            let moonlight: PixelBackdrop.Moonlight.Rules?
         }
         let raw = try JSONDecoder().decode(Raw.self, from: Data(PixelBackdrop.sceneJSON.utf8))
         rows = raw.rows.map { $0.compactMap { Int(String($0), radix: 36) } }
+        names = raw.palette.map(\.name)
         pines = Set(raw.palette.indices.filter { ["pineBack", "pineFront"].contains(raw.palette[$0].name) })
+        moonlight = raw.moonlight
     }
+
+    func ink(_ x: Int, _ y: Int) -> String { names[rows[y][x]] }
 
     func isPine(_ x: Int, _ y: Int) -> Bool { rows.indices.contains(y) && rows[y].indices.contains(x) && pines.contains(rows[y][x]) }
 }

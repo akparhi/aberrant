@@ -308,3 +308,174 @@ extension PixelBackdrop {
         }
     }
 }
+
+extension PixelBackdrop {
+    /// `moonlight`: the moon's light repaints halo and pine-tip cells one whole ink step at a time; the model is in its `note`.
+    struct Moonlight {
+        struct Rules: Decodable {
+            struct Shimmer: Decodable {
+                let count: Int
+                let wait: [TimeInterval]
+                let hold: [TimeInterval]
+                let ladder: [String]
+            }
+
+            struct Tips: Decodable {
+                let tipInks: [String]
+                let maxRow: Int
+                let stepSeconds: TimeInterval
+                let reach: [Int]
+                let nearCols: Int
+                let nearInk: String
+                let farInk: String
+            }
+
+            let modes: [Mode]
+            let moon: [Int]
+            let haloInks: [String]
+            let shimmer: Shimmer
+            let tips: Tips
+
+            private enum CodingKeys: String, CodingKey {
+                case modes, moon, haloInks
+                case shimmer = "B", tips = "D"
+            }
+        }
+
+        enum Mode: String, Decodable {
+            case shimmer = "B"
+            case tips = "D"
+        }
+
+        /// A halo cell and the ladder ink a twinkle draws there for each direction; `nil` falls off the ladder.
+        struct HaloCell {
+            let x: Int
+            let y: Int
+            let brighter: Int?
+            let dimmer: Int?
+        }
+
+        let modes: [Mode]
+        let twinkles: Int
+        let wait: ClosedRange<TimeInterval>
+        let hold: ClosedRange<TimeInterval>
+        let halo: [HaloCell]
+        /// The topmost pine cell of each column, down to `maxRow`.
+        let tips: [(x: Int, y: Int)]
+        let moonColumn: Int
+        let stepSeconds: TimeInterval
+        let reach: [Int]
+        let nearCols: Int
+        let nearInk: Int
+        let farInk: Int
+
+        init(rules: Rules, scene: SceneInks) throws {
+            guard rules.moon.count == 2, rules.tips.stepSeconds >= PixelBackdrop.minimumInterval, !rules.tips.reach.isEmpty else {
+                throw SceneError(message: "bad moonlight")
+            }
+            modes = rules.modes
+            twinkles = max(rules.shimmer.count, 0)
+            wait = try PixelBackdrop.range(rules.shimmer.wait, "moonlight.B.wait")
+            hold = try PixelBackdrop.range(rules.shimmer.hold, "moonlight.B.hold")
+            guard wait.lowerBound >= 0, hold.lowerBound >= PixelBackdrop.minimumInterval else {
+                throw SceneError(message: "bad moonlight.B")
+            }
+            let ladder = try rules.shimmer.ladder.map(scene.index)
+            let isHalo = try scene.mask(rules.haloInks)
+            halo = scene.grid.indices.flatMap { y in
+                scene.grid[y].indices.filter { isHalo[y][$0] }.map { x in
+                    let rung = ladder.firstIndex(of: scene.grid[y][x])
+                    func ink(_ step: Int) -> Int? { rung.flatMap { ladder.indices.contains($0 + step) ? ladder[$0 + step] : nil } }
+                    return HaloCell(x: x, y: y, brighter: ink(1), dimmer: ink(-1))
+                }
+            }
+            let isTip = try scene.mask(rules.tips.tipInks)
+            tips = (0..<scene.width).compactMap { x in
+                scene.grid.indices.first { isTip[$0][x] }.flatMap { $0 <= rules.tips.maxRow ? (x: x, y: $0) : nil }
+            }
+            moonColumn = rules.moon[0]
+            stepSeconds = rules.tips.stepSeconds
+            reach = rules.tips.reach
+            nearCols = rules.tips.nearCols
+            nearInk = try scene.index(rules.tips.nearInk)
+            farInk = try scene.index(rules.tips.farInk)
+        }
+
+        func tipDots(at time: TimeInterval) -> [Dot] {
+            let step = Int((time / stepSeconds).rounded(.down)) % reach.count
+            let reach = reach[step < 0 ? step + reach.count : step]
+            return tips.compactMap { tip in
+                let distance = abs(tip.x - moonColumn)
+                guard distance <= reach else { return nil }
+                return Dot(x: tip.x, y: tip.y, ink: distance <= nearCols ? nearInk : farInk)
+            }
+        }
+
+        func nextTipStep(after time: TimeInterval) -> TimeInterval {
+            ((time / stepSeconds).rounded(.down) + 1) * stepSeconds
+        }
+    }
+
+    /// The moonlight's twinkles, rolled lazily as the timeline asks, so a paused sky rolls nothing.
+    final class MoonlightSky {
+        private struct Twinkle {
+            let on: TimeInterval
+            let off: TimeInterval
+            let ink: Int?
+            let x: Int
+            let y: Int
+        }
+
+        let light: Moonlight
+        private var random: AnyRandom
+        private var twinkles: [Twinkle?]
+
+        init(light: Moonlight, random: any RandomNumberGenerator = SystemRandomNumberGenerator()) {
+            self.light = light
+            self.random = AnyRandom(base: random)
+            twinkles = Array(repeating: nil, count: light.modes.contains(.shimmer) && !light.halo.isEmpty ? light.twinkles : 0)
+        }
+
+        /// Painted in `modes` order, so on a shared cell the later mode wins. `nil` time is the resting scene: no light.
+        func dots(at time: TimeInterval?) -> [Dot] {
+            guard let time else { return [] }
+            roll(through: time)
+            return light.modes.flatMap { mode -> [Dot] in
+                switch mode {
+                case .shimmer:
+                    twinkles.compactMap { twinkle in
+                        guard let twinkle, twinkle.on <= time, time < twinkle.off, let ink = twinkle.ink else { return nil }
+                        return Dot(x: twinkle.x, y: twinkle.y, ink: ink)
+                    }
+                case .tips: light.tipDots(at: time)
+                }
+            }
+        }
+
+        func nextChange(after time: TimeInterval) -> TimeInterval? {
+            roll(through: time)
+            let twinkleChanges = twinkles.compactMap { twinkle in twinkle.flatMap { [$0.on, $0.off].first { $0 > time } } }
+            let tipChange = light.modes.contains(.tips) ? light.nextTipStep(after: time) : nil
+            return (twinkleChanges + [tipChange].compactMap { $0 }).min()
+        }
+
+        private func roll(through time: TimeInterval) {
+            for index in twinkles.indices {
+                // First wait, or back from a pause: start from a random point so the twinkles stay out of step.
+                if twinkles[index].map({ $0.off < time - light.wait.upperBound - light.hold.upperBound }) ?? true {
+                    twinkles[index] = twinkle(from: time, wait: .random(in: 0...light.wait.upperBound, using: &random))
+                }
+                while let twinkle = twinkles[index], twinkle.off <= time {
+                    twinkles[index] = self.twinkle(from: twinkle.off, wait: .random(in: light.wait, using: &random))
+                }
+            }
+        }
+
+        private func twinkle(from time: TimeInterval, wait: TimeInterval) -> Twinkle {
+            let on = time + wait
+            let cell = light.halo[Int.random(in: light.halo.indices, using: &random)]
+            let ink = Bool.random(using: &random) ? cell.brighter : cell.dimmer
+            return Twinkle(on: on, off: on + .random(in: light.hold, using: &random), ink: ink, x: cell.x, y: cell.y)
+        }
+    }
+}
