@@ -6,10 +6,10 @@ import SwiftUI
 /// The pixel-art night sky at the top of the expanded sidebar. The scene is `backdrop.json`: a grid of palette
 /// indexes whose colours are mixes of chrome-theme tokens, plus stars that blink on their own schedules.
 struct PixelBackdrop: View {
-    static let height: CGFloat = 72
-
     /// `nil` when the scene fails to decode, which leaves the sky empty rather than trapping.
     static let art = try? JSONDecoder().decode(Art.self, from: Data(sceneJSON.utf8))
+    /// One point per grid row.
+    static let height = CGFloat(art?.rowCount ?? 0)
 
     @Environment(\.chromeTheme) private var chrome
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,6 +18,7 @@ struct PixelBackdrop: View {
     @State private var drift = Self.art?.drift.map { DriftSky(drift: $0) }
     @State private var flies = Self.art?.fireflies.map { FireflySky(flies: $0) }
     @State private var ships = Self.art?.fighters.map { ShipSky(squadron: $0) }
+    @State private var moonlight = Self.art?.moonlight.map { MoonlightSky(light: $0) }
 
     var body: some View {
         Group {
@@ -33,7 +34,7 @@ struct PixelBackdrop: View {
         let palette = art.palette.map { $0.color(in: chrome).swiftUIColor }
         let animating = !reduceMotion && windowIsVisible
         let schedule = SkySchedule(stars: art.stars, comets: sky, drift: drift, flies: flies, ships: ships, cabin: art.cabin,
-                                   paused: !animating)
+                                   moonlight: moonlight, paused: !animating)
         return TimelineView(schedule) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let comets = animating ? sky?.comets(at: time) ?? [] : []
@@ -41,6 +42,7 @@ struct PixelBackdrop: View {
             let shipDots = animating ? ships?.dots(at: time) ?? [] : []
             let cabin = art.cabin?.dots(at: animating ? time : nil) ?? []
             let fireflies = animating ? flies?.dots(at: time) ?? [] : []
+            let moonlit = moonlight?.dots(at: animating ? time : nil) ?? []
             Canvas { context, _ in
                 let crisp = FillStyle(antialiased: false)
                 func fill(_ x: Int, _ y: Int, _ index: Int) {
@@ -49,6 +51,7 @@ struct PixelBackdrop: View {
                 for (index, path) in art.layers.enumerated() {
                     context.fill(path, with: .color(palette[index]), style: crisp)
                 }
+                for dot in moonlit { fill(dot.x, dot.y, dot.ink) }
                 for star in art.stars {
                     for pixel in star.pixels(in: animating ? star.state(at: time) : .rest) {
                         fill(pixel.x, pixel.y, pixel.dim ? art.starDim : art.starBright)
@@ -83,6 +86,7 @@ extension PixelBackdrop {
         }
 
         let palette: [Swatch]
+        let rowCount: Int
         let stars: [Star]
         let layers: [Path]
         let starDim: Int
@@ -93,13 +97,14 @@ extension PixelBackdrop {
         let cabin: Cabin?
         let fireflies: Fireflies?
         let fighters: Squadron?
+        let moonlight: Moonlight?
 
         private struct Clouds: Decodable {
             let drift: Drift.Rules
         }
 
         private enum CodingKeys: String, CodingKey {
-            case palette, stars, rows, comets, clouds, cabin, fireflies, fighters
+            case palette, stars, rows, comets, clouds, cabin, fireflies, fighters, moonlight
         }
 
         init(from decoder: Decoder) throws {
@@ -146,7 +151,9 @@ extension PixelBackdrop {
             fireflies = try container.decodeIfPresent(Fireflies.Rules.self, forKey: .fireflies)
                 .map { try Fireflies(rules: $0, scene: scene, cabin: cabin) }
             fighters = try container.decodeIfPresent(ShipRules.self, forKey: .fighters).map { try Squadron(rules: $0, scene: scene) }
+            moonlight = try container.decodeIfPresent(Moonlight.Rules.self, forKey: .moonlight).map { try Moonlight(rules: $0, scene: scene) }
             self.palette = palette
+            rowCount = grid.count
             self.layers = layers
             stars = try container.decode([Star].self, forKey: .stars)
             starDim = try index(named: "starDim")
@@ -247,8 +254,8 @@ private extension ChromeTheme {
     }
 }
 
-/// Ticks only when something changes a cell (a star, wisp, ship, comet, smoke frame or firefly), so a still sky
-/// costs no redraws.
+/// Ticks only when something changes a cell (a star, wisp, ship, comet, smoke frame, firefly or moonlit cell), so a
+/// still sky costs no redraws.
 private struct SkySchedule: TimelineSchedule {
     let stars: [PixelBackdrop.Star]
     let comets: PixelBackdrop.CometSky?
@@ -256,6 +263,7 @@ private struct SkySchedule: TimelineSchedule {
     let flies: PixelBackdrop.FireflySky?
     let ships: PixelBackdrop.ShipSky?
     let cabin: PixelBackdrop.Cabin?
+    let moonlight: PixelBackdrop.MoonlightSky?
     let paused: Bool
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnySequence<Date> {
@@ -268,7 +276,8 @@ private struct SkySchedule: TimelineSchedule {
                 return time + (blink.frames.first(where: { $0.t > cycle })?.t ?? blink.period) - cycle
             }
             let changes = [comets?.nextChange(after: time), drift?.nextChange(after: time), flies?.nextChange(after: time),
-                           ships?.nextChange(after: time), cabin?.nextChange(after: time)]
+                           ships?.nextChange(after: time), cabin?.nextChange(after: time),
+                           moonlight?.nextChange(after: time)]
             let next = (blinkChanges + changes.compactMap { $0 }).min() ?? time + 1
             // Lands just past the boundary so the redraw reads the new frame.
             return Date(timeIntervalSinceReferenceDate: next + 0.001)
