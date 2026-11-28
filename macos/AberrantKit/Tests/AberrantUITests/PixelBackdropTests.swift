@@ -50,62 +50,91 @@ struct PixelBackdropTests {
         #expect(comet.pixels(at: comet.end).isEmpty)
     }
 
-    @Test func shipsClimbShrinkAndVanishInsideTheGridBehindThePines() throws {
-        let art = try #require(PixelBackdrop.art)
+    @Test func fightersClimbShrinkAndVanishInsideTheGridBehindThePines() throws {
+        let squadron = try #require(PixelBackdrop.art?.fighters)
         let scene = try Scene()
-        #expect(art.squadrons.count == 2)
-        let sky = PixelBackdrop.ShipSky(squadrons: art.squadrons, random: SplitMix(seed: 11))
-        var crafts = Set<String>()
-        for squadron in art.squadrons {
-            for _ in 0..<40 {
-                let flight = try #require(sky.launch(squadron, at: 0))
-                crafts.insert(flight.craft)
-                let leader = flight.members[0]
-                let rows = (0...flight.steps).map { flight.centre(of: leader, at: $0).y }
-                #expect(zip(rows, rows.dropFirst()).allSatisfy { $1 <= $0 })
-                let stages = (0...flight.steps).map(flight.stage)
-                #expect(zip(stages, stages.dropFirst()).allSatisfy { $1 >= $0 })
-                #expect((0..<scene.width).contains(flight.centre(of: leader, at: flight.steps).x))
-
-                let times = stride(from: flight.start, to: flight.end, by: flight.stepSeconds).map { $0 + flight.stepSeconds / 2 }
-                let dots = times.flatMap { squadron.dots(of: flight, at: $0) }
-                #expect(!dots.isEmpty)
-                #expect(dots.allSatisfy { !scene.isPine($0.x, $0.y) })
-                #expect(squadron.dots(of: flight, at: flight.end + flight.stepSeconds / 2).isEmpty)
-            }
+        let sky = PixelBackdrop.ShipSky(squadron: squadron, random: SplitMix(seed: 11))
+        for craft in squadron.crafts {
+            let areas = craft.sprites.map { $0.count * $0[0].count }
+            #expect(zip(areas, areas.dropFirst()).allSatisfy { $1 <= $0 }, "\(craft.name)")
         }
-        #expect(crafts == ["cruiser", "interceptor", "heavy"])
+        for _ in 0..<80 {
+            let flight = try #require(sky.launch(squadron, at: 0))
+            let leader = flight.members[0]
+            let rows = (0...flight.steps).map { flight.centre(of: leader, at: $0).y }
+            #expect(zip(rows, rows.dropFirst()).allSatisfy { $1 <= $0 })
+            let stages = (0...flight.steps).map(flight.stage)
+            #expect(zip(stages, stages.dropFirst()).allSatisfy { $1 >= $0 })
+            #expect((0..<scene.width).contains(flight.centre(of: leader, at: flight.steps).x))
+
+            let times = stride(from: flight.start, to: flight.end, by: flight.stepSeconds).map { $0 + flight.stepSeconds / 2 }
+            let dots = times.flatMap { squadron.dots(of: flight, at: $0) }
+            #expect(!dots.isEmpty)
+            #expect(dots.allSatisfy { !scene.isPine($0.x, $0.y) })
+            #expect(squadron.dots(of: flight, at: flight.end + flight.stepSeconds / 2).isEmpty)
+        }
     }
 
-    @Test func aCruiserAndAFighterNeverFlyTogether() throws {
-        let art = try #require(PixelBackdrop.art)
-        let sky = PixelBackdrop.ShipSky(squadrons: art.squadrons, random: SplitMix(seed: 5))
-        var flights: [(squadron: Int, start: TimeInterval, end: TimeInterval)] = []
+    @Test func everyClassFliesWithinAnHourAndAWingmanFliesItsLeadersClass() throws {
+        let squadron = try #require(PixelBackdrop.art?.fighters)
+        let sky = PixelBackdrop.ShipSky(squadron: squadron, random: SplitMix(seed: 9))
+        var flights: [TimeInterval: PixelBackdrop.Flight] = [:]
         for time in stride(from: 0.0, to: 3600, by: 0.25) {
-            guard let current = sky.flight(at: time), flights.last?.start != current.flight.start else { continue }
-            flights.append((current.squadron, current.flight.start, current.flight.end))
+            if let flight = sky.flight(at: time) { flights[flight.start] = flight }
         }
-        #expect(Set(flights.map(\.squadron)) == [0, 1])
-        #expect(zip(flights, flights.dropFirst()).allSatisfy { $1.start >= $0.end })
+        #expect(Set(flights.values.map(\.craft.name)) == Set(squadron.crafts.map(\.name)))
+        #expect(flights.values.contains { $0.members.count == 2 })
+        #expect(flights.values.allSatisfy { flight in flight.members.allSatisfy { $0.sprites == flight.craft.sprites } })
+    }
+
+    /// The rims lit on a ship left of the moon sit right of the ones lit once it has passed, whichever way it flies.
+    @Test func litRimsFaceTheMoonAndSwitchSidesAsAShipPassesIt() throws {
+        let squadron = try #require(PixelBackdrop.art?.fighters)
+        let moon = squadron.lighting.moonColumn
+        for craft in squadron.crafts {
+            for ltr in [true, false] {
+                let left = litCells(squadron, craft, ltr: ltr, column: moon - 100)
+                let right = litCells(squadron, craft, ltr: ltr, column: moon + 50)
+                let leftOnly = left.subtracting(right), rightOnly = right.subtracting(left)
+                func meanColumn(_ cells: Set<[Int]>) -> Double { Double(cells.map { $0[0] }.reduce(0, +)) / Double(cells.count) }
+                #expect(!leftOnly.isEmpty && !rightOnly.isEmpty, "\(craft.name) ltr \(ltr)")
+                #expect(meanColumn(leftOnly) > meanColumn(rightOnly), "\(craft.name) ltr \(ltr)")
+            }
+        }
+    }
+
+    @Test func litInkStepsBrighterAsAShipNearsTheMoon() throws {
+        let art = try #require(PixelBackdrop.art)
+        let squadron = try #require(art.fighters)
+        let dimToBright = ["moonMid", "moonSoft", "moonGlow"].compactMap { name in art.palette.firstIndex { $0.name == name } }
+        #expect(dimToBright.count == 3)
+        let litInks = Set(squadron.lighting.steps.map(\.ink))
+        for craft in squadron.crafts {
+            let inks = [120, 60, 30].map { distance in
+                Set(levelDots(squadron, craft, ltr: true, column: squadron.lighting.moonColumn - distance)
+                    .map(\.ink).filter(litInks.contains))
+            }
+            #expect(inks == dimToBright.map { [$0] }, "\(craft.name)")
+        }
     }
 
     /// The sky pauses whenever its window leaves the screen. Ten minutes of animated time in half-minute glances, a
     /// minute and a half paused between them, must fly fighters where the sidebar shows them: in the titlebar and the
     /// padding above the first project card.
     @Test func fightersFlyInViewAcrossShortSpellsOnScreen() throws {
-        let art = try #require(PixelBackdrop.art)
+        let squadron = try #require(PixelBackdrop.art?.fighters)
         let shownRows = 0..<44
         for seed: UInt64 in 1...5 {
-            let sky = PixelBackdrop.ShipSky(squadrons: art.squadrons, random: SplitMix(seed: seed))
+            let sky = PixelBackdrop.ShipSky(squadron: squadron, random: SplitMix(seed: seed))
             var fighters = Set<TimeInterval>()
             for spell in 0..<20 {
                 let start = Double(spell) * 120
                 for time in stride(from: start, to: start + 30, by: 0.05) {
                     let dots = sky.dots(at: time)
-                    guard let current = sky.flight(at: time), current.squadron == 0,
+                    guard let flight = sky.flight(at: time),
                           dots.contains(where: { shownRows.contains($0.y) && (0..<Int(SidebarView.width)).contains($0.x) })
                     else { continue }
-                    fighters.insert(current.flight.start)
+                    fighters.insert(flight.start)
                 }
             }
             #expect(!fighters.isEmpty, "seed \(seed)")
@@ -120,6 +149,24 @@ struct PixelBackdropTests {
         #expect(!dots.isEmpty)
         #expect(dots.allSatisfy { scene.isPine($0.x, $0.y) })
     }
+}
+
+/// A full-size `craft` flying level on row 15, clear of the moon disc and the pines, with its path centre on `column`.
+@MainActor
+private func levelDots(_ squadron: PixelBackdrop.Squadron, _ craft: PixelBackdrop.Squadron.Craft, ltr: Bool, column: Int) -> [PixelBackdrop.Dot] {
+    let leader = PixelBackdrop.Flight.Member(sprites: craft.sprites, lag: 0, dy: 0)
+    let flight = PixelBackdrop.Flight(craft: craft, members: [leader], ltr: ltr, angle: 0.001, startRow: 15,
+                                      steps: squadron.width + 20, stepSeconds: 1, start: 0, shrink: [1, 1, 1],
+                                      width: squadron.width)
+    guard let step = (0...flight.steps).first(where: { flight.centre(of: leader, at: $0).x == column }) else { return [] }
+    return squadron.dots(of: flight, at: Double(step) + 0.5)
+}
+
+/// The cells of `levelDots` that take a lit moon ink, as `[dx, dy]` from the path centre.
+@MainActor
+private func litCells(_ squadron: PixelBackdrop.Squadron, _ craft: PixelBackdrop.Squadron.Craft, ltr: Bool, column: Int) -> Set<[Int]> {
+    let lit = Set(squadron.lighting.steps.map(\.ink))
+    return Set(levelDots(squadron, craft, ltr: ltr, column: column).filter { lit.contains($0.ink) }.map { [$0.x - column, $0.y] })
 }
 
 /// The compiled-in scene's base grid, read straight from its JSON.
