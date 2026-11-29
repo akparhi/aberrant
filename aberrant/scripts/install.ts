@@ -11,10 +11,12 @@ const appName = "Aberrant";
 const cuaAppName = "Aberrant Computer Use";
 const usage = "Usage: bun aberrant/scripts/install.ts [--dest <dir, default /Applications>] [--configuration Debug|Release] [--source <built app>] [--cua <built helper app>]";
 
-/** `shown` replaces the command in the error, so a failure never prints the keychain password. */
-function run(command: string[], shown = command) {
-  const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "pipe" });
-  if (!result.success) throw new Error(`${shown.join(" ")} failed (${result.exitCode}): ${result.stderr.toString().trim()}`);
+/** `input.secret` is masked in the error, in case a tool's diagnostics echo what it read from stdin. */
+function run(command: string[], input?: { stdin: string; secret: string }) {
+  const stdin = input ? new TextEncoder().encode(input.stdin) : "ignore";
+  const result = Bun.spawnSync(command, { stdin, stdout: "pipe", stderr: "pipe" });
+  const stderr = result.stderr.toString().trim();
+  if (!result.success) throw new Error(`${command.join(" ")} failed (${result.exitCode}): ${input ? stderr.replaceAll(input.secret, "***") : stderr}`);
   return result.stdout.toString().trim();
 }
 
@@ -34,6 +36,16 @@ function identityHash(keychain: string) {
   return listed.match(new RegExp(`\\b([0-9A-F]{40}) "${identityName}"`))?.[1];
 }
 
+/**
+ * Runs one `security` command read from stdin, so the keychain password in it never reaches a process's argv.
+ * `security -i` exits with the status of its last command, so one command per call keeps failures visible.
+ */
+function securityWithPassword(password: string, args: string[]) {
+  if (args.some(arg => /[\r\n]/.test(arg))) throw new Error(`security ${args[0]} cannot take an argument with a line break`);
+  const line = args.map(arg => `"${arg.replace(/[\\"]/g, "\\$&")}"`).join(" ");
+  run(["/usr/bin/security", "-i"], { stdin: `${line}\n`, secret: password });
+}
+
 function readOrCreatePassword(path: string) {
   if (!existsSync(path)) {
     mkdirSync(dirname(path), { recursive: true });
@@ -49,10 +61,9 @@ function createIdentity(keychain: string, password: string) {
     const [key, cert, bundle] = ["key.pem", "cert.pem", "identity.p12"].map(name => join(work, name));
     run(["/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650", "-subj", `/CN=${identityName}`,
       "-addext", "keyUsage=critical,digitalSignature", "-addext", "extendedKeyUsage=critical,codeSigning", "-keyout", key, "-out", cert]);
-    const exportArgs = ["/usr/bin/openssl", "pkcs12", "-export", "-inkey", key, "-in", cert, "-out", bundle, "-passout"];
-    run([...exportArgs, `pass:${password}`], [...exportArgs, "pass:***"]);
-    const importArgs = ["/usr/bin/security", "import", bundle, "-k", keychain, "-T", "/usr/bin/codesign", "-P"];
-    run([...importArgs, password], [...importArgs, "***"]);
+    run(["/usr/bin/openssl", "pkcs12", "-export", "-inkey", key, "-in", cert, "-out", bundle, "-passout", "stdin"],
+      { stdin: `${password}\n`, secret: password });
+    securityWithPassword(password, ["import", bundle, "-k", keychain, "-T", "/usr/bin/codesign", "-P", password]);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -67,20 +78,26 @@ function ensureIdentity(): Signer {
   const home = homedir();
   const keychain = join(home, "Library/Keychains/aberrant-local-signing.keychain-db");
   const password = readOrCreatePassword(join(home, ".config/aberrant/signing-keychain-password"));
-  const unlock = () => Bun.spawnSync(["/usr/bin/security", "unlock-keychain", "-p", password, keychain], { stdout: "ignore", stderr: "ignore" }).success;
+  const unlock = () => {
+    try {
+      securityWithPassword(password, ["unlock-keychain", "-p", password, keychain]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   if (existsSync(keychain) && !(unlock() && identityHash(keychain))) {
     Bun.spawnSync(["/usr/bin/security", "delete-keychain", keychain], { stdout: "ignore", stderr: "ignore" });
     rmSync(keychain, { force: true });
   }
   if (!existsSync(keychain)) {
     mkdirSync(dirname(keychain), { recursive: true });
-    run(["/usr/bin/security", "create-keychain", "-p", password, keychain], ["/usr/bin/security", "create-keychain", "-p", "***", keychain]);
+    securityWithPassword(password, ["create-keychain", "-p", password, keychain]);
     if (!unlock()) throw new Error(`Cannot unlock ${keychain}`);
     createIdentity(keychain, password);
   }
   // Without this partition list codesign asks for the keychain password in a dialog; reapplied in case a run crashed before it.
-  const partitionArgs = ["/usr/bin/security", "set-key-partition-list", "-S", "apple-tool:,apple:", "-s", "-k"];
-  run([...partitionArgs, password, keychain], [...partitionArgs, "***", keychain]);
+  securityWithPassword(password, ["set-key-partition-list", "-S", "apple-tool:,apple:", "-s", "-k", password, keychain]);
   const hash = identityHash(keychain);
   if (!hash) throw new Error(`No "${identityName}" identity in ${keychain}`);
   return { kind: "identity", hash, keychain };

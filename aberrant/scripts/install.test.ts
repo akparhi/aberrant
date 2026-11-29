@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { usageDescriptions, usageStrings } from "./usage-strings";
@@ -151,6 +151,23 @@ test("a helper that fails verification leaves both installed bundles untouched",
   expect(runInstall(paths).exitCode).not.toBe(0);
   expect(inodes()).toEqual(before);
   expect(installed.map(verifies)).toEqual([true, true]);
+});
+
+test("the keychain password never appears in a spawned command's arguments", () => {
+  const paths = fixture();
+  const preload = join(paths.root, "record-argv.ts");
+  writeFileSync(preload, `import { appendFileSync } from "node:fs";
+const spawnSync = Bun.spawnSync;
+Bun.spawnSync = ((first, ...rest) => {
+  appendFileSync(process.env.HOME + "/argv.jsonl", JSON.stringify(Array.isArray(first) ? first : first.cmd) + "\\n");
+  return spawnSync(first, ...rest);
+}) as typeof spawnSync;
+`);
+  for (let run = 0; run < 2; run++) expect(runInstall(paths, ["--preload", preload])).toMatchObject({ exitCode: 0 });
+  const password = readFileSync(join(paths.home, ".config/aberrant/signing-keychain-password"), "utf8");
+  const commands: string[][] = readFileSync(join(paths.home, "argv.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
+  expect(commands.filter(([tool]) => tool === "/usr/bin/security").length).toBeGreaterThan(4);
+  expect(commands.filter(argv => argv.some(arg => arg.includes(password)))).toEqual([]);
 });
 
 test("install rebuilds a keychain a crashed run left without an identity", () => {
