@@ -132,25 +132,34 @@ extension ComputerUse_Runtime {
     }
 
     actor StubHelper: ComputerUseLaunching {
-        enum Event: Equatable { case run(HelperCommand), start(HelperLaunch), stop }
+        enum Event: Equatable { case run(HelperCommand), start(HelperLaunch), open(HelperLaunch), stop }
         struct Failure: Error {}
 
         private let clock: ManualClock
         private var failingStarts: Int
         private var proxiesPerPoll: [Int]
+        /// What each `call` prints, in order.
+        private var outputs: [Data]
         private(set) var events: [Event] = []
         private(set) var isRunning = false
         private let stops: AsyncStream<ContinuousClock.Instant>
         private let stopped: AsyncStream<ContinuousClock.Instant>.Continuation
 
-        init(clock: ManualClock, failingStarts: Int = 0, proxiesPerPoll: [Int] = []) {
+        init(clock: ManualClock, running: Bool = false, failingStarts: Int = 0, proxiesPerPoll: [Int] = [], outputs: [Data] = []) {
             self.clock = clock
+            isRunning = running
             self.failingStarts = failingStarts
             self.proxiesPerPoll = proxiesPerPoll
+            self.outputs = outputs
             (stops, stopped) = AsyncStream.makeStream()
         }
 
-        func run(_ command: HelperCommand) { events.append(.run(command)) }
+        func run(_ command: HelperCommand) -> Data {
+            events.append(.run(command))
+            return command.arguments.first == "call" ? outputs.removeFirst() : Data()
+        }
+
+        func open(_ launch: HelperLaunch) { events.append(.open(launch)) }
 
         func start(_ launch: HelperLaunch) throws {
             events.append(.start(launch))

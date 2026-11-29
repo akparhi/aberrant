@@ -72,6 +72,8 @@ final class Composition: ObservableObject {
     var notificationRecorder: RecordedNotificationDelivery?
     /// The static files launchers point agents at; nil when they could not be written.
     var launchFiles: AgentLaunchFiles.Paths?
+    /// `wireP4` serves it to agents; Settings › Permissions reads and requests through it.
+    let computerUse = ComputerUseHelper()
 
     private let ghostty: Ghostty.App
     let configDirectory: URL

@@ -3,13 +3,25 @@ import Darwin
 import os
 import AberrantCore
 
-extension Composition {
-    /// Serves `cua.ensure` and `cua.status` from one runtime, and stops its daemon when the app quits.
-    func wireP4() {
+/// The computer-use helper's one runtime, and what Settings › Permissions reads and requests through it.
+struct ComputerUseHelper {
+    let launcher: HelperProcessLauncher
+    let runtime: ComputerUseRuntime
+    let permissions: PermissionCenter
+
+    init() {
         let paths = CuaPaths(applicationsDirectory: AberrantPaths().applications)
-        let launcher = HelperProcessLauncher(socket: paths.socket)
-        let runtime = ComputerUseRuntime(paths: paths, launcher: launcher)
-        handlers.merge(CuaMethods.handlers(computerUse: runtime)) { $1 }
+        launcher = HelperProcessLauncher(socket: paths.socket)
+        runtime = ComputerUseRuntime(paths: paths, launcher: launcher)
+        permissions = PermissionCenter(helper: runtime, host: HostPermissions())
+    }
+}
+
+extension Composition {
+    /// Serves `cua.ensure` and `cua.status` from the helper's runtime, and stops its daemon when the app quits.
+    func wireP4() {
+        handlers.merge(CuaMethods.handlers(computerUse: computerUse.runtime)) { $1 }
+        let launcher = computerUse.launcher
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil
         ) { _ in launcher.terminateNow() }
@@ -45,18 +57,26 @@ actor HelperProcessLauncher: ComputerUseLaunching {
         self.socket = socket
     }
 
-    func run(_ command: HelperCommand) async throws {
+    func run(_ command: HelperCommand) async throws -> Data {
         let process = Process()
         process.executableURL = command.executable
         process.arguments = command.arguments
+        let output = Pipe()
         process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
+        process.standardOutput = output
         process.standardError = FileHandle.nullDevice
         let (exit, ended) = AsyncStream<Never>.makeStream()
         process.terminationHandler = { _ in ended.finish() }
         try process.run()
+        var data = Data()
+        for try await byte in output.fileHandleForReading.bytes { data.append(byte) }
         for await _ in exit {}
         guard process.terminationStatus == 0 else { throw Failure.exited(status: process.terminationStatus) }
+        return data
+    }
+
+    func open(_ launch: HelperLaunch) {
+        _ = Self.openNewInstance(launch)
     }
 
     func start(_ launch: HelperLaunch) async throws {

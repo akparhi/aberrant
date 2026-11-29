@@ -23,8 +23,10 @@ public struct HelperLaunch: Equatable, Sendable {
 
 /// Process control for the computer-use helper. The app wires it to LaunchServices; tests stub it.
 public protocol ComputerUseLaunching: Sendable {
-    /// Runs a helper tool to completion and throws when it fails.
-    func run(_ command: HelperCommand) async throws
+    /// Runs a helper tool to completion and returns its standard output. Throws when it fails.
+    @discardableResult func run(_ command: HelperCommand) async throws -> Data
+    /// Opens the helper bundle as a separate app once and returns without waiting for it.
+    func open(_ launch: HelperLaunch) async
     /// Returns once a daemon accepts connections on the socket, adopting one that already does.
     func start(_ launch: HelperLaunch) async throws
     func stop() async
@@ -123,11 +125,54 @@ public actor ComputerUseRuntime: ComputerUseService {
             _ = try? await starting?.value
             guard policy.stopIfIdle(at: now()) == .stop else { continue }
             watcher = nil
-            let task = Task { await launcher.stop() }
-            stopping = task
-            await task.value
-            if stopping == task { stopping = nil }
+            await stopDaemon()
             return
         }
+    }
+
+    private func stopDaemon() async {
+        let task = Task { await launcher.stop() }
+        stopping = task
+        await task.value
+        if stopping == task { stopping = nil }
+    }
+}
+
+extension ComputerUseRuntime: HelperPermissionAccess {
+    public func grants() async throws -> HelperGrants {
+        let id = try helperBundleID()
+        let wasRunning = await launcher.isRunning
+        var grants = try await readGrants(helperBundleID: id)
+        // macOS answers a process's Screen Recording check once, so a daemon older than a new grant still reports it
+        // missing. Restart only when no agent is using the daemon.
+        let missing = !(grants.accessibility && grants.screenRecording)
+        if wasRunning, missing, await launcher.proxyCount(socket: paths.socket) == 0 {
+            await stopDaemon()
+            grants = try await readGrants(helperBundleID: id)
+        }
+        return grants
+    }
+
+    public func requestGrant() async throws {
+        _ = try helperBundleID()
+        // The pinned cua-driver refuses check_permissions {"prompt":true} from every caller. This internal flag of the
+        // same pin is the one path that raises the macOS dialog for the helper's own bundle.
+        await launcher.open(HelperLaunch(bundle: paths.helperBundle, arguments: ["--cua-internal-permission-probe-request"]))
+    }
+
+    private func readGrants(helperBundleID: String) async throws -> HelperGrants {
+        _ = try await ensure()
+        let output = try await launcher.run(HelperCommand(
+            executable: paths.executable,
+            arguments: ["call", "check_permissions", #"{"prompt":false}"#, "--socket", paths.socket.path]
+        ))
+        return try HelperGrants(checkPermissionsOutput: output, helperBundleID: helperBundleID)
+    }
+
+    private func helperBundleID() throws -> String {
+        guard let id = Bundle(url: paths.helperBundle)?.bundleIdentifier else {
+            throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: paths.helperBundle.path])
+        }
+        return id
     }
 }
