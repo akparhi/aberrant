@@ -62,6 +62,12 @@ import Testing
         #expect(sockets.allSatisfy { $0.path.utf8.count < 104 })
     }
 
+    @Test func anIsolatedSocketNameAlwaysCarriesEightHexDigits() {
+        let applications = URL(fileURLWithPath: "/tmp/instance35/Applications")
+        let paths = CuaPaths(applicationsDirectory: applications, temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"), userID: 501)
+        #expect(paths.socket.path == "/private/var/tmp/aberrant-cua-501-0445b693/cua.sock")
+    }
+
     @Test func fallsBackWhenSocketExceedsDarwinByteLimit() {
         let directory = URL(fileURLWithPath: "/tmp/" + String(repeating: "界", count: 33))
         let paths = CuaPaths(temporaryDirectory: directory, userID: 501)

@@ -24,7 +24,7 @@ public struct CuaPaths: Sendable {
             // FNV-1a, because the name must be the same in every process that computes it.
             let hash = applicationsDirectory.standardizedFileURL.path.utf8
                 .reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }
-            name += "-" + String(hash & 0xffff_ffff, radix: 16)
+            name += String(format: "-%08x", UInt32(truncatingIfNeeded: hash))
         }
         var directory = temporaryDirectory.appendingPathComponent(name, isDirectory: true)
         // Darwin's 104-byte sun_path must also fit a terminating NUL.
