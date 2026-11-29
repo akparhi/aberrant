@@ -121,7 +121,7 @@ await withInstance({}, async instance => {
     assert.ok(daemon && extra.length === 0, `one daemon for two calls, started: ${daemons(log)}`);
     const socket = readFileSync(log, "utf8").match(/serve --socket (.*) --cursor-theme/)![1]!;
     assert.match(readFileSync(log, "utf8"),
-      /^theme install .*aberrant\.cua-theme\nserve \d+ serve --socket .* --cursor-theme dev\.aberrant\.cursor\.aberrant --no-permissions-gate\n$/);
+      /^theme install .*aberrant\.cua-theme\nserve \d+ serve --socket .* --cursor-theme dev\.aberrant\.cursor\.aberrant --no-permissions-gate --grant existing-profile\n$/);
     assert.notEqual(socket, sharedSocket, "the isolated helper has its own socket");
     assert.match(socket, new RegExp(`/aberrant-cua-${process.getuid!()}-[0-9a-f]{8}/cua\\.sock$`));
     const job = launchServicesJob(daemon);

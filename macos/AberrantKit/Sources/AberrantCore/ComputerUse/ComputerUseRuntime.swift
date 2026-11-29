@@ -161,10 +161,12 @@ public actor ComputerUseRuntime: ComputerUseService {
             arguments: ["install", theme.path]
         ), by: deadline)
         // Settings owns the permission flow. Without the flag, a daemon missing a grant shows its own panel and does not serve.
+        // The existing-profile grant lets agents attach to the user’s running Chrome profiles; Chrome still asks per connection.
         try await launcher.start(HelperLaunch(
             bundle: paths.helperBundle,
             arguments: [
                 "serve", "--socket", paths.socket.path, "--cursor-theme", Self.cursorThemeID, "--no-permissions-gate",
+                "--grant", "existing-profile",
             ]
         ), socket: paths.socket, by: deadline)
     }

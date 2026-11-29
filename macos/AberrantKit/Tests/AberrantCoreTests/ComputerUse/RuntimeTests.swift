@@ -18,6 +18,7 @@ import Testing
         bundle: URL(fileURLWithPath: bundle, isDirectory: true),
         arguments: [
             "serve", "--socket", socket.path, "--cursor-theme", "dev.aberrant.cursor.aberrant", "--no-permissions-gate",
+            "--grant", "existing-profile",
         ]
     ), socket: socket)
     static let stop = StubHelper.Event.stop(socket)
