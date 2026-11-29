@@ -27,7 +27,7 @@ public enum LauncherTemplate {
         agents: AgentOverrides = AgentOverrides()
     ) -> String {
         let claudeFlags = ([
-            "--settings", shellWord(claudeSettingsPath), "--strict-mcp-config", "--mcp-config", shellWord(mcpConfigPath),
+            "--settings", shellWord(claudeSettingsPath), "--mcp-config", shellWord(mcpConfigPath),
         ] + [agents.claude.arguments].compactMap { $0 }).joined(separator: " ")
         let codexFlags = ([codexFlags(executable: aberrantExecutable, computerUse: computerUse)]
             + [agents.codex.arguments].compactMap { $0 }).joined(separator: " ")

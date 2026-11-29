@@ -115,7 +115,7 @@ async function main() {
       const settings = join(agentDir, "claude-settings.json");
       const mcpFor = (computerUse: boolean) => join(agentDir, computerUse ? "mcp-computer-use.json" : "mcp.json");
       for (const [name, computerUse] of [["claude", false], ["claudeCua", true]] as const) {
-        assert.deepEqual(ready[name].argv, ["--settings", settings, "--strict-mcp-config", "--mcp-config", mcpFor(computerUse)],
+        assert.deepEqual(ready[name].argv, ["--settings", settings, "--mcp-config", mcpFor(computerUse)],
           `${name} gets the expanded Claude flags`);
         assert.equal(ready[name].env.CLAUDE_CODE_ENABLE_TODO_TOOLS, "1", `${name} runs with the todo tools enabled`);
       }
@@ -127,7 +127,7 @@ async function main() {
       assert.deepEqual(claudeLaunch(ready.claudeCua.argv).mcpServers,
         { aberrant: { command: cli, args: ["mcp"] }, "aberrant-cua": { command: cli, args: ["cua", "mcp"] } },
         "computerUse default attaches aberrant-cua too");
-      pass("2 claude flags", "Claude gets --settings claude-settings.json --strict-mcp-config --mcp-config mcp.json " +
+      pass("2 claude flags", "Claude gets --settings claude-settings.json --mcp-config mcp.json " +
         "(mcp-computer-use.json by default), CLAUDE_CODE_ENABLE_TODO_TOOLS=1, seven hooks on the bundled CLI");
 
       const codex = codexLaunch(ready.codex.argv);

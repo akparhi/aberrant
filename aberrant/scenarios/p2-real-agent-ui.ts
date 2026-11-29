@@ -240,7 +240,7 @@ async function main() {
       await Bun.sleep(1_500);
       // A shell in a split runs no launcher and starts in ~, so the split types the project folder and the flags the
       // launcher expands.
-      const flags = `--settings '${agentDir}/claude-settings.json' --strict-mcp-config --mcp-config '${agentDir}/mcp.json'`;
+      const flags = `--settings '${agentDir}/claude-settings.json' --mcp-config '${agentDir}/mcp.json'`;
       await type(right, `cd ${projectDir} && ${claude(setOnly("beta")).replace("claude ", `claude ${flags} `)}`);
       const pairB = await watch("Claude B attached and its set_status", snapshot => statuses(snapshot, tab),
         value => value.length === 2 && value[1] === "needsInput", 120_000);

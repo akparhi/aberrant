@@ -35,7 +35,7 @@ struct AgentOverridesTests {
     @Test func launcherUsesConfiguredBinaryOnlyForBareAgentCommands() {
         let agents = AgentOverrides(claude: .init(binary: "/opt/my claude", arguments: "--verbose"), codex: .init(binary: "/opt/codex"))
         let claude = LauncherTemplate.expand("claude {claude.flags}", claudeSettingsPath: "/s", mcpConfigPath: "/m", agents: agents)
-        #expect(claude.contains("'/opt/my claude' --settings '/s' --strict-mcp-config --mcp-config '/m' --verbose"))
+        #expect(claude.contains("'/opt/my claude' --settings '/s' --mcp-config '/m' --verbose"))
         let expandedLauncher = LauncherTemplate.expand(
             Launcher(id: LauncherID(rawValue: "codex"), name: "Codex", run: "codex {codex.flags}"),
             launchFiles: .init(claudeSettings: URL(fileURLWithPath: "/s"), mcpConfig: URL(fileURLWithPath: "/m"), computerUseMcpConfig: URL(fileURLWithPath: "/c")),
