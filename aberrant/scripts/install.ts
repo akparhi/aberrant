@@ -118,11 +118,19 @@ function cdhash(bundle: string) {
  * touches nothing. Bytes differ on every identity signature (signing time); the CDHash covers the code, Info.plist,
  * resources and entitlements only, and is read from the signature, so it alone cannot see files damaged since.
  */
-function swapIfChanged(staged: string, target: string, verifyFlags: string[]) {
+function swapIfChanged({ staged, target, verifyFlags }: { staged: string; target: string; verifyFlags: string[] }) {
   const intact = existsSync(target) && Bun.spawnSync(["/usr/bin/codesign", "--verify", ...verifyFlags, "--strict", target]).success;
   if (intact && cdhash(target) === cdhash(staged)) return;
-  rmSync(target, { recursive: true, force: true });
-  renameSync(staged, target);
+  // Moved aside rather than deleted, so a failed rename puts the old bundle back instead of leaving none.
+  const previous = `${staged}.previous`;
+  const hadTarget = existsSync(target);
+  if (hadTarget) renameSync(target, previous);
+  try {
+    renameSync(staged, target);
+  } catch (error) {
+    if (hadTarget) renameSync(previous, target);
+    throw error;
+  }
 }
 
 function install() {
@@ -145,7 +153,7 @@ function install() {
 
   mkdirSync(dest, { recursive: true });
   const target = join(dest, `${appName}.app`);
-  // Stage beside the target so the swap is one rename and a failed copy or signature leaves the old app alone.
+  // Stage beside the targets so each swap is a rename, and both bundles verify before either replaces anything.
   const staging = mkdtempSync(join(dest, `.${appName}-install-`));
   try {
     const staged = join(staging, `${appName}.app`);
@@ -163,7 +171,6 @@ function install() {
     const by = signer();
     sign(staged, by, ["--deep", "--preserve-metadata=entitlements"]);
     verify(staged, by, ["--deep"]);
-    swapIfChanged(staged, target, ["--deep"]);
 
     // A bundle of its own beside the host, so the helper's TCC grants survive host rebuilds (D19).
     // Ad hoc keeps build-cua's signature, which stays stable until pin.json changes.
@@ -171,7 +178,9 @@ function install() {
     run(["/usr/bin/ditto", cuaSource, stagedCua]);
     if (by.kind === "identity") sign(stagedCua, by);
     verify(stagedCua, by);
-    swapIfChanged(stagedCua, join(dest, `${cuaAppName}.app`), []);
+
+    swapIfChanged({ staged, target, verifyFlags: ["--deep"] });
+    swapIfChanged({ staged: stagedCua, target: join(dest, `${cuaAppName}.app`), verifyFlags: [] });
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

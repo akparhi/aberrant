@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { usageDescriptions, usageStrings } from "./usage-strings";
@@ -136,6 +136,21 @@ test("a reinstall of unchanged sources repairs bundles damaged after install", (
   expect(bundles.map(verifies)).toEqual([false, false]);
   install(paths);
   expect(bundles.map(verifies)).toEqual([true, true]);
+});
+
+test("a helper that fails verification leaves both installed bundles untouched", () => {
+  const paths = fixture();
+  install(paths);
+  const installed = ["Aberrant.app", "Aberrant Computer Use.app"].map(name => join(paths.dest, name));
+  const inodes = () => installed.map(bundle => statSync(bundle).ino);
+  const before = inodes();
+  mkdirSync(join(paths.app, "Contents/Resources"));
+  writeFileSync(join(paths.app, "Contents/Resources/new.txt"), "a newer host");
+  mkdirSync(join(paths.cua, "Contents/Resources"));
+  symlinkSync("/etc/hosts", join(paths.cua, "Contents/Resources/outside"));
+  expect(runInstall(paths).exitCode).not.toBe(0);
+  expect(inodes()).toEqual(before);
+  expect(installed.map(verifies)).toEqual([true, true]);
 });
 
 test("install rebuilds a keychain a crashed run left without an identity", () => {
