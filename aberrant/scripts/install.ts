@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { repoRoot } from "./env";
 import { builtApp } from "./launch";
+import { usageStrings } from "./usage-strings";
 
 const appName = "Aberrant";
 const cuaAppName = "Aberrant Computer Use";
@@ -55,6 +56,11 @@ function install() {
     const plist = join(staged, "Contents/Info.plist");
     for (const key of ["CFBundleName", "CFBundleDisplayName"]) {
       run(["/usr/bin/plutil", "-replace", key, "-string", appName, plist]);
+    }
+    const info: unknown = JSON.parse(run(["/usr/bin/plutil", "-convert", "json", "-o", "-", plist]));
+    if (typeof info !== "object" || info === null || Array.isArray(info)) throw new Error(`${plist} is not a dictionary`);
+    for (const [key, text] of Object.entries(usageStrings(info))) {
+      run(["/usr/bin/plutil", "-replace", key, "-string", text, plist]);
     }
     run(["/usr/bin/xattr", "-cr", staged]);
     // yagni: ad hoc signature, so TCC grants reset per build. A stable identity would keep them (PLAN open question 3).
