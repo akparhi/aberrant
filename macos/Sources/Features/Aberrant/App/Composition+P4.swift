@@ -6,7 +6,7 @@ import AberrantCore
 extension Composition {
     /// Serves `cua.ensure` and `cua.status` from one runtime, and stops its daemon when the app quits.
     func wireP4() {
-        let paths = CuaPaths()
+        let paths = CuaPaths(applicationsDirectory: AberrantPaths().applications)
         let launcher = HelperProcessLauncher(socket: paths.socket)
         let runtime = ComputerUseRuntime(paths: paths, launcher: launcher)
         handlers.merge(CuaMethods.handlers(computerUse: runtime)) { $1 }

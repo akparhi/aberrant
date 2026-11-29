@@ -8,14 +8,13 @@ public struct CuaPaths: Sendable {
         helperBundle.appendingPathComponent("Contents/MacOS/cua-driver")
     }
 
+    /// `applicationsDirectory` is where `install.ts` puts the helper beside Aberrant.
     public init(
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
+        applicationsDirectory: URL = URL(fileURLWithPath: "/Applications", isDirectory: true),
         temporaryDirectory: URL = FileManager.default.temporaryDirectory,
         userID: UInt32 = getuid()
     ) {
-        helperBundle = homeDirectory.appendingPathComponent(
-            "Library/Application Support/aberrant/cua/Aberrant Computer Use.app", isDirectory: true
-        )
+        helperBundle = applicationsDirectory.appendingPathComponent("Aberrant Computer Use.app", isDirectory: true)
         let suffix = "aberrant-cua-\(userID)/cua.sock"
         let candidate = temporaryDirectory.appendingPathComponent(suffix)
         // Darwin's 104-byte sun_path must also fit a terminating NUL.

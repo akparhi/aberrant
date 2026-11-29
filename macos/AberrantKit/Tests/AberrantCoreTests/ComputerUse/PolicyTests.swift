@@ -43,16 +43,17 @@ import Testing
     }
 
     @Test func usesPerUserSocketAndInstalledHelperPaths() {
-        let paths = CuaPaths(
-            homeDirectory: URL(fileURLWithPath: "/Users/example"),
-            temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"),
-            userID: 501
-        )
+        let paths = CuaPaths(temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"), userID: 501)
         #expect(paths.socket.path == "/private/var/tmp/aberrant-cua-501/cua.sock")
         #expect(paths.socket.path.utf8.count < 104)
-        let bundle = "/Users/example/Library/Application Support/aberrant/cua/Aberrant Computer Use.app"
+        let bundle = "/Applications/Aberrant Computer Use.app"
         #expect(paths.helperBundle.path == bundle)
         #expect(paths.executable.path == "\(bundle)/Contents/MacOS/cua-driver")
+    }
+
+    @Test func findsTheHelperInAnIsolatedApplicationsDirectory() {
+        let paths = CuaPaths(applicationsDirectory: URL(fileURLWithPath: "/tmp/instance/Applications"), userID: 501)
+        #expect(paths.helperBundle.path == "/tmp/instance/Applications/Aberrant Computer Use.app")
     }
 
     @Test func fallsBackWhenSocketExceedsDarwinByteLimit() {

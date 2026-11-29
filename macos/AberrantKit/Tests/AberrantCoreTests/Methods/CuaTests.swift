@@ -6,7 +6,7 @@ extension Methods {
     @Suite("Methods.Cua")
     struct Cua {
         private static let paths = CuaPaths(
-            homeDirectory: URL(fileURLWithPath: "/Users/tester"), temporaryDirectory: URL(fileURLWithPath: "/tmp"), userID: 501
+            applicationsDirectory: URL(fileURLWithPath: "/Users/tester/Applications"), temporaryDirectory: URL(fileURLWithPath: "/tmp"), userID: 501
         )
 
         private actor FakeHelper: ComputerUseService {

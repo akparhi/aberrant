@@ -25,8 +25,8 @@ const listening = (path: string) => new Promise<boolean>(resolve => {
  * A stand-in for the signed helper bundle. `serve` listens on its socket like cua-driver and logs its pid; `mcp`
  * idles like an attached proxy. The theme tool only logs. No stub touches the screen, input or accessibility.
  */
-function installStubHelper(userHome: string, log: string) {
-  const contents = join(userHome, "Library/Application Support/aberrant/cua/Aberrant Computer Use.app/Contents");
+function installStubHelper(applications: string, log: string) {
+  const contents = join(applications, "Aberrant Computer Use.app/Contents");
   mkdirSync(join(contents, "MacOS"), { recursive: true });
   mkdirSync(join(contents, "Resources"), { recursive: true });
   writeFileSync(join(contents, "Resources/aberrant.cua-theme"), "stub theme\n");
@@ -73,7 +73,7 @@ assert.equal(await listening(sharedSocket), false, `another daemon serves ${shar
 await withInstance({}, async instance => {
   const log = join(instance.home, "cua.log");
   const proxyPids = join(instance.home, "proxies");
-  const driver = installStubHelper(join(instance.home, "user"), log);
+  const driver = installStubHelper(join(instance.home, "Applications"), log);
   const cli = join(builtApp(repoRoot, "Debug"), "Contents/MacOS/aberrant");
 
   // Every new terminal types this: two concurrent `aberrant cua mcp` runs on the tab's own token, as two agents would.

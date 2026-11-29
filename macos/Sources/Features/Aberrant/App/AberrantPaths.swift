@@ -4,6 +4,8 @@ struct AberrantPaths {
     let config: URL
     let state: URL
     let data: URL
+    /// Where the computer-use helper is installed. An isolated instance gets its own, so it never runs the user's helper.
+    let applications: URL
 
     var socket: URL { state.appendingPathComponent("control.sock") }
 
@@ -13,6 +15,7 @@ struct AberrantPaths {
             config = root.appendingPathComponent("config", isDirectory: true)
             state = root.appendingPathComponent("state", isDirectory: true)
             data = root.appendingPathComponent("data", isDirectory: true)
+            applications = root.appendingPathComponent("Applications", isDirectory: true)
         } else {
             let home = FileManager.default.homeDirectoryForCurrentUser
             func directory(_ key: String, fallback: String) -> URL {
@@ -27,6 +30,7 @@ struct AberrantPaths {
             config = directory("XDG_CONFIG_HOME", fallback: ".config")
             state = directory("XDG_STATE_HOME", fallback: ".local/state")
             data = directory("XDG_DATA_HOME", fallback: ".local/share")
+            applications = URL(fileURLWithPath: "/Applications", isDirectory: true)
         }
     }
 }

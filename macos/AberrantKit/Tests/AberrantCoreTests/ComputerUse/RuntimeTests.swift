@@ -4,11 +4,11 @@ import Testing
 
 @Suite("ComputerUse.Runtime") struct ComputerUse_Runtime {
     static let paths = CuaPaths(
-        homeDirectory: URL(fileURLWithPath: "/Users/example"),
+        applicationsDirectory: URL(fileURLWithPath: "/Applications"),
         temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"),
         userID: 501
     )
-    static let bundle = "/Users/example/Library/Application Support/aberrant/cua/Aberrant Computer Use.app"
+    static let bundle = "/Applications/Aberrant Computer Use.app"
     static let installTheme = HelperCommand(
         executable: URL(fileURLWithPath: "\(bundle)/Contents/MacOS/cua-cursor-theme"),
         arguments: ["install", "\(bundle)/Contents/Resources/aberrant.cua-theme"]
