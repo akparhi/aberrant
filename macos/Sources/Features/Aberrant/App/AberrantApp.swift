@@ -46,7 +46,8 @@ final class AberrantApp {
     static func showSettings() -> Bool {
         guard let app else { return false }
         if app.settingsWindow == nil {
-            let root = AberrantSettingsView(configDirectory: app.configDirectory)
+            let permissions = PermissionsModel(center: app.composition.computerUse.permissions) { NSWorkspace.shared.open($0) }
+            let root = AberrantSettingsView(configDirectory: app.configDirectory, permissions: permissions)
                 .environment(\.chromeTheme, app.composition.theme.tokens.chrome)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
             window.title = "Settings"

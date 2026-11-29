@@ -2,22 +2,37 @@ import AberrantCore
 import AppKit
 import SwiftUI
 
-/// One left-nav entry. Adding a section is one case plus its pane in `SettingsView.pane`.
+/// One left-nav entry. Adding a section is one case, its title and symbol, and its pane in `AberrantSettingsView.pane`.
 public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
     case agents
+    case permissions
 
     public var id: String { rawValue }
-    var title: String { "Agents" }
-    var symbol: String { "cpu" }
+
+    var title: String {
+        switch self {
+        case .agents: "Agents"
+        case .permissions: "Permissions"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .agents: "cpu"
+        case .permissions: "lock.shield"
+        }
+    }
 }
 
 public struct AberrantSettingsView: View {
     let configDirectory: URL
+    @ObservedObject var permissions: PermissionsModel
     @State private var selection = SettingsSection.agents
     @Environment(\.chromeTheme) private var chrome
 
-    public init(configDirectory: URL) {
+    public init(configDirectory: URL, permissions: PermissionsModel) {
         self.configDirectory = configDirectory
+        self.permissions = permissions
     }
 
     public var body: some View {
@@ -50,8 +65,34 @@ public struct AberrantSettingsView: View {
     @ViewBuilder private var pane: some View {
         switch selection {
         case .agents: AgentsPane(configDirectory: configDirectory)
+        case .permissions:
+            PermissionsPane(
+                snapshot: permissions.snapshot,
+                onRequest: { permission in Task { await permissions.request(permission) } },
+                onOpenSettings: permissions.openSettings
+            )
+            .task { await permissions.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                Task { await permissions.refresh() }
+            }
         }
     }
+}
+
+private struct SettingsCard: ViewModifier {
+    @Environment(\.chromeTheme) private var chrome
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(chrome.border.swiftUIColor))
+    }
+}
+
+extension View {
+    func settingsCard() -> some View { modifier(SettingsCard()) }
 }
 
 private struct AgentsPane: View {
@@ -121,9 +162,7 @@ private struct AgentCard: View {
             }
             row("Launch arguments") { field("", text: $arguments) { commit(argsKey, arguments) } }
         }
-        .padding(16)
-        .background(chrome.raised.swiftUIColor, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(chrome.border.swiftUIColor))
+        .settingsCard()
         .task(id: binary.isEmpty) { await refresh() }
     }
 
