@@ -19,7 +19,7 @@ struct LauncherTemplateTests {
             printf '%s\\0' "$CLAUDE_CODE_ENABLE_TODO_TOOLS" "$CLAUDE_CODE_TASK_LIST_ID"
             """)
         #expect(words == [
-            "1", "inherited-list", "--model", "haiku", "--settings", settings, "--strict-mcp-config", "--mcp-config", mcp,
+            "1", "inherited-list", "--model", "haiku", "--settings", settings, "--mcp-config", mcp,
             "0", "inherited-list",
         ])
     }

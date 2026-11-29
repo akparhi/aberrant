@@ -250,7 +250,7 @@ export function claudeLaunch(argv: string[]): Launch {
     assert.ok(index >= 0 && argv[index + 1], `Claude flags include ${name}`);
     return argv[index + 1]!;
   };
-  assert.ok(argv.includes("--strict-mcp-config"), "Claude flags include --strict-mcp-config");
+  assert.ok(!argv.includes("--strict-mcp-config"), "Claude keeps the user's own MCP servers");
   const settings = JSON.parse(readFileSync(flag("--settings"), "utf8"));
   const hooks = Object.fromEntries(Object.entries(settings.hooks as Record<string, { hooks: { command: string }[] }[]>)
     .map(([event, groups]) => [event, groups.flatMap(group => group.hooks.map(hook => hook.command))]));
@@ -337,7 +337,7 @@ if (import.meta.main) {
       writeFileSync(files.settings, JSON.stringify({ hooks: { Stop: [{ hooks: [{ command: "/bin/ps -o comm= -p $PPID" }] }] } }));
       writeFileSync(files.mcp, JSON.stringify({ mcpServers: {} }));
       const agent = new Agent(join(scratch, "mail"));
-      const child = Bun.spawn([bin.claude, agent.mailbox, "--settings", files.settings, "--strict-mcp-config", "--mcp-config", files.mcp]);
+      const child = Bun.spawn([bin.claude, agent.mailbox, "--settings", files.settings, "--mcp-config", files.mcp]);
       const ready = await agent.ready();
       assert.equal(ready.agentPid, child.pid, "the driver is the fake claude's child");
       const ran = await agent.send({ hook: { hook_event_name: "Stop", session_id: "self-check" } });
