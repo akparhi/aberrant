@@ -9,8 +9,11 @@ public final class PermissionsModel: ObservableObject {
     @Published public private(set) var requesting: Permission?
     /// The last request that could not run.
     @Published public private(set) var failedRequest: Permission?
-    /// A helper grant arrived while agents were using a daemon that may still lack it.
+    /// The serving daemon may still lack a grant, so agents using it may need to close.
     @Published public private(set) var agentsNeedRestart = false
+    /// The last request that ran but left its permission missing, as when the user has yet to finish in System
+    /// Settings or closed the dialog.
+    @Published public private(set) var unfinishedRequest: Permission?
     private let center: PermissionCenter
     private let open: (URL) -> Void
     private var reading: Task<Void, Never>?
@@ -35,12 +38,14 @@ public final class PermissionsModel: ObservableObject {
         guard requesting == nil else { return }
         requesting = permission
         failedRequest = nil
+        unfinishedRequest = nil
         do {
             try await center.request(permission)
         } catch {
             failedRequest = permission
         }
         await refresh()
+        if failedRequest == nil, snapshot[permission] == .missing { unfinishedRequest = permission }
         requesting = nil
     }
 
@@ -53,12 +58,9 @@ public final class PermissionsModel: ObservableObject {
             readAgain = false
             async let helper = center.helperStates()
             snapshot = snapshot.merging(await center.hostStates())
-            let helperStates = await helper
-            if helperStates.contains(where: { $0.value == .granted && snapshot[$0.key] == .missing }) {
-                agentsNeedRestart = true
-            }
-            snapshot = snapshot.merging(helperStates)
-            if agentsNeedRestart { agentsNeedRestart = await center.agentsAttached() }
+            snapshot = snapshot.merging(await helper)
+            if let unfinishedRequest, snapshot[unfinishedRequest] != .missing { self.unfinishedRequest = nil }
+            agentsNeedRestart = await center.helperNeedsRestart()
         } while readAgain
         reading = nil
     }

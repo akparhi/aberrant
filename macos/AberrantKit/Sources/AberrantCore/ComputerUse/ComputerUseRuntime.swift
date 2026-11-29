@@ -21,19 +21,45 @@ public struct HelperLaunch: Equatable, Sendable {
     }
 }
 
-/// Process control for the computer-use helper. The app wires it to LaunchServices; tests stub it.
+/// The daemon serving a socket.
+public struct ServingHelper: Equatable, Sendable {
+    /// Pid and start time, which name one process even after macOS reuses the pid.
+    public struct ID: Hashable, Sendable {
+        public let pid: pid_t
+        public let started: UInt64
+
+        public init(pid: pid_t, started: UInt64) {
+            self.pid = pid
+            self.started = started
+        }
+    }
+
+    public let id: ID
+    /// False when the helper was upgraded in place after this daemon started, so it still runs the old build.
+    public let isCurrentBuild: Bool
+
+    public init(id: ID, isCurrentBuild: Bool) {
+        self.id = id
+        self.isCurrentBuild = isCurrentBuild
+    }
+}
+
+/// Process control for the computer-use helper. `HelperProcessLauncher` implements it; tests stub it.
 public protocol ComputerUseLaunching: Sendable {
-    /// Runs a helper tool to completion and returns its standard output. Throws when it fails or overruns its deadline.
-    @discardableResult func run(_ command: HelperCommand) async throws -> Data
+    /// Runs a helper tool to completion and returns its standard output. Throws when it fails, killing it when it
+    /// still runs at `deadline`.
+    @discardableResult func run(_ command: HelperCommand, by deadline: ContinuousClock.Instant) async throws -> Data
     /// Opens the helper bundle once as a separate app and returns after that instance exits.
     func request(_ launch: HelperLaunch) async throws
-    /// Returns once the helper serves `socket`, adopting a helper daemon that already does. Throws, and signals
-    /// nothing, when another program holds the socket.
-    func start(_ launch: HelperLaunch, socket: URL) async throws
-    /// Stops every helper daemon serving `socket`.
-    func stop(socket: URL) async throws
-    /// True when a helper daemon accepts connections on `socket`.
-    func isServing(socket: URL) async -> Bool
+    /// Returns once the installed helper build serves `socket`, adopting a daemon of that build that already does.
+    /// Gives up at `deadline` and stops what it opened soon after. Throws, and signals nothing, when another program
+    /// holds the socket.
+    func start(_ launch: HelperLaunch, socket: URL, by deadline: ContinuousClock.Instant) async throws
+    /// Stops every helper daemon serving `socket` with SIGTERM, then SIGKILL for any still running at `deadline`.
+    /// Throws when one outlives SIGKILL.
+    func stop(socket: URL, by deadline: ContinuousClock.Instant) async throws
+    /// The helper daemon accepting connections on `socket`, nil when none does.
+    func serving(socket: URL) async -> ServingHelper?
     /// Counts the helper's `mcp` proxies attached to `socket`. Throws when the process table cannot be read.
     func proxyCount(socket: URL) async throws -> Int
 }
@@ -44,6 +70,9 @@ public actor ComputerUseRuntime: ComputerUseService {
     public static let cursorThemeID = "dev.aberrant.cursor.aberrant"
     /// `aberrant cua mcp` execs into the proxy, so the proxy processes, not the control calls, show who is attached.
     private static let proxyPollInterval: Duration = .seconds(10)
+    private static let stopGrace: Duration = .seconds(5)
+    /// How long Settings waits for a fresh helper to answer a grants read.
+    private static let readTimeout: Duration = .seconds(10)
 
     private let paths: CuaPaths
     private let launcher: any ComputerUseLaunching
@@ -57,6 +86,9 @@ public actor ComputerUseRuntime: ComputerUseService {
     private var stopping: Task<Void, Never>?
     private var watcher: Task<Void, Never>?
     private var readingGrants: Task<HelperGrants, any Error>?
+    private var lastGrants: HelperGrants?
+    /// The daemon that was serving when a read first showed a grant arrive. macOS may keep its old answer.
+    private var missesGrant: ServingHelper.ID?
 
     public init(
         paths: CuaPaths = CuaPaths(),
@@ -72,12 +104,13 @@ public actor ComputerUseRuntime: ComputerUseService {
         self.sleep = sleep
     }
 
-    /// Returns where a proxy connects once a daemon is serving the socket, starting one if needed.
-    public func ensure() async throws -> CuaPaths {
+    /// Returns where a proxy connects once a daemon is serving the socket, starting one if needed. A start that is
+    /// still short of serving at `deadline` gives up and throws.
+    public func ensure(by deadline: ContinuousClock.Instant) async throws -> CuaPaths {
         let firstClient = policy.connect(proxies) == .start
         if starting == nil {
-            let needsDaemon = firstClient ? true : !(await launcher.isServing(socket: paths.socket))
-            if needsDaemon, starting == nil { starting = Task { try await launch() } }
+            let needsLaunch = await needsLaunch(firstClient: firstClient)
+            if needsLaunch, starting == nil { starting = Task { try await launch(by: deadline) } }
         }
         if let task = starting {
             do {
@@ -98,24 +131,42 @@ public actor ComputerUseRuntime: ComputerUseService {
     }
 
     public func status() async -> ComputerUseStatus {
-        ComputerUseStatus(running: await launcher.isServing(socket: paths.socket), paths: paths)
+        ComputerUseStatus(running: await launcher.serving(socket: paths.socket) != nil, paths: paths)
     }
 
-    private func launch() async throws {
-        await stopping?.value
+    /// An outdated daemon keeps serving the agents using it, and the next agent replaces it once none is.
+    private func needsLaunch(firstClient: Bool) async -> Bool {
+        guard let serving = await launcher.serving(socket: paths.socket) else { return true }
+        guard isOutdated(serving) else { return firstClient }
+        return (try? await launcher.proxyCount(socket: paths.socket)) == 0
+    }
+
+    /// True for a daemon that may lack a grant macOS has since given, or that runs a build since replaced.
+    private func isOutdated(_ serving: ServingHelper) -> Bool {
+        !serving.isCurrentBuild || serving.id == missesGrant
+    }
+
+    private func launch(by deadline: ContinuousClock.Instant) async throws {
+        while stopping != nil {
+            guard ContinuousClock.now < deadline else { throw HelperProcessLauncher.Failure.timedOut }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        if let serving = await launcher.serving(socket: paths.socket), isOutdated(serving) {
+            try await launcher.stop(socket: paths.socket, by: min(deadline, .now.advanced(by: HelperProcessLauncher.abandonGrace)))
+        }
         let contents = paths.helperBundle.appendingPathComponent("Contents")
         let theme = contents.appendingPathComponent("Resources/aberrant.cua-theme")
         try await launcher.run(HelperCommand(
             executable: contents.appendingPathComponent("MacOS/cua-cursor-theme"),
             arguments: ["install", theme.path]
-        ))
+        ), by: deadline)
         // Settings owns the permission flow. Without the flag, a daemon missing a grant shows its own panel and does not serve.
         try await launcher.start(HelperLaunch(
             bundle: paths.helperBundle,
             arguments: [
                 "serve", "--socket", paths.socket.path, "--cursor-theme", Self.cursorThemeID, "--no-permissions-gate",
             ]
-        ), socket: paths.socket)
+        ), socket: paths.socket, by: deadline)
     }
 
     private func watchProxies() async {
@@ -138,7 +189,7 @@ public actor ComputerUseRuntime: ComputerUseService {
     }
 
     private func stopDaemon() async {
-        let task = Task { _ = try? await launcher.stop(socket: paths.socket) }
+        let task = Task { _ = try? await launcher.stop(socket: paths.socket, by: .now.advanced(by: Self.stopGrace)) }
         stopping = task
         await task.value
         if stopping == task { stopping = nil }
@@ -162,8 +213,9 @@ extension ComputerUseRuntime: HelperPermissionAccess {
         try await launcher.request(HelperLaunch(bundle: paths.helperBundle, arguments: [HelperProcessTable.requestFlag]))
     }
 
-    public func agentsAttached() async -> Bool {
-        (try? await launcher.proxyCount(socket: paths.socket)).map { $0 > 0 } ?? false
+    public func helperNeedsRestart() async -> Bool {
+        guard let serving = await launcher.serving(socket: paths.socket) else { return false }
+        return isOutdated(serving)
     }
 
     /// A new helper instance answers, because macOS can keep a stale Screen Recording answer in a process that already
@@ -171,24 +223,30 @@ extension ComputerUseRuntime: HelperPermissionAccess {
     private func readFreshGrants() async throws -> HelperGrants {
         let id = try helperBundleID()
         let socket = paths.grantsSocket
+        let deadline = ContinuousClock.now.advanced(by: Self.readTimeout)
         // A reader left by a crashed Aberrant is as stale as the serving daemon.
-        try await launcher.stop(socket: socket)
-        try await launcher.start(HelperLaunch(
-            bundle: paths.helperBundle,
-            arguments: ["serve", "--socket", socket.path, "--no-permissions-gate"]
-        ), socket: socket)
+        try await launcher.stop(socket: socket, by: .now.advanced(by: Self.stopGrace))
         let output: Data
         do {
+            try await launcher.start(HelperLaunch(
+                bundle: paths.helperBundle,
+                arguments: ["serve", "--socket", socket.path, "--no-permissions-gate"]
+            ), socket: socket, by: deadline)
             output = try await launcher.run(HelperCommand(
                 executable: paths.executable,
                 arguments: ["call", "check_permissions", #"{"prompt":false}"#, "--socket", socket.path]
-            ))
+            ), by: deadline)
         } catch {
-            try? await launcher.stop(socket: socket)
+            try? await launcher.stop(socket: socket, by: .now.advanced(by: Self.stopGrace))
             throw error
         }
-        try await launcher.stop(socket: socket)
-        return try HelperGrants(checkPermissionsOutput: output, helperBundleID: id)
+        try await launcher.stop(socket: socket, by: .now.advanced(by: Self.stopGrace))
+        let grants = try HelperGrants(checkPermissionsOutput: output, helperBundleID: id)
+        if let lastGrants, HelperPermission.allCases.contains(where: { grants[$0] && !lastGrants[$0] }) {
+            missesGrant = await launcher.serving(socket: paths.socket)?.id
+        }
+        lastGrants = grants
+        return grants
     }
 
     private func helperBundleID() throws -> String {

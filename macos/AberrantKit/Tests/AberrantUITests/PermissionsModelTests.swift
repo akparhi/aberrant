@@ -11,7 +11,7 @@ import Testing
         private(set) var reads = 0
         private(set) var requests = 0
         var accessibility = false
-        var attached = false
+        var needsRestart = false
         var refusesRequests = false
         private var holdsReads = false
         private var holdsRequests = false
@@ -31,11 +31,11 @@ import Testing
             if refusesRequests { throw Refused() }
         }
 
-        func agentsAttached() -> Bool { attached }
+        func helperNeedsRestart() -> Bool { needsRestart }
 
-        func set(accessibility: Bool? = nil, attached: Bool? = nil, refusesRequests: Bool? = nil) {
+        func set(accessibility: Bool? = nil, needsRestart: Bool? = nil, refusesRequests: Bool? = nil) {
             self.accessibility = accessibility ?? self.accessibility
-            self.attached = attached ?? self.attached
+            self.needsRestart = needsRestart ?? self.needsRestart
             self.refusesRequests = refusesRequests ?? self.refusesRequests
         }
 
@@ -136,19 +136,30 @@ import Testing
         #expect(model.failedRequest == nil)
     }
 
-    @Test func aGrantWhileAgentsAreAttachedAsksForThemToClose() async {
+    @Test func theRestartNoteFollowsTheServingDaemonAfterEachRead() async {
         let helper = Helper()
         let model = Self.model(helper)
-        await helper.set(attached: true)
         await model.refresh()
         #expect(!model.agentsNeedRestart)
 
-        await helper.set(accessibility: true)
+        await helper.set(accessibility: true, needsRestart: true)
         await model.refresh()
         #expect(model.agentsNeedRestart)
 
-        await helper.set(attached: false)
+        await helper.set(needsRestart: false)
         await model.refresh()
         #expect(!model.agentsNeedRestart)
+    }
+
+    @Test func aRequestThatLeavesItsRowMissingAsksTheUserToFinishInSystemSettings() async {
+        let helper = Helper()
+        let model = Self.model(helper)
+        await model.request(.helper(.accessibility))
+        #expect(model.snapshot[.helper(.accessibility)] == .missing)
+        #expect(model.unfinishedRequest == .helper(.accessibility))
+
+        await helper.set(accessibility: true)
+        await model.refresh()
+        #expect(model.unfinishedRequest == nil)
     }
 }

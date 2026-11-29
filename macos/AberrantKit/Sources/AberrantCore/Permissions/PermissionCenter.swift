@@ -5,8 +5,9 @@ public protocol HelperPermissionAccess: Sendable {
     /// Runs the helper once so it raises the macOS dialog for `permission`, returning after that run exits. Asks
     /// nothing when `permission` is not the helper's first missing grant, because the helper asks in that order.
     func requestGrant(_ permission: HelperPermission) async throws
-    /// True when agents are using the serving daemon, which may keep the grants it had when it started.
-    func agentsAttached() async -> Bool
+    /// True while the serving daemon may lack a grant: it was serving when a read first showed the grant, or it
+    /// runs a build since replaced. It serves the agents using it until the next agent after them replaces it.
+    func helperNeedsRestart() async -> Bool
 }
 
 /// The host side of Settings › Permissions, implemented in the app target over the system frameworks.
@@ -44,8 +45,8 @@ public struct PermissionCenter: Sendable {
         return states
     }
 
-    public func agentsAttached() async -> Bool {
-        await helper.agentsAttached()
+    public func helperNeedsRestart() async -> Bool {
+        await helper.helperNeedsRestart()
     }
 
     public func request(_ permission: Permission) async throws {

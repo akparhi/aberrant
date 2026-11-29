@@ -128,6 +128,42 @@ import Testing
         let theme = StubHelper.Event.run(Self.installTheme)
         #expect(await helper.events == [theme, Self.serve, theme, Self.serve])
     }
+
+    @Test func everyStepOfAStartGetsTheCallersDeadline() async throws {
+        let clock = ManualClock()
+        let helper = StubHelper(clock: clock)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(7))
+        _ = try await Self.runtime(helper, clock).ensure(by: deadline)
+        #expect(await helper.deadlines == [deadline, deadline])
+    }
+
+    @Test func aDaemonUpgradedInPlaceServesItsAgentsAndIsReplacedOnceTheyLeave() async throws {
+        let clock = ManualClock()
+        let helper = StubHelper(clock: clock)
+        let runtime = Self.runtime(helper, clock)
+        _ = try await runtime.ensure()
+        let old = try #require(await helper.serving(socket: Self.socket))
+        await helper.upgradeInPlace(Self.socket)
+
+        await helper.attach(proxies: 1)
+        _ = try await runtime.ensure()
+        #expect(await helper.serving(socket: Self.socket)?.id == old.id)
+        #expect(await runtime.helperNeedsRestart())
+
+        await helper.attach(proxies: 0)
+        _ = try await runtime.ensure()
+        let theme = StubHelper.Event.run(Self.installTheme)
+        #expect(await helper.events == [theme, Self.serve, Self.stop, theme, Self.serve])
+        #expect(await helper.serving(socket: Self.socket)?.id != old.id)
+        #expect(await !runtime.helperNeedsRestart())
+    }
+}
+
+extension ComputerUseRuntime {
+    /// What `cua.ensure` gives it.
+    func ensure() async throws -> CuaPaths {
+        try await ensure(by: .now.advanced(by: CuaMethods.ensureBudget))
+    }
 }
 
 extension ComputerUse_Runtime {
@@ -174,7 +210,11 @@ extension ComputerUse_Runtime {
         /// What each `call` prints, in order.
         private var outputs: [Data]
         private(set) var events: [Event] = []
-        private var serving: Set<URL>
+        private var serving: [URL: ServingHelper] = [:]
+        private var launched: Int32 = 0
+        private var attachedProxies = 0
+        /// Each deadline `run` and `start` got, in order.
+        private(set) var deadlines: [ContinuousClock.Instant] = []
         private var holdsNextSample = false
         private var heldSample: CheckedContinuation<Int, Never>?
         private let stops: AsyncStream<ContinuousClock.Instant>
@@ -185,16 +225,24 @@ extension ComputerUse_Runtime {
             unreadableTable: Bool = false, outputs: [Data] = []
         ) {
             self.clock = clock
-            self.serving = serving
             self.failingStarts = failingStarts
             self.proxiesPerPoll = proxiesPerPoll
             self.unreadableTable = unreadableTable
             self.outputs = outputs
             (stops, stopped) = AsyncStream.makeStream()
+            for (index, socket) in serving.enumerated() {
+                self.serving[socket] = ServingHelper(id: .init(pid: 900 + Int32(index), started: 0), isCurrentBuild: true)
+            }
         }
 
-        func run(_ command: HelperCommand) throws -> Data {
+        private func nextInstance() -> ServingHelper {
+            launched += 1
+            return ServingHelper(id: .init(pid: 1000 + launched, started: 0), isCurrentBuild: true)
+        }
+
+        func run(_ command: HelperCommand, by deadline: ContinuousClock.Instant) throws -> Data {
             events.append(.run(command))
+            deadlines.append(deadline)
             guard command.arguments.first == "call" else { return Data() }
             guard !outputs.isEmpty else { throw Failure() }
             return outputs.removeFirst()
@@ -202,22 +250,23 @@ extension ComputerUse_Runtime {
 
         func request(_ launch: HelperLaunch) { events.append(.request(launch)) }
 
-        func start(_ launch: HelperLaunch, socket: URL) throws {
+        func start(_ launch: HelperLaunch, socket: URL, by deadline: ContinuousClock.Instant) throws {
             events.append(.start(launch, socket: socket))
+            deadlines.append(deadline)
             if failingStarts > 0 {
                 failingStarts -= 1
                 throw Failure()
             }
-            serving.insert(socket)
+            if serving[socket]?.isCurrentBuild != true { serving[socket] = nextInstance() }
         }
 
-        func stop(socket: URL) {
+        func stop(socket: URL, by deadline: ContinuousClock.Instant) {
             events.append(.stop(socket))
-            serving.remove(socket)
+            serving[socket] = nil
             stopped.yield(clock.now)
         }
 
-        func isServing(socket: URL) -> Bool { serving.contains(socket) }
+        func serving(socket: URL) -> ServingHelper? { serving[socket] }
 
         func proxyCount(socket: URL) async throws -> Int {
             if unreadableTable { throw Failure() }
@@ -225,7 +274,7 @@ extension ComputerUse_Runtime {
                 holdsNextSample = false
                 return await withCheckedContinuation { heldSample = $0 }
             }
-            return proxiesPerPoll.isEmpty ? 0 : proxiesPerPoll.removeFirst()
+            return proxiesPerPoll.isEmpty ? attachedProxies : proxiesPerPoll.removeFirst()
         }
 
         /// The next proxy sample waits for `releaseSample`, so a test can act while the runtime is mid-sample.
@@ -237,7 +286,14 @@ extension ComputerUse_Runtime {
             heldSample = nil
         }
 
-        func crash(_ socket: URL) { serving.remove(socket) }
+        func crash(_ socket: URL) { serving[socket] = nil }
+
+        /// What `install.ts` does to a running daemon: the build it runs is no longer the installed one.
+        func upgradeInPlace(_ socket: URL) {
+            serving[socket] = serving[socket].map { ServingHelper(id: $0.id, isCurrentBuild: false) }
+        }
+
+        func attach(proxies: Int) { attachedProxies = proxies }
 
         func nextStop() async -> ContinuousClock.Instant? {
             var iterator = stops.makeAsyncIterator()

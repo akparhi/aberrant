@@ -41,7 +41,7 @@ import Testing
         let grants = try await Self.runtime(paths, helper).grants()
         #expect(grants == HelperGrants(accessibility: true, screenRecording: false))
         #expect(await helper.events == Self.freshRead(paths))
-        #expect(await helper.isServing(socket: paths.socket))
+        #expect(await helper.serving(socket: paths.socket) != nil)
     }
 
     @Test func aReaderThatDoesNotAnswerIsStillStopped() async throws {
@@ -49,7 +49,7 @@ import Testing
         let helper = StubHelper(clock: .init())
         await #expect(throws: StubHelper.Failure.self) { try await Self.runtime(paths, helper).grants() }
         #expect(await helper.events == Self.freshRead(paths))
-        #expect(await !helper.isServing(socket: paths.grantsSocket))
+        #expect(await helper.serving(socket: paths.grantsSocket) == nil)
     }
 
     @Test(arguments: [
@@ -64,6 +64,34 @@ import Testing
         try await Self.runtime(paths, helper).requestGrant(clicked)
         let request = HelperLaunch(bundle: paths.helperBundle, arguments: ["--cua-internal-permission-probe-request"])
         #expect(await helper.events.contains(.request(request)) == asks)
+    }
+
+    /// macOS can keep a running daemon on the answer it had before the grant.
+    @Test func aGrantThatArrivesWhileADaemonServesOutdatesThatDaemonUntilItIsReplaced() async throws {
+        let paths = try Self.installedHelper()
+        let helper = StubHelper(clock: .init(), outputs: [
+            Self.output(accessibility: false, screenRecording: false),
+            Self.output(accessibility: true, screenRecording: false),
+        ])
+        let runtime = Self.runtime(paths, helper)
+        _ = try await runtime.ensure()
+        _ = try await runtime.grants()
+        #expect(await !runtime.helperNeedsRestart())
+
+        _ = try await runtime.grants()
+        #expect(await runtime.helperNeedsRestart())
+        let outdated = await helper.serving(socket: paths.socket)
+
+        // Agents still using it keep it.
+        await helper.attach(proxies: 2)
+        _ = try await runtime.ensure()
+        #expect(await helper.serving(socket: paths.socket) == outdated)
+        #expect(await runtime.helperNeedsRestart())
+
+        await helper.attach(proxies: 0)
+        _ = try await runtime.ensure()
+        #expect(await helper.serving(socket: paths.socket) != outdated)
+        #expect(await !runtime.helperNeedsRestart())
     }
 
     @Test func aMissingHelperIsNeverLaunched() async {

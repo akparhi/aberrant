@@ -32,7 +32,7 @@ import Testing
 
         func grants() throws -> HelperGrants { try answer.get() }
         func requestGrant(_ permission: HelperPermission) { requests.append(permission) }
-        func agentsAttached() -> Bool { false }
+        func helperNeedsRestart() -> Bool { false }
     }
 
     actor Host: HostPermissionAccess {
