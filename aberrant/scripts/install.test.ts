@@ -109,6 +109,15 @@ test("install signs both bundles with one identity that survives reinstalls, off
   expect(leaves(paths.dest)).toEqual([host, helper]);
 });
 
+test("a repeat install of unchanged bundles leaves both in place, so a running helper keeps its files", () => {
+  const paths = fixture();
+  install(paths);
+  const inodes = () => ["Aberrant.app", "Aberrant Computer Use.app"].map(name => statSync(join(paths.dest, name)).ino);
+  const before = inodes();
+  install(paths);
+  expect(inodes()).toEqual(before);
+});
+
 test("install rebuilds a keychain a crashed run left without an identity", () => {
   const paths = fixture();
   const password = join(paths.home, ".config/aberrant/signing-keychain-password");

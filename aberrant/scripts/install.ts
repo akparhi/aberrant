@@ -108,9 +108,18 @@ function verify(bundle: string, by: Signer, flags: string[] = []) {
   if (!requirement.includes(leaf)) throw new Error(`${bundle} designated requirement lacks ${leaf}: ${requirement}`);
 }
 
-/** Replaces `target` with `staged` unless the two are byte-identical, so a repeat install touches nothing. */
+function cdhash(bundle: string) {
+  const result = Bun.spawnSync(["/usr/bin/codesign", "--display", "--verbose=3", bundle], { stdout: "pipe", stderr: "pipe" });
+  return result.success ? /^CDHash=(\w+)$/m.exec(result.stderr.toString())?.[1] : undefined;
+}
+
+/**
+ * Replaces `target` with `staged` unless their CDHashes match, so a repeat install touches nothing. Bytes differ on
+ * every identity signature (signing time); the CDHash covers the code, Info.plist, resources and entitlements only.
+ */
 function swapIfChanged(staged: string, target: string) {
-  if (existsSync(target) && Bun.spawnSync(["/usr/bin/diff", "-rq", staged, target]).success) return;
+  const current = existsSync(target) ? cdhash(target) : undefined;
+  if (current && current === cdhash(staged)) return;
   rmSync(target, { recursive: true, force: true });
   renameSync(staged, target);
 }
