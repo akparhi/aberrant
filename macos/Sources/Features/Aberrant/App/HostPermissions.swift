@@ -34,7 +34,8 @@ struct HostPermissions: HostPermissionAccess {
             .appendingPathComponent("Library/Application Support/com.apple.TCC/TCC.db").path
         var refusals = 0
         for path in [user, "/Library/Application Support/com.apple.TCC/TCC.db"] {
-            let fd = open(path, O_RDONLY | O_NOFOLLOW)
+            // Non-blocking, so a FIFO planted at the path cannot hang Settings.
+            let fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
             if fd < 0 {
                 if errno == EPERM || errno == EACCES { refusals += 1 }
                 continue
