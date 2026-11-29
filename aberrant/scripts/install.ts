@@ -177,6 +177,22 @@ function swapIfChanged({ staged, target, verifyFlags }: { staged: string; target
   }
 }
 
+function designatedRequirement(bundle: string) {
+  const result = Bun.spawnSync(["/usr/bin/codesign", "--display", "-r-", bundle], { stdout: "pipe", stderr: "pipe" });
+  return result.success ? /designated => (.*)/.exec(result.stdout.toString())?.[1] : undefined;
+}
+
+/**
+ * macOS keeps a grant bound to the requirement it was given under, so after a signer change the old grant still
+ * shows as on in System Settings yet never matches. Clearing it lets Grant record one bound to the new signature.
+ */
+function clearGrantsFromOldSigner(bundle: string, before: string | undefined) {
+  if (before === undefined || before === designatedRequirement(bundle)) return;
+  const id = run(["/usr/bin/plutil", "-extract", "CFBundleIdentifier", "raw", join(bundle, "Contents/Info.plist")]);
+  const reset = Bun.spawnSync(["/usr/bin/tccutil", "reset", "All", id], { stdout: "ignore", stderr: "pipe" });
+  if (!reset.success) console.error(`Could not clear old macOS permissions for ${id}; turn them off and on in System Settings. ${reset.stderr.toString().trim()}`);
+}
+
 function install() {
   if (process.platform !== "darwin") throw new Error("Install runs only on macOS");
   const { values } = parseArgs({ options: {
@@ -223,8 +239,15 @@ function install() {
     if (by.kind === "identity") sign(stagedCua, by);
     verify(stagedCua, by);
 
+    const cuaTarget = join(dest, `${cuaAppName}.app`);
+    // Grants are per bundle ID, not per path, so only the default install may clear them; fixtures use real IDs.
+    const [hostBefore, cuaBefore] = [target, cuaTarget].map(designatedRequirement);
     swapIfChanged({ staged, target, verifyFlags: ["--deep"] });
-    swapIfChanged({ staged: stagedCua, target: join(dest, `${cuaAppName}.app`), verifyFlags: [] });
+    swapIfChanged({ staged: stagedCua, target: cuaTarget, verifyFlags: [] });
+    if (dest === "/Applications") {
+      clearGrantsFromOldSigner(target, hostBefore);
+      clearGrantsFromOldSigner(cuaTarget, cuaBefore);
+    }
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
