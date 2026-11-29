@@ -6,7 +6,7 @@ extension Methods {
     @Suite("Methods.Cua")
     struct Cua {
         private static let paths = CuaPaths(
-            homeDirectory: URL(fileURLWithPath: "/Users/tester"), temporaryDirectory: URL(fileURLWithPath: "/tmp"), userID: 501
+            applicationsDirectory: URL(fileURLWithPath: "/Users/tester/Applications"), temporaryDirectory: URL(fileURLWithPath: "/tmp"), userID: 501
         )
 
         private actor FakeHelper: ComputerUseService {
@@ -17,7 +17,10 @@ extension Methods {
                 self.installed = installed
             }
 
-            func ensure() async throws -> CuaPaths {
+            private(set) var deadlines: [ContinuousClock.Instant] = []
+
+            func ensure(by deadline: ContinuousClock.Instant) async throws -> CuaPaths {
+                deadlines.append(deadline)
                 guard installed else { throw CocoaError(.fileNoSuchFile) }
                 starts += 1
                 // Holds the start open so a concurrent duplicate would race it if the ledger let it through.
@@ -59,6 +62,16 @@ extension Methods {
             let outcomes = await [first, second]
             #expect(outcomes == [.result(Self.endpoint), .result(Self.endpoint)])
             #expect(await helper.starts == 1)
+        }
+
+        @Test func ensureGivesUpWellInsideTheRPCDeadline() async throws {
+            let helper = FakeHelper()
+            let connection = await Self.connect(helper)
+            let called = ContinuousClock.now
+            _ = await Self.call(connection, .cuaEnsure, key: "k1")
+            let deadline = try #require(await helper.deadlines.first)
+            // The launcher stops a launch that gave up within about 2 s of its deadline.
+            #expect(deadline < called.advanced(by: ControlProtocol.requestTimeout - .seconds(2)))
         }
 
         @Test func missingHelperIsUnavailable() async {

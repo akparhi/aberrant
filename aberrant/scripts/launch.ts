@@ -26,7 +26,9 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, prep
   harnessToken?: string;
   /** Seeds the isolated home before the app starts, as a returning user's files would be. */
   prepare?: (home: string) => Promise<void>;
-  inspect?: (pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal, home: string) => Promise<void>;
+  /** `expectExit` lets the app quit on its own while `inspect` runs and resolves with its exit code. */
+  inspect?: (pid: number, previousFrontmostPid: string | undefined, signal: AbortSignal, home: string,
+    expectExit: () => Promise<number>) => Promise<void>;
 }) {
   const plist = join(app, "Contents/Info.plist");
   if (!existsSync(plist)) throw new Error(`Build the app first. Missing ${plist}`);
@@ -85,15 +87,22 @@ export async function launchDebugApp({ root, app, homePrefix, harnessToken, prep
     };
     shutdown.signal.addEventListener("abort", stop, { once: true });
     let checking: Promise<void> | undefined;
+    let exitExpected = false;
     try {
       process.stdout.write(`pid=${child.pid} home=${home}\n`);
       const exited = child.exited.then(code => {
         inspection.abort();
-        if (!escalation) throw new Error(`Ghostty exited unexpectedly (${child.signalCode ?? code})`);
+        if (!escalation && !exitExpected) throw new Error(`Ghostty exited unexpectedly (${child.signalCode ?? code})`);
       });
+      const expectExit = () => {
+        exitExpected = true;
+        return child.exited;
+      };
       if (inspect) {
-        checking = inspect(child.pid, previousFrontmostPid, inspection.signal, home);
+        checking = inspect(child.pid, previousFrontmostPid, inspection.signal, home, expectExit);
         await Promise.race([checking, exited]);
+        // An expected exit can win the race while inspect still has checks to run.
+        if (exitExpected) await checking;
         stop();
       }
       await exited;

@@ -43,16 +43,29 @@ import Testing
     }
 
     @Test func usesPerUserSocketAndInstalledHelperPaths() {
-        let paths = CuaPaths(
-            homeDirectory: URL(fileURLWithPath: "/Users/example"),
-            temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"),
-            userID: 501
-        )
+        let paths = CuaPaths(temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"), userID: 501)
         #expect(paths.socket.path == "/private/var/tmp/aberrant-cua-501/cua.sock")
         #expect(paths.socket.path.utf8.count < 104)
-        let bundle = "/Users/example/Library/Application Support/aberrant/cua/Aberrant Computer Use.app"
+        let bundle = "/Applications/Aberrant Computer Use.app"
         #expect(paths.helperBundle.path == bundle)
         #expect(paths.executable.path == "\(bundle)/Contents/MacOS/cua-driver")
+    }
+
+    @Test func anIsolatedHelperGetsItsOwnSockets() {
+        let temporary = URL(fileURLWithPath: "/private/var/tmp")
+        let installed = CuaPaths(temporaryDirectory: temporary, userID: 501)
+        let isolated = CuaPaths(applicationsDirectory: URL(fileURLWithPath: "/tmp/instance/Applications"), temporaryDirectory: temporary, userID: 501)
+        let other = CuaPaths(applicationsDirectory: URL(fileURLWithPath: "/tmp/other/Applications"), temporaryDirectory: temporary, userID: 501)
+        #expect(isolated.helperBundle.path == "/tmp/instance/Applications/Aberrant Computer Use.app")
+        let sockets = [installed, isolated, other].flatMap { [$0.socket, $0.grantsSocket] }
+        #expect(Set(sockets).count == sockets.count)
+        #expect(sockets.allSatisfy { $0.path.utf8.count < 104 })
+    }
+
+    @Test func anIsolatedSocketNameAlwaysCarriesEightHexDigits() {
+        let applications = URL(fileURLWithPath: "/tmp/instance35/Applications")
+        let paths = CuaPaths(applicationsDirectory: applications, temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"), userID: 501)
+        #expect(paths.socket.path == "/private/var/tmp/aberrant-cua-501-0445b693/cua.sock")
     }
 
     @Test func fallsBackWhenSocketExceedsDarwinByteLimit() {
