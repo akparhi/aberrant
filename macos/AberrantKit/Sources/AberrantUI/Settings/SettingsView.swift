@@ -70,6 +70,7 @@ public struct AberrantSettingsView: View {
                 snapshot: permissions.snapshot,
                 requesting: permissions.requesting,
                 failedRequest: permissions.failedRequest,
+                unfinishedRequest: permissions.unfinishedRequest,
                 agentsNeedRestart: permissions.agentsNeedRestart,
                 onRequest: { permission in Task { await permissions.request(permission) } },
                 onOpenSettings: permissions.openSettings

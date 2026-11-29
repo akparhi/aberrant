@@ -6,6 +6,7 @@ struct PermissionsPane: View {
     /// The one request in flight; every Grant waits while it runs.
     let requesting: Permission?
     let failedRequest: Permission?
+    let unfinishedRequest: Permission?
     let agentsNeedRestart: Bool
     let onRequest: (Permission) -> Void
     let onOpenSettings: (Permission) -> Void
@@ -20,7 +21,7 @@ struct PermissionsPane: View {
             }
             card("Computer Use", symbol: "cursorarrow.click.2", rows: HelperPermission.allCases.map(Permission.helper),
                  note: agentsNeedRestart
-                     ? "Agents already using computer use may keep the old permissions until they all close for a minute."
+                     ? "Agents already using computer use keep the old permissions until they all close."
                      : nil)
             card("Aberrant", symbol: "terminal", rows: HostPermission.allCases.map(Permission.host), note: nil)
             Text("macOS asks for other permissions, such as Camera or Automation, when a command in a tab first needs one.")
@@ -69,6 +70,10 @@ struct PermissionsPane: View {
             }
             if failedRequest == permission {
                 Text("The request did not run. Open System Settings to grant it there.")
+                    .textStyle(.caption).foregroundStyle(chrome.attention.swiftUIColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if unfinishedRequest == permission {
+                Text("Finish in System Settings, then come back.")
                     .textStyle(.caption).foregroundStyle(chrome.attention.swiftUIColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
