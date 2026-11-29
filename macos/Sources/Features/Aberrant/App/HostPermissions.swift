@@ -1,4 +1,3 @@
-import AppKit
 import Darwin
 import UserNotifications
 import AberrantCore
@@ -10,7 +9,8 @@ struct HostPermissions: HostPermissionAccess {
         case .notifications:
             switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
             case .authorized, .provisional, .ephemeral: .granted
-            case .denied, .notDetermined: .missing
+            case .notDetermined: .missing
+            case .denied: .denied
             @unknown default: .unknown
             }
         case .fullDiskAccess:
@@ -18,33 +18,32 @@ struct HostPermissions: HostPermissionAccess {
         }
     }
 
-    func request(_ permission: HostPermission) async {
+    func request(_ permission: HostPermission) async throws {
         switch permission {
         case .notifications:
-            let center = UNUserNotificationCenter.current()
-            // macOS asks only once; after an answer, the switch lives in System Settings.
-            guard await center.notificationSettings().authorizationStatus == .notDetermined else {
-                await MainActor.run { _ = NSWorkspace.shared.open(Permission.host(.notifications).settingsURL) }
-                return
-            }
-            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         case .fullDiskAccess:
             break
         }
     }
 
-    /// macOS has no Full Disk Access API. The TCC database is readable only with it, and opening it never prompts.
+    /// macOS has no Full Disk Access API. Both TCC databases open only with it; a refusal from one alone can be an
+    /// ordinary file permission, so only a refusal from both counts as missing.
     private static func fullDiskAccess() -> PermissionState {
         let user = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/com.apple.TCC/TCC.db").path
+        var refusals = 0
         for path in [user, "/Library/Application Support/com.apple.TCC/TCC.db"] {
-            let fd = open(path, O_RDONLY)
-            if fd >= 0 {
-                close(fd)
-                return .granted
+            let fd = open(path, O_RDONLY | O_NOFOLLOW)
+            if fd < 0 {
+                if errno == EPERM || errno == EACCES { refusals += 1 }
+                continue
             }
-            if errno == EPERM || errno == EACCES { return .missing }
+            var info = stat()
+            let isDatabase = fstat(fd, &info) == 0 && (info.st_mode & S_IFMT) == S_IFREG
+            close(fd)
+            if isDatabase { return .granted }
         }
-        return .unknown
+        return refusals == 2 ? .missing : .unknown
     }
 }

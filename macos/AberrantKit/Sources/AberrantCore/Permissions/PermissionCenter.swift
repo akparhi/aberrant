@@ -1,17 +1,19 @@
 /// The helper side of Settings › Permissions. `ComputerUseRuntime` implements it.
 public protocol HelperPermissionAccess: Sendable {
-    /// Reads the helper's grants from its daemon, starting the daemon if needed. Never prompts.
+    /// Reads the helper's grants from a fresh helper instance. Never prompts and never touches the serving daemon.
     func grants() async throws -> HelperGrants
-    /// Runs the helper once so it raises the macOS dialog for its first missing grant, in `HelperPermission` order.
-    func requestGrant() async throws
+    /// Runs the helper once so it raises the macOS dialog for `permission`, returning after that run exits. Asks
+    /// nothing when `permission` is not the helper's first missing grant, because the helper asks in that order.
+    func requestGrant(_ permission: HelperPermission) async throws
+    /// True when agents are using the serving daemon, which may keep the grants it had when it started.
+    func agentsAttached() async -> Bool
 }
 
 /// The host side of Settings › Permissions, implemented in the app target over the system frameworks.
 public protocol HostPermissionAccess: Sendable {
     func state(of permission: HostPermission) async -> PermissionState
-    /// Raises the system prompt, or opens System Settings once macOS no longer prompts. Never called for a
-    /// permission whose `canPrompt` is false.
-    func request(_ permission: HostPermission) async
+    /// Raises the system prompt. Never called for a permission whose `canPrompt` is false.
+    func request(_ permission: HostPermission) async throws
 }
 
 /// Routes each permission to the process that holds it.
@@ -24,25 +26,32 @@ public struct PermissionCenter: Sendable {
         self.host = host
     }
 
-    /// One helper read serves every helper row. A failed read makes them `.unknown` and leaves the host rows alone.
-    public func snapshot() async -> PermissionSnapshot {
-        async let helperGrants = try? helper.grants()
+    public func hostStates() async -> [Permission: PermissionState] {
         var states: [Permission: PermissionState] = [:]
         for permission in HostPermission.allCases {
             states[.host(permission)] = await host.state(of: permission)
         }
-        let grants = await helperGrants
+        return states
+    }
+
+    /// One helper read serves every helper row. A failed read makes them `.unknown`.
+    public func helperStates() async -> [Permission: PermissionState] {
+        let grants = try? await helper.grants()
+        var states: [Permission: PermissionState] = [:]
         for permission in HelperPermission.allCases {
             states[.helper(permission)] = grants.map { $0[permission] ? .granted : .missing } ?? .unknown
         }
-        return PermissionSnapshot(states)
+        return states
     }
 
-    /// A failed request leaves the grant as it was, which the next snapshot shows.
-    public func request(_ permission: Permission) async {
+    public func agentsAttached() async -> Bool {
+        await helper.agentsAttached()
+    }
+
+    public func request(_ permission: Permission) async throws {
         switch permission {
-        case .helper: try? await helper.requestGrant()
-        case let .host(permission): await host.request(permission)
+        case let .helper(permission): try await helper.requestGrant(permission)
+        case let .host(permission): try await host.request(permission)
         }
     }
 }

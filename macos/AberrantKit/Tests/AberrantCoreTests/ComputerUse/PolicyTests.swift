@@ -51,9 +51,15 @@ import Testing
         #expect(paths.executable.path == "\(bundle)/Contents/MacOS/cua-driver")
     }
 
-    @Test func findsTheHelperInAnIsolatedApplicationsDirectory() {
-        let paths = CuaPaths(applicationsDirectory: URL(fileURLWithPath: "/tmp/instance/Applications"), userID: 501)
-        #expect(paths.helperBundle.path == "/tmp/instance/Applications/Aberrant Computer Use.app")
+    @Test func anIsolatedHelperGetsItsOwnSockets() {
+        let temporary = URL(fileURLWithPath: "/private/var/tmp")
+        let installed = CuaPaths(temporaryDirectory: temporary, userID: 501)
+        let isolated = CuaPaths(applicationsDirectory: URL(fileURLWithPath: "/tmp/instance/Applications"), temporaryDirectory: temporary, userID: 501)
+        let other = CuaPaths(applicationsDirectory: URL(fileURLWithPath: "/tmp/other/Applications"), temporaryDirectory: temporary, userID: 501)
+        #expect(isolated.helperBundle.path == "/tmp/instance/Applications/Aberrant Computer Use.app")
+        let sockets = [installed, isolated, other].flatMap { [$0.socket, $0.grantsSocket] }
+        #expect(Set(sockets).count == sockets.count)
+        #expect(sockets.allSatisfy { $0.path.utf8.count < 104 })
     }
 
     @Test func fallsBackWhenSocketExceedsDarwinByteLimit() {

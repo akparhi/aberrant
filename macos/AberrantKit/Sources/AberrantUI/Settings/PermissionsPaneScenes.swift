@@ -9,21 +9,34 @@ extension GalleryScene {
         ])),
         permissionsScene("settings-permissions-missing", PermissionSnapshot([
             .helper(.accessibility): .granted, .helper(.screenRecording): .missing,
-            .host(.notifications): .missing, .host(.fullDiskAccess): .missing,
+            .host(.notifications): .denied, .host(.fullDiskAccess): .missing,
         ])),
         permissionsScene("settings-permissions-unknown", PermissionSnapshot([
-            .host(.notifications): .granted, .host(.fullDiskAccess): .missing,
+            .helper(.accessibility): .unknown, .helper(.screenRecording): .unknown,
+            .host(.notifications): .granted, .host(.fullDiskAccess): .unknown,
         ])),
-        permissionsScene("settings-permissions-checking", nil),
+        permissionsScene("settings-permissions-checking", PermissionSnapshot([
+            .host(.notifications): .missing, .host(.fullDiskAccess): .granted,
+        ])),
+        permissionsScene("settings-permissions-requesting", PermissionSnapshot([
+            .helper(.accessibility): .granted, .helper(.screenRecording): .missing,
+            .host(.notifications): .missing, .host(.fullDiskAccess): .missing,
+        ]), requesting: .helper(.screenRecording), failedRequest: .host(.notifications), agentsNeedRestart: true),
     ]
 
     /// As wide as the Settings window's pane column.
-    private static func permissionsScene(_ name: String, _ snapshot: PermissionSnapshot?) -> GalleryScene {
-        GalleryScene(name, size: CGSize(width: 530, height: 640)) { theme in
-            PermissionsPane(snapshot: snapshot, onRequest: { _ in }, onOpenSettings: { _ in })
-                .padding(24)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .background(theme.chrome.surface.swiftUIColor)
+    private static func permissionsScene(
+        _ name: String, _ snapshot: PermissionSnapshot,
+        requesting: Permission? = nil, failedRequest: Permission? = nil, agentsNeedRestart: Bool = false
+    ) -> GalleryScene {
+        GalleryScene(name, size: CGSize(width: 530, height: 720)) { theme in
+            PermissionsPane(
+                snapshot: snapshot, requesting: requesting, failedRequest: failedRequest,
+                agentsNeedRestart: agentsNeedRestart, onRequest: { _ in }, onOpenSettings: { _ in }
+            )
+            .padding(24)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(theme.chrome.surface.swiftUIColor)
         }
     }
 }

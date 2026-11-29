@@ -23,16 +23,19 @@ public struct HelperLaunch: Equatable, Sendable {
 
 /// Process control for the computer-use helper. The app wires it to LaunchServices; tests stub it.
 public protocol ComputerUseLaunching: Sendable {
-    /// Runs a helper tool to completion and returns its standard output. Throws when it fails.
+    /// Runs a helper tool to completion and returns its standard output. Throws when it fails or overruns its deadline.
     @discardableResult func run(_ command: HelperCommand) async throws -> Data
-    /// Opens the helper bundle as a separate app once and returns without waiting for it.
-    func open(_ launch: HelperLaunch) async
-    /// Returns once a daemon accepts connections on the socket, adopting one that already does.
-    func start(_ launch: HelperLaunch) async throws
-    func stop() async
-    var isRunning: Bool { get async }
-    /// Counts the helper's `mcp` proxies attached to `socket`.
-    func proxyCount(socket: URL) async -> Int
+    /// Opens the helper bundle once as a separate app and returns after that instance exits.
+    func request(_ launch: HelperLaunch) async throws
+    /// Returns once the helper serves `socket`, adopting a helper daemon that already does. Throws, and signals
+    /// nothing, when another program holds the socket.
+    func start(_ launch: HelperLaunch, socket: URL) async throws
+    /// Stops every helper daemon serving `socket`.
+    func stop(socket: URL) async throws
+    /// True when a helper daemon accepts connections on `socket`.
+    func isServing(socket: URL) async -> Bool
+    /// Counts the helper's `mcp` proxies attached to `socket`. Throws when the process table cannot be read.
+    func proxyCount(socket: URL) async throws -> Int
 }
 
 /// The only owner of the computer-use daemon. It starts the daemon on `ensure` and stops it once
@@ -46,12 +49,14 @@ public actor ComputerUseRuntime: ComputerUseService {
     private let launcher: any ComputerUseLaunching
     private let now: @Sendable () -> ContinuousClock.Instant
     private let sleep: @Sendable (ContinuousClock.Instant) async throws -> Void
-    /// The policy's one client, standing for "at least one proxy is attached or about to be".
+    /// The policy's one client, standing for "at least one proxy is attached or about to be". A sample with no proxy
+    /// only starts the idle time, so an `ensure` is never followed by a stop before a full idle period passes.
     private let proxies = UUID()
     private var policy = HelperLifecyclePolicy()
     private var starting: Task<Void, any Error>?
     private var stopping: Task<Void, Never>?
     private var watcher: Task<Void, Never>?
+    private var readingGrants: Task<HelperGrants, any Error>?
 
     public init(
         paths: CuaPaths = CuaPaths(),
@@ -71,7 +76,7 @@ public actor ComputerUseRuntime: ComputerUseService {
     public func ensure() async throws -> CuaPaths {
         let firstClient = policy.connect(proxies) == .start
         if starting == nil {
-            let needsDaemon = firstClient ? true : !(await launcher.isRunning)
+            let needsDaemon = firstClient ? true : !(await launcher.isServing(socket: paths.socket))
             if needsDaemon, starting == nil { starting = Task { try await launch() } }
         }
         if let task = starting {
@@ -93,7 +98,7 @@ public actor ComputerUseRuntime: ComputerUseService {
     }
 
     public func status() async -> ComputerUseStatus {
-        ComputerUseStatus(running: await launcher.isRunning, paths: paths)
+        ComputerUseStatus(running: await launcher.isServing(socket: paths.socket), paths: paths)
     }
 
     private func launch() async throws {
@@ -110,14 +115,16 @@ public actor ComputerUseRuntime: ComputerUseService {
             arguments: [
                 "serve", "--socket", paths.socket.path, "--cursor-theme", Self.cursorThemeID, "--no-permissions-gate",
             ]
-        ))
+        ), socket: paths.socket)
     }
 
     private func watchProxies() async {
         while !Task.isCancelled {
             try? await sleep(now().advanced(by: Self.proxyPollInterval))
             guard !Task.isCancelled else { return }
-            if await launcher.proxyCount(socket: paths.socket) > 0 {
+            // An unreadable process table says nothing about who is attached.
+            guard let count = try? await launcher.proxyCount(socket: paths.socket) else { continue }
+            if count > 0 {
                 _ = policy.connect(proxies)
             } else {
                 policy.disconnect(proxies, at: now())
@@ -131,7 +138,7 @@ public actor ComputerUseRuntime: ComputerUseService {
     }
 
     private func stopDaemon() async {
-        let task = Task { await launcher.stop() }
+        let task = Task { _ = try? await launcher.stop(socket: paths.socket) }
         stopping = task
         await task.value
         if stopping == task { stopping = nil }
@@ -139,34 +146,49 @@ public actor ComputerUseRuntime: ComputerUseService {
 }
 
 extension ComputerUseRuntime: HelperPermissionAccess {
+    /// Joins a read already in flight, because both would use the one reader socket.
     public func grants() async throws -> HelperGrants {
+        if let readingGrants { return try await readingGrants.value }
+        let task = Task { try await readFreshGrants() }
+        readingGrants = task
+        defer { if readingGrants == task { readingGrants = nil } }
+        return try await task.value
+    }
+
+    public func requestGrant(_ permission: HelperPermission) async throws {
+        // The pinned helper asks only for its first missing grant, so ask only while that is the clicked one.
+        let grants = try await grants()
+        guard HelperPermission.allCases.first(where: { !grants[$0] }) == permission else { return }
+        try await launcher.request(HelperLaunch(bundle: paths.helperBundle, arguments: [HelperProcessTable.requestFlag]))
+    }
+
+    public func agentsAttached() async -> Bool {
+        (try? await launcher.proxyCount(socket: paths.socket)).map { $0 > 0 } ?? false
+    }
+
+    /// A new helper instance answers, because macOS can keep a stale Screen Recording answer in a process that already
+    /// asked, and because the serving daemon belongs to the agents using it.
+    private func readFreshGrants() async throws -> HelperGrants {
         let id = try helperBundleID()
-        let wasRunning = await launcher.isRunning
-        var grants = try await readGrants(helperBundleID: id)
-        // macOS answers a process's Screen Recording check once, so a daemon older than a new grant still reports it
-        // missing. Restart only when no agent is using the daemon.
-        let missing = !(grants.accessibility && grants.screenRecording)
-        if wasRunning, missing, await launcher.proxyCount(socket: paths.socket) == 0 {
-            await stopDaemon()
-            grants = try await readGrants(helperBundleID: id)
+        let socket = paths.grantsSocket
+        // A reader left by a crashed Aberrant is as stale as the serving daemon.
+        try await launcher.stop(socket: socket)
+        try await launcher.start(HelperLaunch(
+            bundle: paths.helperBundle,
+            arguments: ["serve", "--socket", socket.path, "--no-permissions-gate"]
+        ), socket: socket)
+        let output: Data
+        do {
+            output = try await launcher.run(HelperCommand(
+                executable: paths.executable,
+                arguments: ["call", "check_permissions", #"{"prompt":false}"#, "--socket", socket.path]
+            ))
+        } catch {
+            try? await launcher.stop(socket: socket)
+            throw error
         }
-        return grants
-    }
-
-    public func requestGrant() async throws {
-        _ = try helperBundleID()
-        // The pinned cua-driver refuses check_permissions {"prompt":true} from every caller. This internal flag of the
-        // same pin is the one path that raises the macOS dialog for the helper's own bundle.
-        await launcher.open(HelperLaunch(bundle: paths.helperBundle, arguments: ["--cua-internal-permission-probe-request"]))
-    }
-
-    private func readGrants(helperBundleID: String) async throws -> HelperGrants {
-        _ = try await ensure()
-        let output = try await launcher.run(HelperCommand(
-            executable: paths.executable,
-            arguments: ["call", "check_permissions", #"{"prompt":false}"#, "--socket", paths.socket.path]
-        ))
-        return try HelperGrants(checkPermissionsOutput: output, helperBundleID: helperBundleID)
+        try await launcher.stop(socket: socket)
+        return try HelperGrants(checkPermissionsOutput: output, helperBundleID: id)
     }
 
     private func helperBundleID() throws -> String {

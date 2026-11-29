@@ -20,57 +20,57 @@ import Testing
         return CuaPaths(applicationsDirectory: applications, temporaryDirectory: URL(fileURLWithPath: "/private/var/tmp"), userID: 501)
     }
 
-    static func check(_ paths: CuaPaths) -> HelperCommand {
-        HelperCommand(executable: paths.executable, arguments: ["call", "check_permissions", #"{"prompt":false}"#, "--socket", paths.socket.path])
-    }
-
     static func runtime(_ paths: CuaPaths, _ helper: StubHelper) -> ComputerUseRuntime {
         let clock = ComputerUse_Runtime.ManualClock()
         return ComputerUseRuntime(paths: paths, launcher: helper, now: { clock.now }, sleep: clock.sleep)
     }
 
-    @Test func readsTheGrantsFromADaemonItStarts() async throws {
+    /// What a fresh read does: clear a stale reader, open a new one, ask it, and stop it.
+    static func freshRead(_ paths: CuaPaths) -> [StubHelper.Event] {
+        let reader = HelperLaunch(bundle: paths.helperBundle, arguments: ["serve", "--socket", paths.grantsSocket.path, "--no-permissions-gate"])
+        let check = HelperCommand(
+            executable: paths.executable,
+            arguments: ["call", "check_permissions", #"{"prompt":false}"#, "--socket", paths.grantsSocket.path]
+        )
+        return [.stop(paths.grantsSocket), .start(reader, socket: paths.grantsSocket), .run(check), .stop(paths.grantsSocket)]
+    }
+
+    @Test func readsFromAFreshHelperAndLeavesTheServingDaemonAlone() async throws {
         let paths = try Self.installedHelper()
-        let helper = StubHelper(clock: .init(), outputs: [Self.output(accessibility: true, screenRecording: false)])
+        let helper = StubHelper(clock: .init(), serving: [paths.socket], outputs: [Self.output(accessibility: true, screenRecording: false)])
         let grants = try await Self.runtime(paths, helper).grants()
         #expect(grants == HelperGrants(accessibility: true, screenRecording: false))
-        #expect(await helper.events.last == .run(Self.check(paths)))
-        #expect(await helper.events.filter { $0 == .stop }.isEmpty)
+        #expect(await helper.events == Self.freshRead(paths))
+        #expect(await helper.isServing(socket: paths.socket))
     }
 
-    @Test func restartsAnIdleDaemonThatStillReportsAGrantMissing() async throws {
-        let paths = try Self.installedHelper()
-        let helper = StubHelper(clock: .init(), running: true, outputs: [
-            Self.output(accessibility: true, screenRecording: false), Self.output(accessibility: true, screenRecording: true),
-        ])
-        let grants = try await Self.runtime(paths, helper).grants()
-        #expect(grants == HelperGrants(accessibility: true, screenRecording: true))
-        #expect(await helper.events.filter { $0 == .stop }.count == 1)
-    }
-
-    @Test func keepsADaemonAnAgentIsUsing() async throws {
-        let paths = try Self.installedHelper()
-        let helper = StubHelper(clock: .init(), running: true, proxiesPerPoll: [1], outputs: [
-            Self.output(accessibility: false, screenRecording: false),
-        ])
-        let grants = try await Self.runtime(paths, helper).grants()
-        #expect(grants == HelperGrants(accessibility: false, screenRecording: false))
-        #expect(await helper.events.filter { $0 == .stop }.isEmpty)
-    }
-
-    @Test func requestOpensTheHelperAsItsOwnApp() async throws {
+    @Test func aReaderThatDoesNotAnswerIsStillStopped() async throws {
         let paths = try Self.installedHelper()
         let helper = StubHelper(clock: .init())
-        try await Self.runtime(paths, helper).requestGrant()
+        await #expect(throws: StubHelper.Failure.self) { try await Self.runtime(paths, helper).grants() }
+        #expect(await helper.events == Self.freshRead(paths))
+        #expect(await !helper.isServing(socket: paths.grantsSocket))
+    }
+
+    @Test(arguments: [
+        (HelperPermission.accessibility, false, true),
+        (.screenRecording, false, false),
+        (.screenRecording, true, true),
+        (.accessibility, true, false),
+    ])
+    func asksOnlyWhenTheClickedGrantIsTheHelpersNextOne(clicked: HelperPermission, accessibility: Bool, asks: Bool) async throws {
+        let paths = try Self.installedHelper()
+        let helper = StubHelper(clock: .init(), outputs: [Self.output(accessibility: accessibility, screenRecording: false)])
+        try await Self.runtime(paths, helper).requestGrant(clicked)
         let request = HelperLaunch(bundle: paths.helperBundle, arguments: ["--cua-internal-permission-probe-request"])
-        #expect(await helper.events == [.open(request)])
+        #expect(await helper.events.contains(.request(request)) == asks)
     }
 
     @Test func aMissingHelperIsNeverLaunched() async {
         let paths = CuaPaths(applicationsDirectory: URL(fileURLWithPath: "/nonexistent"), userID: 501)
         let helper = StubHelper(clock: .init())
         await #expect(throws: CocoaError.self) { try await Self.runtime(paths, helper).grants() }
-        await #expect(throws: CocoaError.self) { try await Self.runtime(paths, helper).requestGrant() }
+        await #expect(throws: CocoaError.self) { try await Self.runtime(paths, helper).requestGrant(.accessibility) }
         #expect(await helper.events.isEmpty)
     }
 }

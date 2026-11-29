@@ -68,6 +68,9 @@ public struct AberrantSettingsView: View {
         case .permissions:
             PermissionsPane(
                 snapshot: permissions.snapshot,
+                requesting: permissions.requesting,
+                failedRequest: permissions.failedRequest,
+                agentsNeedRestart: permissions.agentsNeedRestart,
                 onRequest: { permission in Task { await permissions.request(permission) } },
                 onOpenSettings: permissions.openSettings
             )

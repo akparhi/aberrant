@@ -40,7 +40,10 @@ public enum HostPermission: CaseIterable, Sendable {
 
 public enum PermissionState: Equatable, Sendable {
     case granted
+    /// Not granted, and the holder can still ask macOS for it.
     case missing
+    /// Refused once already; only System Settings can change it now.
+    case denied
     /// The holder could not be read, for example because the helper is not installed or did not answer.
     case unknown
 }
@@ -48,12 +51,17 @@ public enum PermissionState: Equatable, Sendable {
 public struct PermissionSnapshot: Equatable, Sendable {
     private let states: [Permission: PermissionState]
 
-    public init(_ states: [Permission: PermissionState]) {
+    public init(_ states: [Permission: PermissionState] = [:]) {
         self.states = states
     }
 
-    public subscript(_ permission: Permission) -> PermissionState {
-        states[permission] ?? .unknown
+    /// Nil until the permission's holder has been read.
+    public subscript(_ permission: Permission) -> PermissionState? {
+        states[permission]
+    }
+
+    public func merging(_ newer: [Permission: PermissionState]) -> PermissionSnapshot {
+        PermissionSnapshot(states.merging(newer) { $1 })
     }
 
     /// True when a request for `permission` would raise a macOS dialog for it now.
