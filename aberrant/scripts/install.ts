@@ -233,7 +233,7 @@ function install() {
     verify(staged, by, ["--deep"]);
 
     // A bundle of its own beside the host, so the helper's TCC grants survive host rebuilds (D19).
-    // Ad hoc keeps build-cua's signature, which stays stable until pin.json changes.
+    // Ad hoc keeps build-cua's signature, which stays stable until pin.json or the helper icon changes.
     const stagedCua = join(staging, `${cuaAppName}.app`);
     run(["/usr/bin/ditto", cuaSource, stagedCua]);
     if (by.kind === "identity") sign(stagedCua, by);

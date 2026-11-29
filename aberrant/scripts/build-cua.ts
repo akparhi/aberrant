@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -9,6 +9,8 @@ const bundleId = "dev.aberrant.app.cua";
 const executable = "cua-driver";
 const themeTool = "cua-cursor-theme";
 const themeFile = "aberrant.cua-theme";
+const iconName = "AberrantComputerUse";
+const iconSource = join(import.meta.dir, "../cua/icon", `${iconName}.icon`);
 const repository = "https://github.com/trycua/cua.git";
 const usage = "Usage: bun aberrant/scripts/build-cua.ts [--source <upstream checkout>]";
 
@@ -16,6 +18,13 @@ function run(command: string[], cwd?: string) {
   const result = Bun.spawnSync(command, { cwd, env: toolEnv, stdout: "pipe", stderr: "inherit" });
   if (!result.success) throw new Error(`${command.join(" ")} failed (${result.exitCode})`);
   return result.stdout.toString().trim();
+}
+
+/** The cache key follows the icon too, so a changed icon rebuilds the helper. */
+function iconDigest() {
+  const hasher = new Bun.CryptoHasher("sha256");
+  for (const file of ["icon.json", `Assets/${iconName}.png`]) hasher.update(readFileSync(join(iconSource, file)));
+  return hasher.digest("hex").slice(0, 12);
 }
 
 function pinnedCommit(pin: unknown) {
@@ -43,7 +52,7 @@ async function build() {
   if (source) requireRevision(source, commit);
 
   const cacheRoot = join(homedir(), "Library/Caches/aberrant/cua");
-  const key = `v2-${commit}-${target}`;
+  const key = `v3-${commit}-${target}-${iconDigest()}`;
   const entry = join(cacheRoot, key);
   const bundle = join(entry, `${appName}.app`);
   if (existsSync(bundle)) {
@@ -80,6 +89,9 @@ async function build() {
     run([process.execPath, join(import.meta.dir, "../cua/cursor-theme/build-theme.ts"), "--output", themeSource]);
     run([join(contents, "MacOS", themeTool), "build", themeSource, "--output", join(contents, "Resources", themeFile)]);
     await copyFile(join(checkout, "LICENSE.md"), join(contents, "Resources", "LICENSE.txt"));
+    run(["/usr/bin/xcrun", "actool", iconSource, "--compile", join(contents, "Resources"), "--app-icon", iconName,
+      "--platform", "macosx", "--minimum-deployment-target", "13.0",
+      "--output-partial-info-plist", join(staging, "icon-partial.plist")]);
     await writeFile(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -90,6 +102,8 @@ async function build() {
   <key>CFBundleExecutable</key><string>${executable}</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleIconFile</key><string>${iconName}</string>
+  <key>CFBundleIconName</key><string>${iconName}</string>
   <key>LSUIElement</key><true/>
   <key>NSScreenCaptureUsageDescription</key>
   <string>Aberrant Computer Use captures the screen when you ask an agent to interact with an app.</string>
