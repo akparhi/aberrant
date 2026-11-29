@@ -99,6 +99,12 @@ test("install writes every usage string, none naming Ghostty, and both bundles v
   expect(install(paths)).toBe("");
   const plist = installedPlist(paths.dest);
   for (const [key, text] of Object.entries(usageDescriptions)) expect(plist[key]).toBe(text);
+  expect(plist).toMatchObject({
+    NSDesktopFolderUsageDescription: "A program running within Aberrant would like to access files in your Desktop folder.",
+    NSCameraUsageDescription: "A program running within Aberrant would like to use your camera.",
+    NSAppleEventsUsageDescription: "A program running within Aberrant would like to use AppleScript.",
+    NSRemovableVolumesUsageDescription: "A program running within Aberrant would like to access files on a removable volume.",
+  });
   const usage = Object.entries(plist).filter(([key]) => key.endsWith("UsageDescription"));
   expect(usage.filter(([, value]) => String(value).includes("Ghostty"))).toEqual([]);
   sh(["/usr/bin/codesign", "--verify", "--deep", "--strict", join(paths.dest, "Aberrant.app")]);
