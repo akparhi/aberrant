@@ -10,12 +10,23 @@ public struct HelperCommand: Equatable, Sendable {
     }
 }
 
+/// The helper bundle opened as an app, so macOS treats the helper, not Aberrant, as the process using its grants.
+public struct HelperLaunch: Equatable, Sendable {
+    public let bundle: URL
+    public let arguments: [String]
+
+    public init(bundle: URL, arguments: [String]) {
+        self.bundle = bundle
+        self.arguments = arguments
+    }
+}
+
 /// Process control for the computer-use helper. The app wires it to LaunchServices; tests stub it.
 public protocol ComputerUseLaunching: Sendable {
     /// Runs a helper tool to completion and throws when it fails.
     func run(_ command: HelperCommand) async throws
-    /// Starts the daemon and returns once it accepts connections on its socket.
-    func start(_ command: HelperCommand) async throws
+    /// Returns once a daemon accepts connections on the socket, adopting one that already does.
+    func start(_ launch: HelperLaunch) async throws
     func stop() async
     var isRunning: Bool { get async }
     /// Counts the helper's `mcp` proxies attached to `socket`.
@@ -91,9 +102,12 @@ public actor ComputerUseRuntime: ComputerUseService {
             executable: contents.appendingPathComponent("MacOS/cua-cursor-theme"),
             arguments: ["install", theme.path]
         ))
-        try await launcher.start(HelperCommand(
-            executable: paths.executable,
-            arguments: ["serve", "--socket", paths.socket.path, "--cursor-theme", Self.cursorThemeID]
+        // Settings owns the permission flow. Without the flag, a daemon missing a grant shows its own panel and does not serve.
+        try await launcher.start(HelperLaunch(
+            bundle: paths.helperBundle,
+            arguments: [
+                "serve", "--socket", paths.socket.path, "--cursor-theme", Self.cursorThemeID, "--no-permissions-gate",
+            ]
         ))
     }
 

@@ -16,90 +16,36 @@ extension Composition {
     }
 }
 
-/// Runs the computer-use helper's tools and its daemon as child processes of the app.
+/// Opens the computer-use daemon through LaunchServices and runs the helper's tools as child processes.
+///
+/// It keeps no record of the daemon. The socket and the process table are the truth, so a daemon that a crashed
+/// Aberrant left running is adopted and stopped like one this launcher opened.
 actor HelperProcessLauncher: ComputerUseLaunching {
     enum Failure: Error {
         case exited(status: Int32)
+        case daemonExited
         case socketTimeout
     }
 
+    /// LaunchServices answers an open once the app checks in, after its 30 s timeout for one that never does, such as
+    /// a script stub. The launcher watches the socket instead of waiting for that answer.
+    private enum Opening {
+        case opening
+        case opened
+        case failed(NSError)
+    }
+
+    private static let logger = Logger(subsystem: "aberrant", category: "computer-use")
     private static let socketTimeout: Duration = .seconds(10)
     private static let stopGrace: Duration = .seconds(5)
 
     private let socket: URL
-    private var daemon: (process: Process, exited: Task<Void, Never>)?
-    /// The live daemon's pid, read synchronously at app quit, when no actor hop can finish.
-    private let daemonPID = OSAllocatedUnfairLock<pid_t?>(initialState: nil)
 
     init(socket: URL) {
         self.socket = socket
     }
 
     func run(_ command: HelperCommand) async throws {
-        let (process, exited) = try Self.spawn(command)
-        await exited.value
-        guard process.terminationStatus == 0 else { throw Failure.exited(status: process.terminationStatus) }
-    }
-
-    func start(_ command: HelperCommand) async throws {
-        await stop()
-        let (process, exited) = try Self.spawn(command)
-        daemon = (process, exited)
-        let pid = process.processIdentifier
-        daemonPID.withLock { $0 = pid }
-        Task { [daemonPID] in
-            await exited.value
-            daemonPID.withLock { if $0 == pid { $0 = nil } }
-        }
-        let deadline = ContinuousClock.now.advanced(by: Self.socketTimeout)
-        while !Self.accepts(socket: socket.path) {
-            guard process.isRunning else {
-                daemon = nil
-                throw Failure.exited(status: process.terminationStatus)
-            }
-            guard ContinuousClock.now < deadline else {
-                await stop()
-                throw Failure.socketTimeout
-            }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-    }
-
-    func stop() async {
-        guard let (process, exited) = daemon else { return }
-        daemon = nil
-        let pid = process.processIdentifier
-        process.terminate()
-        let escalation = Task {
-            try await Task.sleep(for: Self.stopGrace)
-            kill(pid, SIGKILL)
-        }
-        await exited.value
-        escalation.cancel()
-    }
-
-    var isRunning: Bool { daemon?.process.isRunning ?? false }
-
-    /// `aberrant cua mcp` execs into `<helper> mcp --socket <path>`, so the proxies show in the process table.
-    func proxyCount(socket: URL) async -> Int {
-        let ps = Process()
-        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
-        ps.arguments = ["-axww", "-o", "command="]
-        let output = Pipe()
-        ps.standardOutput = output
-        ps.standardError = FileHandle.nullDevice
-        guard (try? ps.run()) != nil else { return 0 }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        ps.waitUntilExit()
-        let suffix = " mcp --socket \(socket.path)"
-        return (String(bytes: data, encoding: .utf8) ?? "").split(separator: "\n").count { $0.hasSuffix(suffix) }
-    }
-
-    nonisolated func terminateNow() {
-        if let pid = daemonPID.withLock({ $0 }) { kill(pid, SIGTERM) }
-    }
-
-    private static func spawn(_ command: HelperCommand) throws -> (Process, Task<Void, Never>) {
         let process = Process()
         process.executableURL = command.executable
         process.arguments = command.arguments
@@ -109,7 +55,88 @@ actor HelperProcessLauncher: ComputerUseLaunching {
         let (exit, ended) = AsyncStream<Never>.makeStream()
         process.terminationHandler = { _ in ended.finish() }
         try process.run()
-        return (process, Task { for await _ in exit {} })
+        for await _ in exit {}
+        guard process.terminationStatus == 0 else { throw Failure.exited(status: process.terminationStatus) }
+    }
+
+    func start(_ launch: HelperLaunch) async throws {
+        if Self.accepts(socket: socket.path) { return }
+        // A daemon that runs but does not accept still holds the socket's lock against a new one.
+        await stop()
+        let opening = Self.openNewInstance(launch)
+        let deadline = ContinuousClock.now.advanced(by: Self.socketTimeout)
+        while !Self.accepts(socket: socket.path) {
+            switch opening.withLock({ $0 }) {
+            case .failed(let error): throw error
+            case .opened where Self.processTable().servers(socket: socket).isEmpty: throw Failure.daemonExited
+            case .opening, .opened: break
+            }
+            guard ContinuousClock.now < deadline else {
+                await stop()
+                throw Failure.socketTimeout
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    func stop() async {
+        let daemons = Self.processTable().servers(socket: socket)
+        for pid in daemons { kill(pid, SIGTERM) }
+        if await Self.exited(daemons, within: Self.stopGrace) { return }
+        for pid in daemons { kill(pid, SIGKILL) }
+        _ = await Self.exited(daemons, within: Self.stopGrace)
+    }
+
+    var isRunning: Bool { Self.accepts(socket: socket.path) }
+
+    func proxyCount(socket: URL) async -> Int {
+        Self.processTable().proxies(socket: socket)
+    }
+
+    /// For `willTerminate`, when no actor hop can finish.
+    nonisolated func terminateNow() {
+        for pid in Self.processTable().servers(socket: socket) { kill(pid, SIGTERM) }
+    }
+
+    /// What `open -n -g` does. A separate instance, opened in the background, is its own responsible process for TCC.
+    private static func openNewInstance(_ launch: HelperLaunch) -> OSAllocatedUnfairLock<Opening> {
+        let opening = OSAllocatedUnfairLock(initialState: Opening.opening)
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        configuration.activates = false
+        configuration.addsToRecentItems = false
+        configuration.promptsUserIfNeeded = false
+        configuration.arguments = launch.arguments
+        NSWorkspace.shared.openApplication(at: launch.bundle, configuration: configuration) { _, error in
+            if let error {
+                logger.error("Could not open \(launch.bundle.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+            opening.withLock { $0 = error.map { .failed($0 as NSError) } ?? .opened }
+        }
+        return opening
+    }
+
+    private static func processTable() -> HelperProcessTable {
+        let ps = Process()
+        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+        ps.arguments = ["-axww", "-o", "pid=,command="]
+        let output = Pipe()
+        ps.standardOutput = output
+        ps.standardError = FileHandle.nullDevice
+        guard (try? ps.run()) != nil else { return HelperProcessTable("") }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        ps.waitUntilExit()
+        return HelperProcessTable(String(bytes: data, encoding: .utf8) ?? "")
+    }
+
+    /// The daemon's parent is launchd, which reaps it, so an exited pid stops answering `kill(pid, 0)`.
+    private static func exited(_ pids: [pid_t], within grace: Duration) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: grace)
+        while pids.contains(where: { kill($0, 0) == 0 }) {
+            guard ContinuousClock.now < deadline else { return false }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return true
     }
 
     private static func accepts(socket path: String) -> Bool {

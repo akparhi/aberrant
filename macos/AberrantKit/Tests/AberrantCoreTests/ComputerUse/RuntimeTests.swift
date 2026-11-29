@@ -13,11 +13,11 @@ import Testing
         executable: URL(fileURLWithPath: "\(bundle)/Contents/MacOS/cua-cursor-theme"),
         arguments: ["install", "\(bundle)/Contents/Resources/aberrant.cua-theme"]
     )
-    static let serve = HelperCommand(
-        executable: URL(fileURLWithPath: "\(bundle)/Contents/MacOS/cua-driver"),
+    static let serve = HelperLaunch(
+        bundle: URL(fileURLWithPath: bundle, isDirectory: true),
         arguments: [
             "serve", "--socket", "/private/var/tmp/aberrant-cua-501/cua.sock",
-            "--cursor-theme", "dev.aberrant.cursor.aberrant",
+            "--cursor-theme", "dev.aberrant.cursor.aberrant", "--no-permissions-gate",
         ]
     )
 
@@ -132,7 +132,7 @@ extension ComputerUse_Runtime {
     }
 
     actor StubHelper: ComputerUseLaunching {
-        enum Event: Equatable { case run(HelperCommand), start(HelperCommand), stop }
+        enum Event: Equatable { case run(HelperCommand), start(HelperLaunch), stop }
         struct Failure: Error {}
 
         private let clock: ManualClock
@@ -152,8 +152,8 @@ extension ComputerUse_Runtime {
 
         func run(_ command: HelperCommand) { events.append(.run(command)) }
 
-        func start(_ command: HelperCommand) throws {
-            events.append(.start(command))
+        func start(_ launch: HelperLaunch) throws {
+            events.append(.start(launch))
             if failingStarts > 0 {
                 failingStarts -= 1
                 throw Failure()

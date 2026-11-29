@@ -22,14 +22,23 @@ const listening = (path: string) => new Promise<boolean>(resolve => {
 });
 
 /**
- * A stand-in for the signed helper bundle. `serve` listens on its socket like cua-driver and logs its pid; `mcp`
- * idles like an attached proxy. The theme tool only logs. No stub touches the screen, input or accessibility.
+ * A stand-in for the signed helper bundle, which the app opens through LaunchServices. `serve` listens on its socket
+ * like cua-driver and logs its pid; `mcp` idles like an attached proxy. The theme tool only logs. No stub touches the
+ * screen, input or accessibility.
  */
 function installStubHelper(applications: string, log: string) {
   const contents = join(applications, "Aberrant Computer Use.app/Contents");
   mkdirSync(join(contents, "MacOS"), { recursive: true });
   mkdirSync(join(contents, "Resources"), { recursive: true });
   writeFileSync(join(contents, "Resources/aberrant.cua-theme"), "stub theme\n");
+  writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>cua-driver</string>
+<key>CFBundleIdentifier</key><string>dev.aberrant.test.cua-stub</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
+`);
   const driver = join(contents, "MacOS/cua-driver");
   writeFileSync(driver, `#!${process.execPath}
 import { appendFileSync, mkdirSync, rmSync } from "node:fs";
@@ -56,7 +65,9 @@ const daemons = (log: string) => (existsSync(log) ? readFileSync(log, "utf8") : 
 
 /** The pids the tab shells recorded for their `aberrant cua mcp` runs, which exec into the helper's proxy. */
 const proxies = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : "").split("\n").filter(Boolean).map(Number);
-const argv = (pid: number) => Bun.spawnSync(["/bin/ps", "-ww", "-o", "command=", "-p", String(pid)]).stdout.toString().trim();
+const ps = (field: string, pid: number) =>
+  Bun.spawnSync(["/bin/ps", "-ww", "-o", `${field}=`, "-p", String(pid)]).stdout.toString().trim();
+const argv = (pid: number) => ps("command", pid);
 
 async function until(done: () => boolean, what: string, timeoutMs = 20_000) {
   const deadline = Date.now() + timeoutMs;
@@ -97,12 +108,13 @@ await withInstance({}, async instance => {
     assert.ok(daemon && extra.length === 0, `one daemon for two calls, started: ${daemons(log)}`);
     const socket = readFileSync(log, "utf8").match(/serve --socket (.*) --cursor-theme/)![1]!;
     assert.match(readFileSync(log, "utf8"),
-      /^theme install .*aberrant\.cua-theme\nserve \d+ serve --socket .* --cursor-theme dev\.aberrant\.cursor\.aberrant\n$/);
+      /^theme install .*aberrant\.cua-theme\nserve \d+ serve --socket .* --cursor-theme dev\.aberrant\.cursor\.aberrant --no-permissions-gate\n$/);
+    assert.equal(ps("ppid", daemon), "1", "the daemon is its own app, not a child of Aberrant");
     for (const pid of proxies(proxyPids)) {
       assert.ok(argv(pid).endsWith(`${driver} mcp --socket ${socket}`), `proxy ${pid} runs the isolated stub: ${argv(pid)}`);
     }
     assert.equal(await listening(socket), true, "the daemon accepts connections");
-    pass("1 one daemon", `two concurrent cua mcp calls from one tab started pid ${daemon} once, after the theme install`);
+    pass("1 one daemon", `two concurrent cua mcp calls from one tab opened pid ${daemon} (ppid 1) once, after the theme install`);
 
     await Bun.sleep(30_000);
     for (const pid of proxies(proxyPids)) process.kill(pid, "SIGKILL");
@@ -127,6 +139,7 @@ await withInstance({}, async instance => {
     });
     await until(() => daemons(log).length === 2 && proxies(proxyPids).length === 4, "a fresh daemon for the second tab");
     assert.ok(alive(daemons(log)[1]!));
+    assert.equal(ps("ppid", daemons(log)[1]!), "1", "the restarted daemon is its own app too");
     pass("4 restart", `a new tab's cua mcp after the idle stop started pid ${daemons(log)[1]}`);
   } finally {
     const errors = existsSync(join(instance.home, "cli.out")) ? readFileSync(join(instance.home, "cli.out"), "utf8") : "";
