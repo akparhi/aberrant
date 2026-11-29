@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -148,6 +148,8 @@ export type HarnessInstance = {
   signal: AbortSignal;
   windowCount(): Promise<number>;
   withControl(inspect: (control: Control) => Promise<void>): Promise<void>;
+  /** Quits through NSApp.terminate, as the user would, and resolves with the exit code. */
+  quit(): Promise<number>;
 };
 
 /** Takes the UI lock until the process exits (see ui-lock.ts). The app and its isolated home are cleaned up when the callback returns. */
@@ -163,11 +165,18 @@ export async function withInstance({ configuration = "Debug", token = randomByte
     homePrefix: "/tmp/rsn-",
     harnessToken: token,
     prepare,
-    async inspect(pid, previousPid, signal, home) {
+    async inspect(pid, previousPid, signal, home, expectExit) {
       await countWindows(pid, signal, { previousPid: previousPid ?? "" });
       const socketPath = join(home, "state/control.sock");
-      await inspect({ pid, home, socketPath, signal, windowCount: () => countWindows(pid, signal),
-        withControl: callback => withControl(socketPath, token, signal, callback) });
+      const control = (callback: (control: Control) => Promise<void>) => withControl(socketPath, token, signal, callback);
+      const quit = async () => {
+        const exited = expectExit();
+        // The app can exit before its reply arrives, which aborts the call.
+        await control(({ call }) => call("debug.perform", { action: "quit", target: "" }, { client, key: randomUUID() }).then(() => {}))
+          .catch(error => { if (!signal.aborted) throw error; });
+        return exited;
+      };
+      await inspect({ pid, home, socketPath, signal, windowCount: () => countWindows(pid, signal), withControl: control, quit });
     },
   });
 }
