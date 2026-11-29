@@ -47,13 +47,20 @@ function fixture() {
 }
 
 /** Runs install.ts with HOME in the fixture, so its keychain and password never touch the real ones. */
-function install(paths: ReturnType<typeof fixture>) {
-  const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "install.ts"),
+function runInstall(paths: ReturnType<typeof fixture>, bunArgs: string[] = []) {
+  const result = Bun.spawnSync([process.execPath, ...bunArgs, join(import.meta.dir, "install.ts"),
     "--dest", paths.dest, "--source", paths.app, "--cua", paths.cua],
   { env: { ...process.env, HOME: paths.home }, stdout: "pipe", stderr: "pipe" });
-  expect(result.exitCode).toBe(0);
-  return result.stderr.toString();
+  return { exitCode: result.exitCode, stderr: result.stderr.toString() };
 }
+
+function install(paths: ReturnType<typeof fixture>) {
+  const result = runInstall(paths);
+  expect(result).toMatchObject({ exitCode: 0 });
+  return result.stderr;
+}
+
+const verifies = (bundle: string) => Bun.spawnSync(["/usr/bin/codesign", "--verify", "--deep", "--strict", bundle]).success;
 
 function requirement(bundle: string) {
   return sh(["/usr/bin/codesign", "--display", "-r-", bundle]);
@@ -116,6 +123,19 @@ test("a repeat install of unchanged bundles leaves both in place, so a running h
   const before = inodes();
   install(paths);
   expect(inodes()).toEqual(before);
+});
+
+test("a reinstall of unchanged sources repairs bundles damaged after install", () => {
+  const paths = fixture();
+  install(paths);
+  const bundles = ["Aberrant.app", "Aberrant Computer Use.app"].map(name => join(paths.dest, name));
+  for (const bundle of bundles) {
+    mkdirSync(join(bundle, "Contents/Resources"), { recursive: true });
+    writeFileSync(join(bundle, "Contents/Resources/unsealed.txt"), "damage");
+  }
+  expect(bundles.map(verifies)).toEqual([false, false]);
+  install(paths);
+  expect(bundles.map(verifies)).toEqual([true, true]);
 });
 
 test("install rebuilds a keychain a crashed run left without an identity", () => {
