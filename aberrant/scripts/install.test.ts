@@ -1,8 +1,11 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { usageDescriptions, usageStrings } from "./usage-strings";
+
+// Each test runs several real codesign and keychain commands, which take seconds on a loaded machine.
+setDefaultTimeout(60_000);
 
 const roots: string[] = [];
 afterEach(() => {
