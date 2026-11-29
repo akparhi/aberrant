@@ -74,6 +74,9 @@ function leaves(dest: string) {
   });
 }
 
+const keychainIdentity = (root: string) =>
+  sh(["/usr/bin/security", "find-identity", "-p", "codesigning", keychainOf(root)]).match(/\b([0-9A-F]{40}) "Aberrant Local Signing"/)?.[1].toLowerCase();
+
 function installedPlist(dest: string) {
   const json: unknown = JSON.parse(sh(["/usr/bin/plutil", "-convert", "json", "-o", "-", join(dest, "Aberrant.app/Contents/Info.plist")]));
   if (typeof json !== "object" || json === null) throw new Error("Info.plist is not a dictionary");
@@ -181,12 +184,42 @@ test("install rebuilds a keychain a crashed run left without an identity", () =>
   expect(leaves(paths.dest)[0]).toMatch(/^[0-9a-f]{40}$/);
 });
 
-test("install rebuilds a keychain whose password file was lost", () => {
+for (const damage of ["lost", "wrong"] as const) {
+  test(`install keeps an identity whose password file is ${damage}, stops with a reset command, and resumes once it is back`, () => {
+    const paths = fixture();
+    install(paths);
+    const before = leaves(paths.dest);
+    const passwordFile = join(paths.home, ".config/aberrant/signing-keychain-password");
+    const password = readFileSync(passwordFile, "utf8");
+    if (damage === "lost") rmSync(passwordFile);
+    else writeFileSync(passwordFile, "not-the-password");
+    mkdirSync(join(paths.app, "Contents/Resources"));
+    writeFileSync(join(paths.app, "Contents/Resources/new.txt"), "a newer host");
+
+    const stopped = runInstall(paths);
+    expect(stopped.exitCode).toBe(1);
+    expect(stopped.stderr.trim().split("\n")).toHaveLength(1);
+    expect(stopped.stderr).toContain(`security delete-keychain '${keychainOf(paths.root)}'`);
+    expect(keychainIdentity(paths.root)).toBe(before[0]);
+    expect(leaves(paths.dest)).toEqual(before);
+
+    writeFileSync(passwordFile, password);
+    expect(install(paths)).toBe("");
+    expect(leaves(paths.dest)).toEqual(before);
+  });
+}
+
+test("concurrent first installs share one identity", async () => {
   const paths = fixture();
-  install(paths);
-  rmSync(join(paths.home, ".config/aberrant/signing-keychain-password"));
-  expect(install(paths)).toBe("");
-  expect(leaves(paths.dest)[0]).toMatch(/^[0-9a-f]{40}$/);
+  const dests = [1, 2, 3].map(n => join(paths.root, `Applications${n}`));
+  const exits = await Promise.all(dests.map(dest => Bun.spawn([process.execPath, join(import.meta.dir, "install.ts"),
+    "--dest", dest, "--source", paths.app, "--cua", paths.cua],
+  { env: { ...process.env, HOME: paths.home }, stdout: "ignore", stderr: "ignore" }).exited));
+  expect(exits).toEqual([0, 0, 0]);
+  const hosts = dests.map(dest => leaves(dest)[0]);
+  expect(hosts[0]).toMatch(/^[0-9a-f]{40}$/);
+  expect(hosts).toEqual([hosts[0], hosts[0], hosts[0]]);
+  expect(keychainIdentity(paths.root)).toBe(hosts[0]);
 });
 
 test("install falls back to ad hoc with one warning when it cannot create the keychain", () => {

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dlopen, FFIType } from "bun:ffi";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -69,47 +70,73 @@ function createIdentity(keychain: string, password: string) {
   }
 }
 
+const signingKeychain = join(homedir(), "Library/Keychains/aberrant-local-signing.keychain-db");
+const signingPassword = join(homedir(), ".config/aberrant/signing-keychain-password");
+
+/** The keychain holds an identity this run cannot unlock, so install stops rather than replace it and lose grants. */
+type LockedOut = { kind: "locked-out"; reason: string };
+
 /**
  * Converges the dedicated keychain to unlocked and holding one code-signing identity, from any state a crashed
- * run leaves. It holds nothing else, so a keychain this run cannot unlock or find the identity in is rebuilt.
+ * run leaves. Only a keychain with no identity is rebuilt: `find-identity` lists it even while locked.
  * `codesign --keychain` reads it directly, so it stays off the user's keychain search list.
  */
-function ensureIdentity(): Signer {
-  const home = homedir();
-  const keychain = join(home, "Library/Keychains/aberrant-local-signing.keychain-db");
-  const password = readOrCreatePassword(join(home, ".config/aberrant/signing-keychain-password"));
-  const unlock = () => {
+function ensureIdentity(): Signer | LockedOut {
+  let password: string;
+  if (existsSync(signingKeychain) && identityHash(signingKeychain)) {
+    if (!existsSync(signingPassword)) return { kind: "locked-out", reason: `its password file ${signingPassword} is missing` };
+    password = readFileSync(signingPassword, "utf8");
     try {
-      securityWithPassword(password, ["unlock-keychain", "-p", password, keychain]);
-      return true;
-    } catch {
-      return false;
+      securityWithPassword(password, ["unlock-keychain", "-p", password, signingKeychain]);
+    } catch (error) {
+      const native = error instanceof Error ? error.message.replace(/\s*\n\s*/g, " ") : error;
+      return { kind: "locked-out", reason: `it does not unlock with ${signingPassword} (${native})` };
     }
-  };
-  if (existsSync(keychain) && !(unlock() && identityHash(keychain))) {
-    Bun.spawnSync(["/usr/bin/security", "delete-keychain", keychain], { stdout: "ignore", stderr: "ignore" });
-    rmSync(keychain, { force: true });
-  }
-  if (!existsSync(keychain)) {
-    mkdirSync(dirname(keychain), { recursive: true });
-    securityWithPassword(password, ["create-keychain", "-p", password, keychain]);
-    if (!unlock()) throw new Error(`Cannot unlock ${keychain}`);
-    createIdentity(keychain, password);
+  } else {
+    // A run that crashed between creating the keychain and importing the identity leaves it empty.
+    if (existsSync(signingKeychain)) run(["/usr/bin/security", "delete-keychain", signingKeychain]);
+    password = readOrCreatePassword(signingPassword);
+    mkdirSync(dirname(signingKeychain), { recursive: true });
+    securityWithPassword(password, ["create-keychain", "-p", password, signingKeychain]);
+    securityWithPassword(password, ["unlock-keychain", "-p", password, signingKeychain]);
+    createIdentity(signingKeychain, password);
   }
   // Without this partition list codesign asks for the keychain password in a dialog; reapplied in case a run crashed before it.
-  securityWithPassword(password, ["set-key-partition-list", "-S", "apple-tool:,apple:", "-s", "-k", password, keychain]);
-  const hash = identityHash(keychain);
-  if (!hash) throw new Error(`No "${identityName}" identity in ${keychain}`);
-  return { kind: "identity", hash, keychain };
+  securityWithPassword(password, ["set-key-partition-list", "-S", "apple-tool:,apple:", "-s", "-k", password, signingKeychain]);
+  const hash = identityHash(signingKeychain);
+  if (!hash) throw new Error(`No "${identityName}" identity in ${signingKeychain}`);
+  return { kind: "identity", hash, keychain: signingKeychain };
+}
+
+const LOCK_EX = 2;
+
+/** flock, not a lock file, so the lock of an install that crashed dies with its process instead of going stale. */
+function withUserLock<T>(body: () => T): T {
+  const path = join(dirname(signingPassword), "signing.lock");
+  mkdirSync(dirname(path), { recursive: true });
+  const fd = openSync(path, "a", 0o600);
+  try {
+    const libc = dlopen("/usr/lib/libSystem.B.dylib", { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
+    if (libc.symbols.flock(fd, LOCK_EX) !== 0) throw new Error(`Cannot lock ${path}`);
+    return body();
+  } finally {
+    closeSync(fd);
+  }
 }
 
 function signer(): Signer {
+  let bootstrap: Signer | LockedOut;
   try {
-    return ensureIdentity();
+    bootstrap = withUserLock(ensureIdentity);
   } catch (error) {
     console.error(`Signing ad hoc, so macOS forgets Aberrant's permissions on every install. ${error instanceof Error ? error.message : error}`);
     return { kind: "adhoc" };
   }
+  if (bootstrap.kind !== "locked-out") return bootstrap;
+  const shell = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
+  const reset = `security delete-keychain ${shell(signingKeychain)} && rm -f ${shell(signingPassword)}`;
+  throw new Error(`${signingKeychain} holds Aberrant's signing identity, but ${bootstrap.reason}. Install stopped to keep it. `
+    + `To start over with a new identity, after which macOS asks for Aberrant's permissions again, run: ${reset}`);
 }
 
 function sign(bundle: string, by: Signer, flags: string[] = []) {
