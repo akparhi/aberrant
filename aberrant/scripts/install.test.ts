@@ -1,13 +1,18 @@
 import { afterEach, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { usageDescriptions, usageStrings } from "./usage-strings";
 
 const roots: string[] = [];
 afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) {
+    Bun.spawnSync(["/usr/bin/security", "delete-keychain", keychainOf(root)], { stdout: "ignore", stderr: "ignore" });
+    rmSync(root, { recursive: true, force: true });
+  }
 });
+
+const keychainOf = (root: string) => join(root, "home/Library/Keychains/aberrant-local-signing.keychain-db");
 
 function sh(command: string[]) {
   const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "pipe" });
@@ -36,14 +41,30 @@ function fixture() {
   }, ["aberrant"]);
   const cua = join(root, "build/Aberrant Computer Use.app");
   fakeBundle(cua, { CFBundleIdentifier: "dev.aberrant.app.cua" }, ["cua-driver", "cua-cursor-theme"]);
-  return { root, app, cua, dest: join(root, "Applications") };
+  const home = join(root, "home");
+  mkdirSync(home);
+  return { root, app, cua, home, dest: join(root, "Applications") };
 }
 
+/** Runs install.ts with HOME in the fixture, so its keychain and password never touch the real ones. */
 function install(paths: ReturnType<typeof fixture>) {
   const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "install.ts"),
-    "--dest", paths.dest, "--source", paths.app, "--cua", paths.cua], { stdout: "pipe", stderr: "pipe" });
-  expect(result.stderr.toString()).toBe("");
+    "--dest", paths.dest, "--source", paths.app, "--cua", paths.cua],
+  { env: { ...process.env, HOME: paths.home }, stdout: "pipe", stderr: "pipe" });
   expect(result.exitCode).toBe(0);
+  return result.stderr.toString();
+}
+
+function requirement(bundle: string) {
+  return sh(["/usr/bin/codesign", "--display", "-r-", bundle]);
+}
+
+function leaves(dest: string) {
+  return ["Aberrant.app", "Aberrant Computer Use.app"].map(name => {
+    const bundle = join(dest, name);
+    sh(["/usr/bin/codesign", "--verify", "--deep", "--strict", bundle]);
+    return requirement(bundle).match(/certificate leaf = H"([0-9a-f]{40})"/)?.[1];
+  });
 }
 
 function installedPlist(dest: string) {
@@ -65,11 +86,57 @@ test("usage strings replace Ghostty wording and rename keys the table does not k
 
 test("install writes every usage string, none naming Ghostty, and both bundles verify", () => {
   const paths = fixture();
-  install(paths);
+  expect(install(paths)).toBe("");
   const plist = installedPlist(paths.dest);
   for (const [key, text] of Object.entries(usageDescriptions)) expect(plist[key]).toBe(text);
   const usage = Object.entries(plist).filter(([key]) => key.endsWith("UsageDescription"));
   expect(usage.filter(([, value]) => String(value).includes("Ghostty"))).toEqual([]);
   sh(["/usr/bin/codesign", "--verify", "--deep", "--strict", join(paths.dest, "Aberrant.app")]);
   sh(["/usr/bin/codesign", "--verify", "--strict", join(paths.dest, "Aberrant Computer Use.app")]);
+});
+
+test("install signs both bundles with one identity that survives reinstalls, off the keychain search list", () => {
+  const paths = fixture();
+  expect(install(paths)).toBe("");
+  const [host, helper] = leaves(paths.dest);
+  expect(host).toMatch(/^[0-9a-f]{40}$/);
+  expect(helper).toBe(host);
+  expect(requirement(join(paths.dest, "Aberrant.app"))).toContain(`identifier "dev.aberrant.app" and certificate leaf`);
+  expect(statSync(join(paths.home, ".config/aberrant/signing-keychain-password")).mode & 0o777).toBe(0o600);
+  expect(sh(["/usr/bin/security", "list-keychains", "-d", "user"])).not.toContain(paths.root);
+
+  expect(install(paths)).toBe("");
+  expect(leaves(paths.dest)).toEqual([host, helper]);
+});
+
+test("install rebuilds a keychain a crashed run left without an identity", () => {
+  const paths = fixture();
+  const password = join(paths.home, ".config/aberrant/signing-keychain-password");
+  mkdirSync(dirname(password), { recursive: true });
+  writeFileSync(password, "left-by-a-crash", { mode: 0o600 });
+  mkdirSync(dirname(keychainOf(paths.root)), { recursive: true });
+  sh(["/usr/bin/security", "create-keychain", "-p", "left-by-a-crash", keychainOf(paths.root)]);
+  expect(install(paths)).toBe("");
+  expect(leaves(paths.dest)[0]).toMatch(/^[0-9a-f]{40}$/);
+});
+
+test("install rebuilds a keychain whose password file was lost", () => {
+  const paths = fixture();
+  install(paths);
+  rmSync(join(paths.home, ".config/aberrant/signing-keychain-password"));
+  expect(install(paths)).toBe("");
+  expect(leaves(paths.dest)[0]).toMatch(/^[0-9a-f]{40}$/);
+});
+
+test("install falls back to ad hoc with one warning when it cannot create the keychain", () => {
+  const paths = fixture();
+  mkdirSync(join(paths.home, "Library"));
+  writeFileSync(join(paths.home, "Library/Keychains"), "not a directory");
+  const warning = install(paths);
+  expect(warning.trim().split("\n")).toHaveLength(1);
+  expect(warning).toStartWith("Signing ad hoc");
+  for (const name of ["Aberrant.app", "Aberrant Computer Use.app"]) {
+    sh(["/usr/bin/codesign", "--verify", "--deep", "--strict", join(paths.dest, name)]);
+    expect(requirement(join(paths.dest, name))).toContain("cdhash");
+  }
 });

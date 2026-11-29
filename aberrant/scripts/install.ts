@@ -1,5 +1,7 @@
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { repoRoot } from "./env";
 import { builtApp } from "./launch";
@@ -9,9 +11,10 @@ const appName = "Aberrant";
 const cuaAppName = "Aberrant Computer Use";
 const usage = "Usage: bun aberrant/scripts/install.ts [--dest <dir, default /Applications>] [--configuration Debug|Release] [--source <built app>] [--cua <built helper app>]";
 
-function run(command: string[]) {
+/** `shown` replaces the command in the error, so a failure never prints the keychain password. */
+function run(command: string[], shown = command) {
   const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "pipe" });
-  if (!result.success) throw new Error(`${command.join(" ")} failed (${result.exitCode}): ${result.stderr.toString().trim()}`);
+  if (!result.success) throw new Error(`${shown.join(" ")} failed (${result.exitCode}): ${result.stderr.toString().trim()}`);
   return result.stdout.toString().trim();
 }
 
@@ -19,6 +22,90 @@ function buildCua() {
   const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "build-cua.ts")], { stdout: "pipe", stderr: "inherit" });
   if (!result.success) throw new Error(`build-cua.ts failed (${result.exitCode})`);
   return result.stdout.toString().trim();
+}
+
+const identityName = "Aberrant Local Signing";
+
+/** Ad hoc signatures change with every build, and macOS keys TCC grants to the signature, so they reset per install. */
+type Signer = { kind: "identity"; hash: string; keychain: string } | { kind: "adhoc" };
+
+function identityHash(keychain: string) {
+  const listed = run(["/usr/bin/security", "find-identity", "-p", "codesigning", keychain]);
+  return listed.match(new RegExp(`\\b([0-9A-F]{40}) "${identityName}"`))?.[1];
+}
+
+function readOrCreatePassword(path: string) {
+  if (!existsSync(path)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(`${path}.partial`, randomBytes(24).toString("base64url"), { mode: 0o600 });
+    renameSync(`${path}.partial`, path);
+  }
+  return readFileSync(path, "utf8");
+}
+
+function createIdentity(keychain: string, password: string) {
+  const work = mkdtempSync(join(tmpdir(), "aberrant-signing-"));
+  try {
+    const [key, cert, bundle] = ["key.pem", "cert.pem", "identity.p12"].map(name => join(work, name));
+    run(["/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650", "-subj", `/CN=${identityName}`,
+      "-addext", "keyUsage=critical,digitalSignature", "-addext", "extendedKeyUsage=critical,codeSigning", "-keyout", key, "-out", cert]);
+    const exportArgs = ["/usr/bin/openssl", "pkcs12", "-export", "-inkey", key, "-in", cert, "-out", bundle, "-passout"];
+    run([...exportArgs, `pass:${password}`], [...exportArgs, "pass:***"]);
+    const importArgs = ["/usr/bin/security", "import", bundle, "-k", keychain, "-T", "/usr/bin/codesign", "-P"];
+    run([...importArgs, password], [...importArgs, "***"]);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Converges the dedicated keychain to unlocked and holding one code-signing identity, from any state a crashed
+ * run leaves. It holds nothing else, so a keychain this run cannot unlock or find the identity in is rebuilt.
+ * `codesign --keychain` reads it directly, so it stays off the user's keychain search list.
+ */
+function ensureIdentity(): Signer {
+  const home = homedir();
+  const keychain = join(home, "Library/Keychains/aberrant-local-signing.keychain-db");
+  const password = readOrCreatePassword(join(home, ".config/aberrant/signing-keychain-password"));
+  const unlock = () => Bun.spawnSync(["/usr/bin/security", "unlock-keychain", "-p", password, keychain], { stdout: "ignore", stderr: "ignore" }).success;
+  if (existsSync(keychain) && !(unlock() && identityHash(keychain))) {
+    Bun.spawnSync(["/usr/bin/security", "delete-keychain", keychain], { stdout: "ignore", stderr: "ignore" });
+    rmSync(keychain, { force: true });
+  }
+  if (!existsSync(keychain)) {
+    mkdirSync(dirname(keychain), { recursive: true });
+    run(["/usr/bin/security", "create-keychain", "-p", password, keychain], ["/usr/bin/security", "create-keychain", "-p", "***", keychain]);
+    if (!unlock()) throw new Error(`Cannot unlock ${keychain}`);
+    createIdentity(keychain, password);
+  }
+  // Without this partition list codesign asks for the keychain password in a dialog; reapplied in case a run crashed before it.
+  const partitionArgs = ["/usr/bin/security", "set-key-partition-list", "-S", "apple-tool:,apple:", "-s", "-k"];
+  run([...partitionArgs, password, keychain], [...partitionArgs, "***", keychain]);
+  const hash = identityHash(keychain);
+  if (!hash) throw new Error(`No "${identityName}" identity in ${keychain}`);
+  return { kind: "identity", hash, keychain };
+}
+
+function signer(): Signer {
+  try {
+    return ensureIdentity();
+  } catch (error) {
+    console.error(`Signing ad hoc, so macOS forgets Aberrant's permissions on every install. ${error instanceof Error ? error.message : error}`);
+    return { kind: "adhoc" };
+  }
+}
+
+function sign(bundle: string, by: Signer, flags: string[] = []) {
+  const identity = by.kind === "identity" ? ["--sign", by.hash, "--keychain", by.keychain] : ["--sign", "-"];
+  run(["/usr/bin/codesign", "--force", ...flags, ...identity, bundle]);
+}
+
+function verify(bundle: string, by: Signer, flags: string[] = []) {
+  run(["/usr/bin/codesign", "--verify", ...flags, "--strict", bundle]);
+  if (by.kind === "adhoc") return;
+  const requirement = run(["/usr/bin/codesign", "--display", "-r-", bundle]);
+  const leaf = `certificate leaf = H"${by.hash.toLowerCase()}"`;
+  if (!requirement.includes(leaf)) throw new Error(`${bundle} designated requirement lacks ${leaf}: ${requirement}`);
 }
 
 /** Replaces `target` with `staged` unless the two are byte-identical, so a repeat install touches nothing. */
@@ -63,15 +150,17 @@ function install() {
       run(["/usr/bin/plutil", "-replace", key, "-string", text, plist]);
     }
     run(["/usr/bin/xattr", "-cr", staged]);
-    // yagni: ad hoc signature, so TCC grants reset per build. A stable identity would keep them (PLAN open question 3).
-    run(["/usr/bin/codesign", "--force", "--deep", "--sign", "-", "--preserve-metadata=entitlements", staged]);
-    run(["/usr/bin/codesign", "--verify", "--deep", "--strict", staged]);
+    const by = signer();
+    sign(staged, by, ["--deep", "--preserve-metadata=entitlements"]);
+    verify(staged, by, ["--deep"]);
     swapIfChanged(staged, target);
 
-    // The helper is already signed with its own identity; copy it beside the host so its TCC grants survive host rebuilds (D19).
+    // A bundle of its own beside the host, so the helper's TCC grants survive host rebuilds (D19).
+    // Ad hoc keeps build-cua's signature, which stays stable until pin.json changes.
     const stagedCua = join(staging, `${cuaAppName}.app`);
     run(["/usr/bin/ditto", cuaSource, stagedCua]);
-    run(["/usr/bin/codesign", "--verify", "--strict", stagedCua]);
+    if (by.kind === "identity") sign(stagedCua, by);
+    verify(stagedCua, by);
     swapIfChanged(stagedCua, join(dest, `${cuaAppName}.app`));
   } finally {
     rmSync(staging, { recursive: true, force: true });
