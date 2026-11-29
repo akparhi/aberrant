@@ -79,6 +79,24 @@ import Testing
         #expect(!daemon.signal(SIGKILL))
     }
 
+    /// What `install.ts` does: `ditto` writes the new build beside the old one and renames it over the path.
+    @Test func aDaemonStartedBeforeAnInPlaceUpgradeRunsAnOlderBuild() async throws {
+        _ = try spawn(helper, ["serve", "--socket", socket.path])
+        let old = try #require(try await table().servers(socket: socket).first)
+        #expect(try await table().runsInstalledBuild(old))
+
+        let upgrade = helper.appendingPathExtension("new")
+        try FileManager.default.copyItem(at: helper, to: upgrade)
+        try #require(rename(upgrade.path, helper.path) == 0)
+        _ = try spawn(helper, ["serve", "--socket", socket.path + ".new"])
+
+        let upgraded = try await table()
+        #expect(upgraded.servers(socket: socket) == [old])
+        #expect(!upgraded.runsInstalledBuild(old))
+        let new = try #require(upgraded.servers(socket: URL(fileURLWithPath: socket.path + ".new")).first)
+        #expect(upgraded.runsInstalledBuild(new))
+    }
+
     @Test func aHelperThatIsNotInstalledHasNoProcesses() throws {
         let missing = root.appendingPathComponent("Missing.app/Contents/MacOS/cua-driver")
         #expect(try HelperProcessTable.read(executable: missing).servers(socket: socket).isEmpty)

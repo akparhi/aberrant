@@ -18,6 +18,13 @@ public struct HelperProcess: Equatable, Sendable {
 
     public var isAlive: Bool { Self.read(pid) == self }
 
+    /// Now, in the units of `started`.
+    static func clock() -> UInt64 {
+        var now = timeval()
+        gettimeofday(&now, nil)
+        return UInt64(now.tv_sec) * 1_000_000 + UInt64(now.tv_usec)
+    }
+
     /// Nil when the process has exited or cannot be inspected.
     static func read(_ pid: pid_t) -> HelperProcess? {
         var info = proc_bsdinfo()
@@ -32,6 +39,22 @@ public struct HelperProcess: Equatable, Sendable {
         var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         guard proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { return nil }
         return String(cString: path)
+    }
+
+    /// The lowest file-backed region is the main executable's text. `proc_pidpath` cannot tell an old build from a
+    /// new one, because it still reports the path after a new file is renamed over it.
+    fileprivate static func image(of pid: pid_t) -> FileID? {
+        var address: UInt64 = 0
+        for _ in 0..<64 {
+            var region = proc_regionwithpathinfo()
+            let size = Int32(MemoryLayout<proc_regionwithpathinfo>.size)
+            guard proc_pidinfo(pid, PROC_PIDREGIONPATHINFO, address, &region, size) == size else { return nil }
+            if region.prp_vip.vip_path.0 != 0 {
+                return FileID(device: UInt64(region.prp_vip.vip_vi.vi_stat.vst_dev), inode: region.prp_vip.vip_vi.vi_stat.vst_ino)
+            }
+            address = region.prp_prinfo.pri_address + region.prp_prinfo.pri_size
+        }
+        return nil
     }
 
     /// `KERN_PROCARGS2` is argc, the exec path, NUL padding, then argc NUL-terminated strings.
@@ -60,12 +83,14 @@ public struct HelperProcessTable: Sendable {
     public static let requestFlag = "--cua-internal-permission-probe-request"
 
     private let processes: [HelperProcess]
+    /// Processes running the file installed at the executable path when the table was read.
+    private let currentBuild: Set<pid_t>
 
     /// Throws when the process list cannot be read, which says nothing about how many helpers run.
     public static func read(executable: URL) throws -> HelperProcessTable {
-        guard let resolved = realpath(executable.path, nil) else { return HelperProcessTable(processes: []) }
-        let target = String(cString: resolved)
-        free(resolved)
+        guard let target = resolve(executable) else { return HelperProcessTable(processes: [], currentBuild: []) }
+        var info = stat()
+        let installed = stat(target, &info) == 0 ? FileID(device: UInt64(info.st_dev), inode: info.st_ino) : nil
         let uid = getuid()
         let needed = proc_listpids(UInt32(PROC_UID_ONLY), uid, nil, 0)
         guard needed > 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -76,7 +101,27 @@ public struct HelperProcessTable: Sendable {
         let candidates = pids.prefix(Int(filled) / MemoryLayout<pid_t>.size).filter {
             $0 > 0 && HelperProcess.executable(of: $0) == target
         }
-        return HelperProcessTable(processes: candidates.compactMap(HelperProcess.read).filter { $0.executable == target })
+        let processes = candidates.compactMap(HelperProcess.read).filter { $0.executable == target }
+        let current = processes.filter { installed != nil && HelperProcess.image(of: $0.pid) == installed }
+        return HelperProcessTable(processes: processes, currentBuild: Set(current.map(\.pid)))
+    }
+
+    /// `pid` as a process of `executable` that started no earlier than `since`, nil for anything else.
+    static func process(_ pid: pid_t, of executable: URL, startedSince since: UInt64) -> HelperProcess? {
+        guard let process = HelperProcess.read(pid), process.executable == resolve(executable), process.started >= since
+        else { return nil }
+        return process
+    }
+
+    private static func resolve(_ executable: URL) -> String? {
+        guard let resolved = realpath(executable.path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
+    /// False for a process still running a build that was replaced after it started.
+    public func runsInstalledBuild(_ process: HelperProcess) -> Bool {
+        currentBuild.contains(process.pid)
     }
 
     /// Daemons serving `socket`, whoever started them and with whatever other options.
@@ -101,4 +146,10 @@ private extension HelperProcess {
         let options = arguments.dropFirst(2)
         return zip(options, options.dropFirst()).contains { $0 == "--socket" && $1 == socket.path }
     }
+}
+
+/// A file's identity, which stays with the file when another is renamed over its path.
+struct FileID: Equatable, Sendable {
+    let device: UInt64
+    let inode: UInt64
 }
