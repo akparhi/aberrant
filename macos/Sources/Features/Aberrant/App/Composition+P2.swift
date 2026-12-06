@@ -22,7 +22,7 @@ extension Composition {
     }
 
     /// A terminal tab opens in its project's directory. A new tab also runs its launcher, typed into the login shell
-    /// so the tab outlives the agent, or as the surface's command in exec mode. A restored tab types nothing.
+    /// and closing the tab when the agent exits, or as the surface's command in exec mode. A restored tab types nothing.
     func surfaceConfiguration(for tab: AberrantCore.Tab, runsLauncher: Bool) -> Ghostty.SurfaceConfiguration {
         var config = Ghostty.SurfaceConfiguration()
         config.workingDirectory = store.state.projects.first { $0.id == tab.project }?.cwd.path
@@ -48,7 +48,7 @@ extension Composition {
             return try AgentLaunchFiles.typedLine(running: command, scriptDirectory: agentDirectory)
         } catch {
             launchLogger.error("Could not write the launch script: \(error.localizedDescription, privacy: .public)")
-            return command + "\n"
+            return command + "; exit\n"
         }
     }
 
