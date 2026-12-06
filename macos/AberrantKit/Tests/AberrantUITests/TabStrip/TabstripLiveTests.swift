@@ -36,7 +36,7 @@ struct TabstripLiveTests {
             TabStripTooltip.text(tab.displayTitle, command: .selectTab(index + 1), menuItems: items)
         } + [
             TabStripTooltip.text("Close tab", command: .closeTab, menuItems: items),
-            TabStripTooltip.text("New tab", command: .newTerminal, menuItems: items),
+            TabStripTooltip.text("New tab", command: .newTab, menuItems: items),
         ]
         for text in help { print("tabstrip-live tooltip: \(text)") }
         #expect(help == [

@@ -304,7 +304,7 @@ public struct WorkspaceRootView<Content: View, Panel: View>: View {
             pullRequestStates: pullRequestStates,
             onSelect: { dispatch(.selectTab($0)) },
             onClose: { dispatch(.closeTab($0, discardEdits: false)) },
-            onNewTab: { onCommand(.newTerminal) }
+            onNewTab: { onCommand(.newTab) }
         )
     }
 }

@@ -54,7 +54,7 @@ public struct TabStripView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("New tab")
-            .help(TabStripTooltip.text("New tab", command: .newTerminal, menuItems: menuItems))
+            .help(TabStripTooltip.text("New tab", command: .newTab, menuItems: menuItems))
         }
         .frame(height: Self.rowHeight)
         .foregroundStyle(chrome.faintForeground.swiftUIColor)

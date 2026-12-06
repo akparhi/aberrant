@@ -30,7 +30,7 @@ extension GalleryScene {
 
     static var tabStripLiveMenuItems: [AberrantCommand: NSMenuItem] {
         var items: [AberrantCommand: NSMenuItem] = [
-            .newTerminal: liveMenuItem("New Terminal", key: "t"),
+            .newTab: liveMenuItem("New Tab", key: "t"),
             .closeTab: liveMenuItem("Close Tab", key: "w"),
         ]
         for position in 1...9 {
